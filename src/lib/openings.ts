@@ -94,3 +94,64 @@ export function openingName(pgn: string): string | null {
   const cut = parts.findIndex((p) => /^\d+\./.test(p))
   return (cut > 0 ? parts.slice(0, cut) : parts).join(' ').replace(/\.\.\./g, '')
 }
+
+export interface Slip {
+  lineId: string
+  gameId: string
+  ply: number
+  played: string
+  expected: string
+  /** Unix-Sekunden der Partie */
+  at: number
+}
+
+/**
+ * Wo bist du in einer Partie von einer Repertoire-Linie abgewichen, die die Stellung abdeckt?
+ * Nur echte Abweichungen: mindestens ein Zugpaar lang gefolgt, und keine andere eigene Linie
+ * erlaubt den gespielten Zug in dieser Stellung.
+ */
+export function slipsInGame(game: { id: string; pgn: string; color: 'white' | 'black'; endTime: number }, lines = LINES): Slip[] {
+  const mine = lines.filter((l) => l.color === game.color)
+  if (!mine.length) return []
+  const c = new Chess()
+  try { c.loadPgn(game.pgn) } catch { return [] }
+  const moves = c.history({ verbose: true })
+  const me = game.color === 'white' ? 'w' : 'b'
+  const out: Slip[] = []
+  for (const l of mine) {
+    let i = 0
+    while (i < l.san.length && i < moves.length && moves[i].san === l.san[i]) i++
+    if (i < 2 || i >= l.san.length || i >= moves.length || moves[i].color !== me) continue
+    const pos = key(moves[i].before)
+    const allowed = mine.some((o) => o.fens.slice(0, -1).some((f, j) => key(f) === pos && o.san[j] === moves[i].san))
+    if (!allowed) out.push({ lineId: l.id, gameId: game.id, ply: i, played: moves[i].san, expected: l.san[i], at: game.endTime })
+  }
+  return out
+}
+
+export async function getSlips(): Promise<Record<string, Slip>> {
+  const raw = await getSetting('openingSlips')
+  return raw ? JSON.parse(raw) : {}
+}
+
+/**
+ * Neue Partien prüfen: Weicht Jannis von einer Linie ab, die er schon gelernt hat, wird sie sofort
+ * wieder fällig und die Abweichung gemerkt. So wird aus dem eigenen Eröffnungsfehler eine Wiederholung.
+ * Gibt die Zahl der neu fälligen Linien zurück.
+ */
+export async function markSlips(games: { id: string; pgn: string; color: 'white' | 'black'; endTime: number }[], now = new Date()): Promise<number> {
+  if (!games.length) return 0
+  const [cards, slips] = await Promise.all([getOpeningCards(), getSlips()])
+  let n = 0
+  for (const g of games) {
+    for (const s of slipsInGame(g)) {
+      const card = cards[s.lineId]
+      if (!card || !card.reps) continue
+      if (slips[s.lineId] && slips[s.lineId].at >= s.at) continue
+      slips[s.lineId] = s
+      if (+card.due > +now) { cards[s.lineId] = { ...card, due: now }; n++ }
+    }
+  }
+  await Promise.all([setSetting('openingCards', JSON.stringify(cards)), setSetting('openingSlips', JSON.stringify(slips))])
+  return n
+}
