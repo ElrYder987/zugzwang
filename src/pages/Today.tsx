@@ -101,6 +101,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
               <div className="zz-level__name">{rankOf(lvl.level)}</div>
               <div className="zz-level__sub">{fmt(progress.xp)} XP · noch {lvl.needed - lvl.into} bis {rankOf(lvl.level + 1)}</div>
             </div>
+            <a className="rank-card__all" href="#/ranks">🪜 Alle Ränge</a>
           </div>
           <div className="zz-xp__bar" style={{ marginTop: 'var(--space-4)' }}>
             <div className="zz-xp__fill" style={{ width: `${(100 * lvl.into) / lvl.needed}%` }} />
