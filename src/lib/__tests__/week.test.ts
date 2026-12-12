@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StoredGame } from '../db'
-import { weekReview } from '../week'
+import { weekFocus, weekReview } from '../week'
 
 const NOW = Date.parse('2026-12-12T20:00:00Z') / 1000
 const g = (daysAgo: number, result: StoredGame['result'], rating: number, blunders: number): StoredGame => ({
@@ -19,5 +19,20 @@ describe('Wochenrückblick', () => {
   })
   it('ohne Partien', () => {
     expect(weekReview([], {}, NOW).lines).toEqual(['Diese Woche keine neuen Partien.', 'Diese Woche noch nicht in der App trainiert.'])
+  })
+})
+
+describe('Fokus der Woche', () => {
+  const games = [g(3, 'loss', 570, 2), g(20, 'loss', 560, 2)]
+  const id = games[0].id
+  it('nimmt die häufigste konkrete Fehlerart', () => {
+    const cards = [...Array(4).fill({ gameId: id, kind: 'other' }), ...Array(2).fill({ gameId: id, kind: 'missed_punish' }), { gameId: id, kind: 'hanging' }]
+    const f = weekFocus(games, cards, NOW)
+    expect(f?.kind).toBe('missed_punish')
+    expect(f?.view).toEqual({ name: 'train', kind: 'missed_punish' })
+  })
+  it('ignoriert alte Partien und braucht 5 Fehler', () => {
+    expect(weekFocus(games, Array(9).fill({ gameId: games[1].id, kind: 'hanging' }), NOW)).toBeNull()
+    expect(weekFocus(games, Array(4).fill({ gameId: id, kind: 'hanging' }), NOW)).toBeNull()
   })
 })

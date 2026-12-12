@@ -65,6 +65,7 @@ function parseHash(): View {
   const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/')
   if (name === 'review' && rest[0]) return { name: 'review', gameId: decodeURIComponent(rest[0]), ply: rest[1] ? Number(rest[1]) : undefined }
   if (name === 'guess' && rest[0]) return { name: 'guess', roundId: decodeURIComponent(rest[0]) }
+  if (name === 'train' && rest[0] === 'bestrafen') return { name: 'train', kind: 'missed_punish' }
   if (name === 'board' && rest[0]) return { name: 'board', fen: decodeURIComponent(rest[0]) }
   if (PAGES.includes(name as View['name'])) return { name } as View
   return { name: 'today' }
@@ -73,6 +74,7 @@ function parseHash(): View {
 function toHash(v: View): string {
   if (v.name === 'review') return `#/review/${encodeURIComponent(v.gameId)}${v.ply !== undefined ? `/${v.ply}` : ''}`
   if (v.name === 'guess' && v.roundId) return `#/guess/${encodeURIComponent(v.roundId)}`
+  if (v.name === 'train' && v.kind === 'missed_punish') return '#/train/bestrafen'
   if (v.name === 'board' && v.fen) return `#/board/${encodeURIComponent(v.fen)}`
   return `#/${v.name}`
 }
@@ -137,7 +139,7 @@ export default function App() {
         {view.name === 'today' && <Today onOpen={setView} />}
         {view.name === 'home' && <Dashboard onOpen={setView} />}
         {view.name === 'review' && <Review gameId={view.gameId} initialPly={view.ply} onBack={() => setView({ name: 'home' })} />}
-        {view.name === 'train' && <Train onOpen={setView} />}
+        {view.name === 'train' && <Train key={view.kind ?? 'alle'} onOpen={setView} kind={view.kind} />}
         {view.name === 'puzzles' && <Puzzles onOpen={setView} />}
         {view.name === 'sprint' && <Sprint onBack={() => setView({ name: 'puzzles' })} />}
         {view.name === 'daily' && <DailyPuzzle />}

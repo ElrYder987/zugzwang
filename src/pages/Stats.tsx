@@ -6,7 +6,7 @@ import { db, getSetting, setSetting } from '../lib/db'
 import { getPuzzleStats } from '../lib/puzzles'
 import { computeSkills, defaultGoal, forecast, weakest, type Skill } from '../lib/skills'
 import { getProgress } from '../lib/progress'
-import { weekRange, weekReview } from '../lib/week'
+import { weekFocus, weekRange, weekReview, type WeekFocus } from '../lib/week'
 import { computeStats, scorePct, statTips, type EndReason, type Tally } from '../lib/stats'
 
 const END_NAMES: Record<EndReason, string> = { matt: 'Matt', aufgabe: 'Aufgabe', zeit: 'Zeit', remis: 'Remis', sonstiges: 'Sonstiges' }
@@ -42,6 +42,7 @@ function Sparkline({ points }: { points: { t: number; r: number }[] }) {
 
 export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
   const games = useLiveQuery(() => db.games.toArray(), [])
+  const cards = useLiveQuery(() => db.cards.toArray(), [])
   const [puzzle, setPuzzle] = useState<{ rating: number; played: number } | null>(null)
   const [goal, setGoal] = useState<number | null>(null)
   const [days, setDays] = useState<Record<string, number>>({})
@@ -75,7 +76,7 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         <div style={{ minWidth: 260, flex: '0 1 360px' }}><Wdl t={s.all} /></div>
       </section>
 
-      <WeekPanel lines={weekReview(games, days).lines} />
+      <WeekPanel lines={weekReview(games, days).lines} focus={weekFocus(games, cards ?? [])} onOpen={onOpen} />
 
       {puzzle && <SkillProfile skills={computeSkills(games, puzzle.rating, puzzle.played)} onOpen={onOpen} />}
 
@@ -231,11 +232,17 @@ function GoalPanel({ ratings, goal, puzzleRating, onGoal }: { ratings: { t: numb
   )
 }
 
-function WeekPanel({ lines }: { lines: string[] }) {
+function WeekPanel({ lines, focus, onOpen }: { lines: string[]; focus: WeekFocus | null; onOpen: (v: View) => void }) {
   return (
     <section className="panel week">
       <h2>Deine Woche <span className="muted">· {weekRange()}</span></h2>
       <ul className="tips">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+      {focus && (
+        <>
+          <p><b>Fokus für die nächste Woche:</b> {focus.text} <span className="muted">({Math.round(focus.share * 100)} % deiner letzten Fehler)</span></p>
+          <button className="link" onClick={() => onOpen(focus.view)}>{focus.label}</button>
+        </>
+      )}
     </section>
   )
 }
