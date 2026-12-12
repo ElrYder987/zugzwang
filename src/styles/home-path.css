@@ -488,3 +488,5 @@ th { white-space: nowrap; }
 .tr-actions + .tr-links { margin-top: 6px; }
 .og-side .feedback .row { margin-top: 8px; }
 .og-side .moves-line { margin: 0; font: 500 14px/1.6 var(--font-mono, monospace); }
+.op-slip { margin: 4px 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #e2533b 16%, transparent); font-size: 13.5px; line-height: 1.4; }
+.op-slip b { font-family: var(--font-mono, monospace); }
