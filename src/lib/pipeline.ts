@@ -1,4 +1,5 @@
 // Import von chess.com, Analyse und Erzeugung der Trainingskarten.
+import { markSlips } from './openings'
 import { analyzeGame } from './analyze'
 import { fetchRecentGames } from './chesscom'
 import { db, type TrainingCard } from './db'
@@ -60,6 +61,8 @@ export async function importGames(username: string, months: number, onProgress?:
   const existing = new Set(await db.games.toCollection().primaryKeys())
   const fresh = games.filter((g) => !existing.has(g.id))
   await db.games.bulkPut(fresh)
+  // Abweichungen von gelernten Eröffnungslinien machen diese sofort wieder fällig
+  await markSlips(fresh).catch(() => 0)
   return fresh.length
 }
 

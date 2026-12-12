@@ -4,7 +4,7 @@
 import type { View } from '../App'
 import { cardQueue, punishQueue, punishShare } from './cardqueue'
 import { db } from './db'
-import { getOpeningCards } from './openings'
+import { getOpeningCards, getSlips } from './openings'
 import { getPathState, nextStep, nodeTitle } from './path'
 import { getProgress, markPlanBlock, today } from './progress'
 import { getPuzzleStats } from './puzzles'
@@ -31,6 +31,8 @@ export interface SessionInput {
   weakest: Pick<Skill, 'id' | 'name' | 'score' | 'train' | 'trainLabel'> | null
   path: { title: string; chapter: string } | null
   openingsDue: number
+  /** Davon fällig, weil du in einer eigenen Partie von der Linie abgewichen bist */
+  openingSlips?: number
   /** Verpasste Gegnerfehler außerhalb der heutigen Reihe und ihr Anteil an allen Karten */
   punish?: { available: number; share: number }
   doneIds: string[]
@@ -71,7 +73,7 @@ export function planSession(input: SessionInput): SessionStep[] {
   if (input.path) steps.push({ id: 'pfad', area: 'pfad', title: input.path.title, reason: `Nächste Station im Lernpfad, Kapitel „${input.path.chapter}“.`, minutes: 6, view: { name: 'path' } })
   if (input.openingsDue > 0) {
     const n = Math.min(input.openingsDue, 5)
-    steps.push({ id: 'wiederholung', area: 'eroeffnung', title: `${n} Eröffnungslinie${n === 1 ? '' : 'n'} wiederholen`, reason: 'Heute fällig, damit die Züge im Gedächtnis bleiben.', minutes: Math.max(2, n), view: { name: 'openings' } })
+    steps.push({ id: 'wiederholung', area: 'eroeffnung', title: `${n} Eröffnungslinie${n === 1 ? '' : 'n'} wiederholen`, reason: input.openingSlips ? `Heute fällig. Bei ${input.openingSlips === 1 ? 'einer davon' : `${input.openingSlips} davon`} bist du in einer eigenen Partie abgewichen.` : 'Heute fällig, damit die Züge im Gedächtnis bleiben.', minutes: Math.max(2, n), view: { name: 'openings' } })
   }
   const total = () => steps.reduce((s, x) => s + x.minutes, 0)
   if (total() < TARGET_MINUTES - 4 && !steps.some((s) => s.area === 'taktik'))
@@ -80,8 +82,8 @@ export function planSession(input: SessionInput): SessionStep[] {
 }
 
 export async function buildSession(now = new Date()): Promise<SessionStep[]> {
-  const [games, cards, puzzles, progress, pathState, openingCards] = await Promise.all([
-    db.games.toArray(), db.cards.toArray(), getPuzzleStats(), getProgress(), getPathState(), getOpeningCards(),
+  const [games, cards, puzzles, progress, pathState, openingCards, slips] = await Promise.all([
+    db.games.toArray(), db.cards.toArray(), getPuzzleStats(), getProgress(), getPathState(), getOpeningCards(), getSlips(),
   ])
   const next = nextStep(pathState, progress)
   return planSession({
@@ -91,6 +93,7 @@ export async function buildSession(now = new Date()): Promise<SessionStep[]> {
     path: next ? { title: nodeTitle(next.node), chapter: next.chapter.title } : null,
     punish: { available: punishQueue(cards, now).length, share: punishShare(cards) },
     openingsDue: Object.values(openingCards).filter((c) => isDue(reviveCard(c), now)).length,
+    openingSlips: Object.keys(slips).filter((id) => openingCards[id] && isDue(reviveCard(openingCards[id]), now) && slips[id].at * 1000 > +now - 14 * 864e5).length,
     doneIds: progress.plan[today(now)] ?? [],
   })
 }

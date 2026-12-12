@@ -1,4 +1,5 @@
 // Partien per PGN einfügen (Lichess, Turnier, Brett). Danach wie chess.com-Partien analysiert.
+import { markSlips } from '../lib/openings'
 import { useState } from 'react'
 import { db } from '../lib/db'
 import { analyzePending, type AnalyzeProgress } from '../lib/pipeline'
@@ -21,6 +22,7 @@ export function PgnPaste({ username, onProgress, onDone }: { username: string; o
     const existing = new Set(await db.games.toCollection().primaryKeys())
     const fresh = r.games.filter((g) => !existing.has(g.id))
     await db.games.bulkPut(fresh)
+    await markSlips(fresh).catch(() => 0)
     const n = await analyzePending(onProgress)
     onProgress(null)
     setBusy(false)

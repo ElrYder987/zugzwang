@@ -50,3 +50,10 @@ describe('Gegnerfehler bestrafen', () => {
     expect(planSession({ ...base, mistakesDue: 6, punish: { available: 2, share: 0.5 } }).some((x) => x.id === 'bestrafen')).toBe(false)
   })
 })
+
+describe('Eröffnungs-Abweichungen', () => {
+  it('nennt eigene Abweichungen im Grund', () => {
+    const s = planSession({ ...base, openingsDue: 3, openingSlips: 1 })
+    expect(s.find((x) => x.id === 'wiederholung')?.reason).toContain('Bei einer davon bist du in einer eigenen Partie abgewichen')
+  })
+})
