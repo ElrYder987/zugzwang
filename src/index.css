@@ -439,3 +439,4 @@ main[data-area] .tile .badge { color: var(--accent); }
 .bot-quote { font-style: italic; color: var(--brass-text, #f5b83d); }
 .bot-bubble { margin: 6px 0 0; padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: var(--surface-2, rgba(255,255,255,.08)); animation: zz-bubble .25s ease-out; }
 @keyframes zz-bubble { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+.blind-moves { font: 600 15px/1.6 var(--font-mono); background: rgba(255,255,255,.05); padding: 10px 12px; border-radius: 10px; }

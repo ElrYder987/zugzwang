@@ -10,9 +10,9 @@ import { isDue, reviveCard } from '../lib/srs'
 
 export type Area = 'fehler' | 'taktik' | 'eroeffnung' | 'endspiel' | 'brettblick'
 
-export const VISION_ROTATION = ['threat', 'hanging', 'cct', 'coords', 'threat', 'knight', 'cct', 'memory', 'threat', 'colors', 'eval'] as const
+export const VISION_ROTATION = ['threat', 'hanging', 'cct', 'blind', 'threat', 'calc', 'knight', 'cct', 'memory', 'threat', 'blind', 'coords', 'calc', 'colors', 'eval'] as const
 const VISION_NAMES: Record<(typeof VISION_ROTATION)[number], string> = {
-  threat: 'Was droht?', cct: 'Schach & Schlag', hanging: 'Hängende Figuren', coords: 'Koordinaten', knight: 'Springer-Wege', memory: 'Stellungsgedächtnis', colors: 'Feldfarben', eval: 'Bewertung schätzen',
+  threat: 'Was droht?', cct: 'Schach & Schlag', blind: 'Blindpartie', calc: 'Vorausrechnen', hanging: 'Hängende Figuren', coords: 'Koordinaten', knight: 'Springer-Wege', memory: 'Stellungsgedächtnis', colors: 'Feldfarben', eval: 'Bewertung schätzen',
 }
 
 export function dayNumber() {
