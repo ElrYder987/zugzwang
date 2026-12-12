@@ -23,6 +23,6 @@ export function hintFor(fen: string, uci: string): Hint | null {
   else if (mv.san.includes('+') && mv.captured) kind = 'Der Zug schlägt etwas und gibt Schach.'
   else if (mv.san.includes('+')) kind = 'Der Zug gibt Schach.'
   else if (mv.captured) kind = 'Der Zug schlägt etwas.'
-  else kind = 'Es ist ein ruhiger Zug: Er schlägt nichts und gibt kein Schach, droht aber etwas.'
+  else kind = 'Es ist ein ruhiger Zug ohne Schlag und ohne Schach. Frag dich: Was droht der Gegner, und was verbessert der Zug?'
   return { square: uci.slice(0, 2), text: `${who} (markiert). ${kind}` }
 }
