@@ -1,7 +1,7 @@
 // Partie-Review: Züge durchschalten, Bewertung jedes Zuges, Gewinnchancen-Balken.
 import { createPortal } from 'react-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
 import { WinChart } from '../components/WinChart'
@@ -23,6 +23,9 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
   const [engineOn, setEngineOn] = useState(false)
   const [summary, setSummary] = useState(() => sessionStorage.getItem('zugzwang-summary') === gameId)
   const [lines, setLines] = useState<{ fen: string; ev: Evaluation } | null>(null)
+  const [tab, setTab] = useState<'bericht' | 'analyse'>(initialPly !== undefined ? 'analyse' : 'bericht')
+  const listRef = useRef<HTMLDivElement>(null)
+  const wheelAt = useRef(0)
   const [retry, setRetry] = useState<{ ply: number; result: 'open' | 'good' | 'bad'; tried?: string; text?: string } | null>(null)
   const a = game?.analysis
   const moves = a?.moves ?? []
@@ -37,12 +40,23 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
       else if (e.key === 'ArrowDown') go(last)
       else return
       e.preventDefault()
+      setTab('analyse')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [go, ply, last])
 
   const cur = ply >= 0 ? moves[ply] : null
+  // Aktuellen Zug in der Zugliste sichtbar halten, ohne die Seite zu scrollen.
+  useEffect(() => {
+    const box = listRef.current
+    const el = box?.querySelector<HTMLElement>(`[data-ply="${ply}"]`)
+    if (!box || !el) { if (box && ply < 0) box.scrollTop = 0; return }
+    const top = el.offsetTop - box.offsetTop
+    if (top < box.scrollTop + 8 || top + el.offsetHeight > box.scrollTop + box.clientHeight - 8) {
+      box.scrollTo({ top: top - box.clientHeight / 2 + el.offsetHeight / 2, behavior: 'smooth' })
+    }
+  }, [ply, tab, moves.length])
   const insights = useMemo(() => (a && game ? gameInsights(a, game.color, game.timeControl) : null), [a, game])
   const viewFen = cur ? cur.fenAfter : moves[0]?.fenBefore ?? null
 
@@ -98,8 +112,18 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
   const white = me === 'white' ? 'Du' : game.opponent
   const black = me === 'black' ? 'Du' : game.opponent
 
+  const resultWord = game.result === 'win' ? 'Sieg' : game.result === 'loss' ? 'Niederlage' : 'Remis'
+  const openAnalysis = (p: number) => { setRetry(null); setTab('analyse'); go(p) }
+  const onWheel = (e: React.WheelEvent) => {
+    const now = Date.now()
+    if (now - wheelAt.current < 70 || Math.abs(e.deltaY) < 4) return
+    wheelAt.current = now
+    setTab('analyse')
+    go(ply + (e.deltaY > 0 ? 1 : -1))
+  }
+
   return (
-    <div className="review">
+    <div className="review arena">
       {summary && insights && (
         <GameSummary
           result={game.result}
@@ -112,8 +136,8 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
           onNew={() => { sessionStorage.removeItem('zugzwang-summary'); location.hash = '#/play' }}
         />
       )}
-      <div className="review-board">
-        <div className="player-line">{game.opponent} <span className="muted">{game.opponentRating}</span></div>
+      <div className="arena-board review-board" onWheel={onWheel}>
+        <div className="player-line"><span className="player-avatar">{game.opponent.slice(0, 1).toUpperCase()}</span>{game.opponent} <span className="muted">({game.opponentRating})</span></div>
         <div className="board-row">
           <EvalBar winWhite={winWhite} score={score} orientation={me} />
           <Board
@@ -126,48 +150,44 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
             onMove={tryMove}
           />
         </div>
-        <div className="player-line">Du <span className="muted">{game.rating}</span></div>
-        <div className="nav-buttons">
-          <button onClick={() => go(-1)} aria-label="Anfang">⏮</button>
-          <button onClick={() => go(ply - 1)} aria-label="Zurück">◀</button>
-          <button onClick={() => go(ply + 1)} aria-label="Vor">▶</button>
-          <button onClick={() => go(last)} aria-label="Ende">⏭</button>
-        </div>
+        <div className="player-line"><span className="player-avatar me">Du</span>Du <span className="muted">({game.rating})</span></div>
       </div>
 
-      <aside className="review-side">
-        <div className="panel">
-          <button className="link" onClick={onBack}>← Übersicht</button>
-          <h2>Partie-Review</h2>
-          <p className="muted">
-            {white} gegen {black} · {game.result === 'win' ? 'Sieg' : game.result === 'loss' ? 'Niederlage' : 'Remis'} ·{' '}
-            {game.url ? <a href={game.url} target="_blank" rel="noreferrer">auf chess.com</a> : 'Trainingspartie'}
-          </p>
-          <div className="accuracy">
-            <div><span className="big">{de1(a.accuracy)}</span><span className="muted">Deine Genauigkeit</span></div>
-            <div><span className="big">{de1(a.opponentAccuracy)}</span><span className="muted">Gegner</span></div>
-          </div>
-        </div>
-
-        {insights && (
-          <div className="panel coach">
-            <span className="zz-eyebrow">Trainer</span>
-            <p className="coach-text">{insights.summary}</p>
-            <div className="highlights">
-              {(['brilliant', 'great', 'best', 'excellent'] as MoveLabel[]).map((l) => (
-                <div key={l} className="highlight">
-                  <span className="mini-icon" style={{ background: LABELS[l].color }}>{LABELS[l].symbol}</span>
-                  <b>{a.labelCounts[me][l] ?? 0}</b>
-                  <span>{LABELS[l].name}</span>
-                </div>
-              ))}
+      <aside className="arena-side review-panel">
+        <header className="rp-head">
+          <div className="rp-title">
+            <button className="link rp-back" onClick={onBack} aria-label="Zurück zu den Partien">←</button>
+            <div>
+              <h2>Partie-Review</h2>
+              <span className="muted">{white} – {black} · {resultWord}{game.url && <> · <a href={game.url} target="_blank" rel="noreferrer">chess.com</a></>}</span>
             </div>
-            {insights.keyMoments.length > 0 && (
+          </div>
+          <div className="rp-tabs" role="tablist">
+            <button role="tab" aria-selected={tab === 'bericht'} className={tab === 'bericht' ? 'on' : ''} onClick={() => setTab('bericht')}><span className="emo">📊</span> Bericht</button>
+            <button role="tab" aria-selected={tab === 'analyse'} className={tab === 'analyse' ? 'on' : ''} onClick={() => setTab('analyse')}><span className="emo">🔍</span> Analyse</button>
+          </div>
+        </header>
+
+        {tab === 'bericht' ? (
+          <div className="rp-body rp-report">
+            {insights && (
+              <div className="coach-bubble">
+                <img src={`${import.meta.env.BASE_URL}mark-nacht.svg`} alt="" />
+                <p>{insights.summary}</p>
+              </div>
+            )}
+            <div className="rp-acc">
+              <div className="rp-acc__me"><small>Du</small><b>{de1(a.accuracy)}</b><span>Genauigkeit</span></div>
+              <div className="rp-acc__opp"><small>{game.opponent}</small><b>{de1(a.opponentAccuracy)}</b><span>Genauigkeit</span></div>
+            </div>
+            <WinChart moves={moves} start={50} current={ply} onSelect={openAnalysis} />
+            <LabelTable counts={a.labelCounts} me={me} />
+            {insights && insights.keyMoments.length > 0 && (
               <>
-                <span className="zz-eyebrow" style={{ display: 'block', marginTop: 16 }}>Schlüsselmomente</span>
-                <div className="row">
+                <span className="zz-eyebrow rp-sub">Schlüsselmomente</span>
+                <div className="rp-moments">
                   {insights.keyMoments.map((k) => (
-                    <button key={k.ply} className="secondary key-moment" onClick={() => { setRetry(null); go(k.ply) }}>
+                    <button key={k.ply} className="key-moment" onClick={() => openAnalysis(k.ply)}>
                       <span className="mini-icon" style={{ background: LABELS[moves[k.ply].label].color }}>{LABELS[moves[k.ply].label].symbol}</span>
                       Zug {k.moveNumber}: <San san={k.san} white={me === 'white'} />
                     </button>
@@ -175,89 +195,107 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
                 </div>
               </>
             )}
-            {insights.avgSpentMe !== null && (
-              <p className="muted" style={{ marginTop: 12 }}>
+            {insights?.avgSpentMe != null && (
+              <p className="muted">
                 Im Schnitt {formatSec(insights.avgSpentMe)} pro Zug
                 {insights.longestThink && <> · am längsten bei Zug {Math.floor(insights.longestThink.ply / 2) + 1} ({formatSec(insights.longestThink.sec)})</>}
               </p>
             )}
           </div>
+        ) : (
+          <div className="rp-body rp-analysis">
+            <div className="coach-bubble" style={cur ? { ['--lc' as string]: LABELS[cur.label].color } : undefined}>
+              <img src={`${import.meta.env.BASE_URL}mark-nacht.svg`} alt="" />
+              <div className="coach-bubble__text">
+                {cur ? (
+                  <>
+                    <div className="label-head" style={{ color: LABELS[cur.label].color }}>
+                      <span className="label-icon" style={{ background: LABELS[cur.label].color }}>{LABELS[cur.label].symbol}</span>
+                      <span><San san={cur.san} white={cur.color === 'white'} /> ist {cur.label === 'book' ? 'ein Book-Zug' : `ein ${LABELS[cur.label].name}`}</span>
+                      <span className="score">{formatScore(cur.evalWhite)}</span>
+                    </div>
+                    {cur.bestSan && cur.bestUci !== cur.uci && !['best', 'book', 'brilliant', 'great'].includes(cur.label) && (
+                      <p>Der beste Zug war <strong><San san={cur.bestSan} white={cur.color === 'white'} /></strong>.</p>
+                    )}
+                    {cur.clockSec !== null && (
+                      <p className="muted">
+                        {insights?.spent[ply] != null && <>Bedenkzeit {formatSec(insights.spent[ply]!)} · </>}
+                        Restzeit {Math.floor(cur.clockSec / 60)}:{String(Math.floor(cur.clockSec % 60)).padStart(2, '0')}
+                      </p>
+                    )}
+                    {retrying ? (
+                      <div className={`feedback ${retry.result === 'good' ? 'good' : retry.result === 'bad' ? 'bad' : ''}`}>
+                        <p style={{ margin: 0 }}>{retry.text ?? 'Du bist am Zug. Finde einen besseren Zug als ' + cur.san + '.'}</p>
+                        <div className="row">
+                          {retry.result === 'bad' && <button className="primary" onClick={() => setRetry({ ply, result: 'open' })}><span className="emo">🔁</span>Nochmal</button>}
+                          <button className="secondary" onClick={() => setRetry(null)}>{retry.result === 'good' ? 'Weiter' : 'Abbrechen'}</button>
+                        </div>
+                      </div>
+                    ) : canRetry ? (
+                      <button className="primary rp-retry" onClick={() => setRetry({ ply, result: 'open' })}><span className="emo">🎯</span>Besseren Zug finden</button>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>Startstellung. Mit ▶, den Pfeiltasten oder dem Mausrad über dem Brett gehst du durch die Partie.</p>
+                )}
+              </div>
+            </div>
+
+            {engineOn && viewFen && (
+              <div className="rp-engine">
+                {lines && lines.fen === viewFen && lines.ev.lines ? (
+                  <ol className="engine-lines">
+                    {lines.ev.lines.map((l, i) => (
+                      <li key={i}>
+                        <span className="engine-score">{formatScore(viewFen.split(' ')[1] === 'w' ? l.score : negate(l.score) as Score)}</span>
+                        <span className="engine-pv">{pvToSan(viewFen, l.pv.slice(0, 8))}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p className="muted">Stockfish rechnet …</p>}
+              </div>
+            )}
+
+            <div className="rp-chart"><WinChart moves={moves} start={50} current={ply} onSelect={openAnalysis} /></div>
+
+            <div className="movelist" ref={listRef}>
+              {Array.from({ length: Math.ceil(moves.length / 2) }, (_, r) => (
+                <div className="move-row" key={r}>
+                  <span className="move-no">{r + 1}.</span>
+                  {[moves[2 * r], moves[2 * r + 1]].map((m) =>
+                    m ? (
+                      <button key={m.ply} data-ply={m.ply} className={`move ${m.ply === ply ? 'current' : ''}`} onClick={() => openAnalysis(m.ply)}>
+                        <span className="mini-icon" style={{ background: LABELS[m.label].color }} title={LABELS[m.label].name}>{LABELS[m.label].symbol}</span>
+                        <San san={m.san} white={m.color === 'white'} />
+                        {insights?.spent[m.ply] != null && <span className="move-time" title={`${formatSec(insights.spent[m.ply]!)} Bedenkzeit`}>{formatSec(insights.spent[m.ply]!)}</span>}
+                      </button>
+                    ) : <span key="empty" />,
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
 
-        <div className="panel explain">
-          {cur ? (
-            <>
-              <div className="label-head" style={{ color: LABELS[cur.label].color }}>
-                <span className="label-icon" style={{ background: LABELS[cur.label].color }}>{LABELS[cur.label].symbol}</span>
-                <San san={cur.san} white={cur.color === 'white'} /> ist {cur.label === 'book' ? 'ein Book-Zug' : `ein ${LABELS[cur.label].name}`}
-                <span className="score">{formatScore(cur.evalWhite)}</span>
-              </div>
-              {cur.bestSan && cur.bestUci !== cur.uci && !['best', 'book', 'brilliant', 'great'].includes(cur.label) && (
-                <p>Der beste Zug war <strong><San san={cur.bestSan} white={cur.color === 'white'} /></strong>.</p>
-              )}
-              {cur.clockSec !== null && (
-                <p className="muted">
-                  {insights?.spent[ply] != null && <>Bedenkzeit {formatSec(insights.spent[ply]!)} · </>}
-                  Restzeit {Math.floor(cur.clockSec / 60)}:{String(Math.floor(cur.clockSec % 60)).padStart(2, '0')}
-                </p>
-              )}
-              {canRetry && !retrying && (
-                <button className="primary" onClick={() => setRetry({ ply, result: 'open' })}><Icon name="training" /> Besseren Zug finden</button>
-              )}
-              {retrying && (
-                <div className={`feedback ${retry.result === 'good' ? 'good' : retry.result === 'bad' ? 'bad' : ''}`}>
-                  <p style={{ margin: 0 }}>{retry.text ?? 'Du bist am Zug. Finde einen besseren Zug als ' + cur.san + '.'}</p>
-                  <div className="row">
-                    {retry.result === 'bad' && <button className="primary" onClick={() => setRetry({ ply, result: 'open' })}>Nochmal</button>}
-                    <button className="secondary" onClick={() => setRetry(null)}>{retry.result === 'good' ? 'Weiter' : 'Abbrechen'}</button>
-                  </div>
-                </div>
-              )}
-              <label className="toggle"><input type="checkbox" checked={showBest} onChange={(e) => setShowBest(e.target.checked)} /> Besten Zug als Pfeil zeigen</label>
-            </>
+        <footer className="rp-foot">
+          {tab === 'bericht' ? (
+            <button className="primary rp-start" onClick={() => openAnalysis(insights?.keyMoments[0]?.ply ?? 0)}><span className="emo">▶️</span>{insights?.keyMoments.length ? 'Zum ersten Schlüsselmoment' : 'Review starten'}</button>
           ) : (
-            <p className="muted">Mit ▶ oder den Pfeiltasten durch die Partie gehen.</p>
+            <>
+              <div className="rp-toggles">
+                <button className={`rp-toggle ${showBest ? 'on' : ''}`} onClick={() => setShowBest(!showBest)} title="Besten Zug als Pfeil zeigen">↗ Pfeil</button>
+                <button className={`rp-toggle ${engineOn ? 'on' : ''}`} onClick={() => setEngineOn(!engineOn)} title="Stockfish 19, drei beste Varianten">⚙️ Engine</button>
+                <span className="rp-ply">{ply < 0 ? 'Start' : `Zug ${Math.floor(ply / 2) + 1} von ${Math.ceil(moves.length / 2)}`}</span>
+              </div>
+              <div className="nav-buttons">
+                <button onClick={() => go(-1)} aria-label="Anfang" title="Anfang (↑)">⏮</button>
+                <button onClick={() => go(ply - 1)} aria-label="Zurück" title="Zurück (←)">◀</button>
+                <button className="primary" onClick={() => go(ply + 1)} aria-label="Vor" title="Vor (→)">▶</button>
+                <button onClick={() => go(last)} aria-label="Ende" title="Ende (↓)">⏭</button>
+              </div>
+            </>
           )}
-        </div>
-
-        <div className="panel engine">
-          <label className="toggle"><input type="checkbox" checked={engineOn} onChange={(e) => setEngineOn(e.target.checked)} /> Engine-Analyse (Stockfish 19, 3 Varianten)</label>
-          {engineOn && viewFen && (
-            lines && lines.fen === viewFen && lines.ev.lines ? (
-              <ol className="engine-lines">
-                {lines.ev.lines.map((l, i) => (
-                  <li key={i}>
-                    <span className="engine-score">{formatScore(viewFen.split(' ')[1] === 'w' ? l.score : negate(l.score) as Score)}</span>
-                    <span className="engine-pv">{pvToSan(viewFen, l.pv.slice(0, 8))}</span>
-                  </li>
-                ))}
-                <li className="muted">Tiefe {lines.ev.depth}</li>
-              </ol>
-            ) : <p className="muted">Rechnet …</p>
-          )}
-        </div>
-
-        <div className="panel">
-          <WinChart moves={moves} start={50} current={ply} onSelect={go} />
-          <LabelTable counts={a.labelCounts} me={me} />
-        </div>
-
-        <div className="panel movelist">
-          {Array.from({ length: Math.ceil(moves.length / 2) }, (_, r) => (
-            <div className="move-row" key={r}>
-              <span className="move-no">{r + 1}.</span>
-              {[moves[2 * r], moves[2 * r + 1]].map((m) =>
-                m ? (
-                  <button key={m.ply} className={`move ${m.ply === ply ? 'current' : ''}`} onClick={() => go(m.ply)}>
-                    <span className="mini-icon" style={{ background: LABELS[m.label].color }} title={LABELS[m.label].name}>{LABELS[m.label].symbol}</span>
-                    <San san={m.san} white={m.color === 'white'} />
-                    {insights?.spent[m.ply] != null && <span className="move-time" style={{ width: `${Math.max(2, Math.min(36, (insights.spent[m.ply]! / 30) * 36))}px` }} title={formatSec(insights.spent[m.ply]!)} />}
-                  </button>
-                ) : <span key="empty" />,
-              )}
-            </div>
-          ))}
-        </div>
+        </footer>
       </aside>
     </div>
   )
