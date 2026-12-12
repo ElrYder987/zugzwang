@@ -19,7 +19,7 @@ describe('Fähigkeiten', () => {
     const v = sk.find((k) => k.id === 'verwerten')!
     expect(v.score).toBe(20)
     expect(v.detail).toBe('1 von 5 Gewinnstellungen gewonnen')
-    expect(sk.find((k) => k.id === 'blunder')!.score).toBe(40)
+    expect(sk.find((k) => k.id === 'blunder')!.score).toBe(70)
     expect(sk.find((k) => k.id === 'taktik')!.score).toBe(40)
     expect(weakest(sk)?.id).toBe('verwerten')
   })

@@ -47,7 +47,8 @@ export function computeSkills(games: StoredGame[], puzzleRating: number, puzzles
   return [
     {
       id: 'blunder', name: 'Blunder-Check',
-      score: enough ? clamp(100 - blunderPerGame * 30) : null,
+      // 15 Punkte pro grobem Fehler: bei 1 pro Partie 85, bei 3 noch 55, erst ab knapp 7 null. So zeigt die Skala auch im Bereich 500 bis 800 Fortschritt.
+      score: enough ? clamp(100 - blunderPerGame * 15) : null,
       detail: enough ? `${blunderPerGame.toFixed(1).replace('.', ',')} grobe Fehler pro Partie` : 'Braucht 5 analysierte Partien',
       train: { name: 'train' }, trainLabel: 'Fehler üben',
     },
