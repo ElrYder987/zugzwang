@@ -50,8 +50,8 @@ export function GuessMove({ roundId }: { roundId?: string }) {
           {load.source === 'classic' && <p className="muted">{load.note} Hier ein Klassiker zum Raten.</p>}
           <div className="row" style={{ gap: 8, margin: '12px 0' }}>
             <span className="muted">Ich rate die Züge von</span>
-            <button className={side === 'white' ? 'primary' : ''} onClick={() => setSide('white')}>Weiß</button>
-            <button className={side === 'black' ? 'primary' : ''} onClick={() => setSide('black')}>Schwarz</button>
+            <button className={side === 'white' ? 'secondary' : 'link'} aria-pressed={side === 'white'} onClick={() => setSide('white')}>Weiß</button>
+            <button className={side === 'black' ? 'secondary' : 'link'} aria-pressed={side === 'black'} onClick={() => setSide('black')}>Schwarz</button>
           </div>
           <div className="guess-list">
             {load.games.map((g) => (
