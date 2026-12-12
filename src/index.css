@@ -487,3 +487,20 @@ main[data-area] .tile .badge { color: var(--accent); }
 .time-summary ul { margin: 6px 0 0; padding-left: 18px; }
 .toggle select { margin-left: 6px; }
 .cycles-q { margin: 22px 0 0; font-size: 18px; }
+/* Fähigkeiten und Ziel (Statistik) */
+.skill-rows { display: grid; gap: 8px; margin-top: 10px; }
+.skill-row { display: grid; grid-template-columns: 150px 1fr 36px; grid-template-areas: "name bar val" "name detail detail"; column-gap: 12px; align-items: center; }
+.skill-name { grid-area: name; font-weight: 600; }
+.skill-bar { grid-area: bar; height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.skill-bar i { display: block; height: 100%; background: var(--green); border-radius: 99px; }
+.skill-row.weak .skill-bar i { background: var(--coral); }
+.skill-val { grid-area: val; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.skill-detail { grid-area: detail; font-size: 13px; color: var(--text-muted); }
+.skill-row.na { opacity: .55; }
+.skill-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.skill-next p { margin: 0; }
+.goal-row { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; margin: 10px 0; }
+.goal-track { height: 12px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.goal-track i { display: block; height: 100%; background: var(--green); }
+.goal-edit { display: flex; gap: 8px; font-size: 13px; }
+@media (max-width: 560px) { .skill-row { grid-template-columns: 110px 1fr 32px; } }

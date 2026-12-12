@@ -135,10 +135,7 @@ function mostCommon(list: string[]): string | undefined {
 /** Kurze, ehrliche Hinweise aus den Zahlen. */
 export function statTips(s: GameStats): string[] {
   const tips: string[] = []
-  if (s.phases) {
-    const worst = (Object.entries(s.phases) as [Phase, PhaseStat][]).filter(([, p]) => p.moves >= 10).sort((a, b) => a[1].accuracy - b[1].accuracy)[0]
-    if (worst) tips.push(`Deine schwächste Phase ist ${{ opening: 'die Eröffnung', middlegame: 'das Mittelspiel', endgame: 'das Endspiel' }[worst[0]]} (${Math.round(worst[1].accuracy)} % Genauigkeit).`)
-  }
+  // Die schwächste Phase zeigt das Fähigkeits-Profil, deshalb hier kein eigener Hinweis.
   if (s.badMoves >= 5 && s.fastBadMoves / s.badMoves >= 0.3) tips.push(`${Math.round((100 * s.fastBadMoves) / s.badMoves)} % deiner Fehler kamen in unter 5 Sekunden. Der Blunder-Check vor jedem Zug lohnt sich am meisten.`)
   const losses = s.all.loss
   if (losses >= 5 && s.lossesBy.zeit / losses >= 0.25) tips.push(`${s.lossesBy.zeit} von ${losses} Niederlagen kamen durch Zeitüberschreitung. Spiel die Eröffnung zügiger und rechne nur in kritischen Stellungen lange.`)
