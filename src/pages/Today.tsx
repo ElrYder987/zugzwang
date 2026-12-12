@@ -122,12 +122,12 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
           <span><b>Puzzle-Sprint</b><small>3 Minuten, 3 Fehler erlaubt</small></span>
         </button>
         <button className="panel home-extra" onClick={() => onOpen({ name: 'stats' })}>
-          <span className="home-extra__num">{Math.round(stats.rating)}</span>
-          <span><b>Taktik-Wertung</b><small>{fmt(stats.played)} Aufgaben · {progress.lessonsDone.length} Lektionen</small></span>
+          <img src={`${import.meta.env.BASE_URL}pieces/celtic/wR.svg`} alt="" />
+          <span><b>Deine Statistik</b><small>Taktik-Wertung {Math.round(stats.rating)} · {fmt(stats.played)} Aufgaben</small></span>
         </button>
         <a className="panel home-extra" href="#/ranks">
-          <span className="home-extra__num">{levelOf(progress.xp).level}</span>
-          <span><b>{rankOf(levelOf(progress.xp).level)}</b><small>{fmt(progress.xp)} XP · alle Ränge</small></span>
+          <img src={`${import.meta.env.BASE_URL}pieces/celtic/wK.svg`} alt="" />
+          <span><b>Rang: {rankOf(levelOf(progress.xp).level)}</b><small>{fmt(progress.xp)} XP · alle Ränge ansehen</small></span>
         </a>
       </div>
 

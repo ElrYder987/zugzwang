@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { View } from '../App'
 import { Board } from '../components/Board'
 import { MiniBoard } from '../components/MiniBoard'
+import { ToMove } from '../components/ToMove'
 import { PlayVsEngine } from '../components/PlayVsEngine'
 import { db, getSetting, setSetting, type StoredGame } from '../lib/db'
 import { findBlunderSpots, findScenarios, type BlunderSpot, type Scenario } from '../lib/fromgames'
@@ -148,17 +149,17 @@ function ScenarioPlay({ s, onBack }: { s: Scenario; onBack: () => void }) {
           if (r.state === 'success') await addXp(40)
         }} />
       </div>
-      <aside className="panel train-side">
-        <button className="link" onClick={onBack}>← Stellungen weiterspielen</button>
-        <p className="muted">gegen {s.opponent} · {fmtDate(s.date)}</p>
-        <h2>{s.kind === 'convert' ? 'Verwerte deinen Vorteil' : 'Halte die Stellung'}</h2>
-        <p>{s.story} {s.kind === 'convert' ? `Ziel: in höchstens ${maxMoves} Zügen einen entscheidenden Vorteil (etwa eine Figur mehr) herausholen, ohne dass Stockfish zurückkommt.` : `Ziel: ${maxMoves} Züge überstehen, ohne dass die Stellung verloren ist.`}</p>
+      <aside className="panel train-side og-side">
+        <button className="link sp-back" onClick={onBack}>← Stellungen weiterspielen</button>
+        <ToMove color={s.fen.split(' ')[1] === 'w' ? 'white' : 'black'} task={s.kind === 'convert' ? 'Verwerte deinen Vorteil' : 'Halte die Stellung'} state={result ? (result.state === 'success' ? 'good' : 'bad') : null} />
+        <p className="muted pz-meta">gegen {s.opponent} · {fmtDate(s.date)}</p>
+        <p className="op-idea tr-story">{s.story} {s.kind === 'convert' ? `Ziel: in höchstens ${maxMoves} Zügen einen entscheidenden Vorteil (etwa eine Figur mehr) herausholen, ohne dass Stockfish zurückkommt.` : `Ziel: ${maxMoves} Züge überstehen, ohne dass die Stellung verloren ist.`}</p>
         {result && (
           <div className={`feedback ${result.state === 'success' ? 'good' : 'bad'}`}>
             <p>{result.reason}</p>
           </div>
         )}
-        <div className="row"><button className="secondary" onClick={() => { setResult(null); setAttempt((n) => n + 1) }}>Neu starten</button></div>
+        <div className="row pz-actions tr-actions"><button className={result && result.state !== 'success' ? 'primary' : 'secondary'} onClick={() => { setResult(null); setAttempt((n) => n + 1) }}>{result ? 'Nochmal versuchen' : 'Neu starten'}</button></div>
       </aside>
     </div>
   )
