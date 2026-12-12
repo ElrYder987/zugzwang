@@ -42,8 +42,7 @@ export function GuessMove({ roundId }: { roundId?: string }) {
       <span className="eyebrow">Zug raten</span>
       <h1>Denk wie ein Profi</h1>
       <p className="muted">
-        Du spielst eine echte Partie nach und findest selbst die Züge einer Seite. Stockfish bewertet jeden Versuch: Volltreffer gibt 5 Punkte, ein gleich guter Zug 4.
-        So trainierst du Planen und Rechnen an Stellungen, die du sonst nie siehst.
+        Du spielst eine echte Profipartie nach und findest selbst die Züge einer Seite. Stockfish vergleicht jeden deiner Züge mit dem Partiezug: Genau getroffen gibt 5 Punkte, ein gleich starker Zug 4.
       </p>
       {load.state === 'loading' && <p className="muted">Lade Partien …</p>}
       {load.state === 'ready' && (
@@ -143,7 +142,7 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
         <p className="muted">{game.white} – {game.black}</p>
         <div className="guess-score">
           <span><strong>{score.points}</strong> Punkte</span>
-          <span>{score.hits}/{score.tries} Volltreffer</span>
+          <span>{score.hits}/{score.tries} genau getroffen</span>
           <span>{pct} %</span>
         </div>
         {!done && !feedback && (

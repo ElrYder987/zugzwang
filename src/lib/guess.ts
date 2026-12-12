@@ -68,7 +68,7 @@ export function guessPoints(matched: boolean, lossPct: number): number {
 }
 
 export function guessVerdict(points: number): string {
-  return ['Patzer, das hätte viel gekostet.', 'Spielbar, aber deutlich schwächer.', 'Ordentlich, etwas schwächer als der Partiezug.', 'Gut! Fast so stark wie der Partiezug.', 'Stark! Genauso gut wie der Partiezug.', 'Volltreffer, genau der Partiezug!'][points] ?? ''
+  return ['Patzer, das hätte viel gekostet.', 'Spielbar, aber deutlich schwächer.', 'Ordentlich, etwas schwächer als der Partiezug.', 'Gut! Fast so stark wie der Partiezug.', 'Stark! Genauso gut wie der Partiezug.', 'Genau der Partiezug!'][points] ?? ''
 }
 
 /** Klassiker für den Fall, dass Lichess nicht erreichbar ist (Partiezüge sind gemeinfrei). */

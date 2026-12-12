@@ -486,3 +486,4 @@ main[data-area] .tile .badge { color: var(--accent); }
 .time-summary h3 { margin: 0 0 4px; font-size: 16px; }
 .time-summary ul { margin: 6px 0 0; padding-left: 18px; }
 .toggle select { margin-left: 6px; }
+.cycles-q { margin: 22px 0 0; font-size: 18px; }
