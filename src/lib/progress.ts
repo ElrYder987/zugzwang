@@ -1,3 +1,4 @@
+import { playSound } from './sound'
 // Fortschritt: Erfahrungspunkte, Level und abgeschlossene Lektionen.
 import { getSetting, setSetting } from './db'
 
@@ -17,13 +18,20 @@ export function today(d = new Date()): string {
   return local.toISOString().slice(0, 10)
 }
 
+/** Zuletzt bekannte XP, damit beim Speichern der passende Klang spielt. */
+let lastXp: number | null = null
+
 export async function getProgress(): Promise<Progress> {
   const raw = await getSetting('progress')
-  return raw ? { ...EMPTY, ...JSON.parse(raw) } : structuredClone(EMPTY)
+  const p: Progress = raw ? { ...EMPTY, ...JSON.parse(raw) } : structuredClone(EMPTY)
+  lastXp ??= p.xp
+  return p
 }
 
 async function save(p: Progress) {
   await setSetting('progress', JSON.stringify(p))
+  if (typeof window !== 'undefined' && lastXp !== null && p.xp > lastXp) playSound(levelOf(p.xp).level > levelOf(lastXp).level ? 'levelup' : 'good')
+  lastXp = p.xp
   window.dispatchEvent(new CustomEvent('zugzwang-progress', { detail: p }))
 }
 
@@ -90,5 +98,6 @@ export function rankOf(level: number): string {
 
 /** Falscher Zug: das Brett wackelt kurz (siehe Board). */
 export function signalWrong() {
+  if (typeof window !== 'undefined') playSound('bad')
   window.dispatchEvent(new Event('zugzwang-wrong'))
 }
