@@ -5,6 +5,7 @@ import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { playUci } from '../lib/analyze'
 import { Board, type Arrow } from './Board'
+import { hintFor, type Hint } from '../lib/hint'
 
 export interface LineResult {
   solved: boolean
@@ -28,11 +29,14 @@ interface Props {
   onWrong?: (uci: string, expected: string, ply: number, fen: string) => void
   onProgress?: (ply: number) => void
   revealSignal?: number
+  /** Tipp: markiert die Figur, die ziehen soll, und meldet den Tipptext */
+  hintSignal?: number
+  onHint?: (h: Hint | null) => void
   /** Lernmodus: der erwartete Zug wird immer als Pfeil gezeigt */
   guide?: boolean
 }
 
-export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onResult, onWrong, onProgress, revealSignal, guide }: Props) {
+export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onResult, onWrong, onProgress, revealSignal, hintSignal, onHint, guide }: Props) {
   const turnColor = new Chess(fen).turn() === 'w' ? 'white' : 'black'
   const firstIsOpponent = turnColor !== color
   const [ply, setPly] = useState(0)
@@ -43,6 +47,7 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
   const [done, setDone] = useState(false)
   const mistakes = useRef(0)
   const revealed = useRef(false)
+  const hinted = useRef(false)
   const timer = useRef<number | undefined>(undefined)
 
   const apply = (from: string, uci: string) => {
@@ -68,7 +73,7 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
   useEffect(() => {
     if (!done && ply >= line.length && line.length) {
       setDone(true)
-      onResult({ solved: !revealed.current, clean: mistakes.current === 0 && !revealed.current, mistakes: mistakes.current })
+      onResult({ solved: !revealed.current, clean: mistakes.current === 0 && !revealed.current && !hinted.current, mistakes: mistakes.current })
     }
   }, [ply, done]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,6 +85,14 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
     setHintArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: 'green' })
   }, [revealSignal]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (!hintSignal || done || ply >= line.length) return
+    hinted.current = true
+    const h = hintFor(pos, line[ply])
+    if (h) setHintArrow({ from: h.square, to: h.square, color: 'green' })
+    onHint?.(h)
+  }, [hintSignal]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const onMove = (uci: string) => {
     const expected = line[ply]
     const ok =
@@ -89,6 +102,7 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
     if (ok) {
       setWrongArrow(null)
       setHintArrow(null)
+      onHint?.(null)
       setPos((p) => apply(p, uci))
       setPly(ply + 1)
       onProgress?.(ply + 1)

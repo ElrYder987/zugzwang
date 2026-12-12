@@ -87,6 +87,8 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
   const [result, setResult] = useState<LineResult | null>(null)
   const [wrong, setWrong] = useState(0)
   const [reveal, setReveal] = useState(0)
+  const [hintSig, setHintSig] = useState(0)
+  const [hintText, setHintText] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const color = step.color ?? (step.fen.split(' ')[1] === 'w' ? 'white' : 'black')
   return (
@@ -99,6 +101,8 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
           color={color}
           alternatives={step.alternatives}
           revealSignal={reveal}
+          hintSignal={hintSig}
+          onHint={(h) => setHintText(h?.text ?? null)}
           onWrong={() => setWrong((n) => n + 1)}
           onResult={(r) => {
             setResult(r)
@@ -111,10 +115,12 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
           <Text text={step.text} />
           <p className="muted">Du spielst {color === 'white' ? 'Weiß' : 'Schwarz'}.</p>
           {!result && wrong > 0 && <div className="feedback bad"><p>Noch nicht. {step.hint ?? 'Schau nach Schachs, Schlägen und Drohungen.'}</p></div>}
+          {!result && hintText && <div className="feedback"><p><strong>Tipp:</strong> {hintText}</p></div>}
           {result && <div className={`feedback ${result.clean ? 'good' : ''}`}><Text text={step.success} /></div>}
           <div className="row">
-            {!result && wrong > 0 && <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>}
-            {result && <button className="secondary" onClick={() => { setResult(null); setWrong(0); setAttempt((n) => n + 1) }}>Nochmal</button>}
+            {!result && !hintText && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>Tipp</button>}
+            {!result && wrong > 0 && <button className="link" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>}
+            {result && <button className="secondary" onClick={() => { setResult(null); setWrong(0); setHintText(null); setAttempt((n) => n + 1) }}>Nochmal</button>}
           </div>
         </>
       }

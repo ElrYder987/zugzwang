@@ -28,6 +28,7 @@ export const ENDGAME_LESSONS: Lesson[] = [
         text: 'Weiß am Zug. Führe den König vor den Bauern, nicht den Bauern zuerst.',
         fen: '8/8/4k3/8/8/4K3/4P3/8 w - - 0 1',
         line: ['e3e4'],
+        alternatives: { 0: ['e3d4', 'e3f4'] },
         hint: 'Der König geht vor, der Bauer folgt später.',
         success: 'Richtig. Der König steht vor seinem Bauern und hält den schwarzen König auf Abstand.',
       },
@@ -55,10 +56,10 @@ export const ENDGAME_LESSONS: Lesson[] = [
       {
         kind: 'line',
         text: 'Weiß am Zug. Der schwarze König ist weit weg. Was gewinnt sofort?',
-        fen: '8/8/8/5k2/8/1P6/8/6K1 w - - 0 1',
+        fen: '8/8/8/7k/8/1P6/8/6K1 w - - 0 1',
         line: ['b3b4'],
         hint: 'Zieh ein gedachtes Quadrat vom Bauern bis zur letzten Reihe. Steht der König draußen?',
-        success: 'Der König steht außerhalb des Quadrats b4-e4-e8-b8 und holt den Bauern nicht mehr ein.',
+        success: 'Das Quadrat des Bauern auf b4 reicht von b4 bis f8. Der König auf h5 kommt mit einem Zug nicht hinein und holt den Bauern nicht mehr ein.',
       },
       {
         kind: 'choice',

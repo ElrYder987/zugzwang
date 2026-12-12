@@ -11,6 +11,7 @@ import { addXp, signalWrong, today } from '../lib/progress'
 import { cardQueue } from '../lib/cardqueue'
 import { review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
+import { hintFor, type Hint } from '../lib/hint'
 
 type State =
   | { step: 'solve' }
@@ -57,6 +58,13 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
   const [state, setState] = useState<State>({ step: 'solve' })
   const [attempts, setAttempts] = useState(0)
   const [fen, setFen] = useState(card.fenBefore)
+  const [hint, setHint] = useState<Hint | null>(null)
+  const showHint = () => {
+    onPin(card.id)
+    setHint(hintFor(card.fenBefore, card.bestUci))
+    setFen(card.fenBefore)
+    setState({ step: 'solve' })
+  }
 
   const finish = async (outcome: Outcome) => {
     const next = review(reviveCard(card.card), outcome)
@@ -77,7 +85,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
     setFen(after)
     if (uci === card.bestUci) {
       setState({ step: 'solved', tried: san, exact: true })
-      await finish(attempts === 0 ? 'solved_first_try' : 'solved_after_retry')
+      await finish(attempts === 0 && !hint ? 'solved_first_try' : 'solved_after_retry')
       return
     }
     setState({ step: 'checking' })
@@ -85,7 +93,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
     const loss = card.winBefore - winForMover(ev.score)
     if (loss <= ACCEPT_LOSS) {
       setState({ step: 'solved', tried: san, exact: false })
-      await finish(attempts === 0 ? 'solved_first_try' : 'solved_after_retry')
+      await finish(attempts === 0 && !hint ? 'solved_first_try' : 'solved_after_retry')
     } else {
       setAttempts((n) => n + 1)
       signalWrong()
@@ -104,6 +112,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
   }
 
   const arrows: Arrow[] = []
+  if (hint && state.step === 'solve') arrows.push({ from: hint.square, to: hint.square, color: 'green' })
   if (state.step === 'wrong' && state.reply) arrows.push({ from: state.reply.slice(0, 2), to: state.reply.slice(2, 4), color: 'red' })
   if (state.step === 'shown' || state.step === 'solved')
     arrows.push({ from: card.bestUci.slice(0, 2), to: card.bestUci.slice(2, 4), color: 'green' })
@@ -122,13 +131,17 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         </p>
         <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. Prüfe zuerst: Was droht der Gegner? Hängt etwas?</p>
 
+        {state.step === 'solve' && (hint
+          ? <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>
+          : <div className="row"><button className="secondary" onClick={showHint}>Tipp</button></div>)}
         {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
         {state.step === 'wrong' && (
           <div className="feedback bad">
             <p><strong>{state.tried}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply}</strong> (roter Pfeil).</>}</p>
             <div className="row">
-              <button onClick={retry}><span className="emo">🔁</span>Nochmal versuchen</button>
-              <button className="secondary" onClick={showSolution}><span className="emo">💡</span>Lösung zeigen</button>
+              <button onClick={retry}>Nochmal versuchen</button>
+              {!hint && <button className="secondary" onClick={showHint}>Tipp</button>}
+              <button className="link" onClick={showSolution}>Lösung zeigen</button>
             </div>
           </div>
         )}
