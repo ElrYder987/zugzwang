@@ -51,8 +51,8 @@ export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: 
     const back = () => (onFinished ? onFinished() : setDrill(null))
     const props = { onDone: done, onBack: back }
     return (
-      <div>
-        <div className="panel"><button className="link" onClick={back}>← Brettblick</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
+      <div className="train-shell">
+        <div className="panel shell-head"><button className="link" onClick={back}>← Brettblick</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
         {drill === 'threat' && <ThreatDrill {...props} />}
         {drill === 'cct' && <CctDrill {...props} />}
         {drill === 'blind' && <BlindDrill {...props} />}

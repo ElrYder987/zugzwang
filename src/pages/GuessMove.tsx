@@ -40,7 +40,7 @@ export function GuessMove({ roundId }: { roundId?: string }) {
   return (
     <div className="page guess-page">
       <span className="eyebrow">Zug raten</span>
-      <h1>Denk wie ein Profi</h1>
+      <h1>Zug raten</h1>
       <p className="muted">
         Du spielst eine echte Profipartie nach und findest selbst die Züge einer Seite. Stockfish vergleicht jeden deiner Züge mit dem Partiezug: Genau getroffen gibt 5 Punkte, ein gleich starker Zug 4.
       </p>

@@ -41,7 +41,7 @@ export function Cycles() {
     return (
       <div className="page cycles-page">
         <span className="eyebrow">Taktik-Set</span>
-        <h1>Muster, die sitzen</h1>
+        <h1>Taktik-Set</h1>
         <p className="muted cycles-lead">
           Ein festes Set von Aufgaben, etwas leichter als dein Niveau, das du mehrmals durchspielst.
           Beim ersten Mal rechnest du, beim dritten Mal siehst du die Lösung sofort. Genau dieses schnelle Sehen brauchst du in 10-Minuten-Partien.
