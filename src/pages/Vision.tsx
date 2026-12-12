@@ -1,5 +1,6 @@
 // Brettblick: kurze Übungen für Orientierung, Vorstellung und Gefahrenerkennung.
 import { Chess, SQUARES } from 'chess.js'
+import { DrillArt } from '../components/DrillArt'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../components/Board'
 import { playUci } from '../lib/analyze'
@@ -14,7 +15,6 @@ import { winPercent } from '../lib/winprob'
 
 type Drill = 'threat' | 'cct' | 'blind' | 'calc' | 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
 
-const DRILL_EMO: Record<string, string> = { threat: '👀', blind: '🙈', calc: '🧠', cct: '⚔️', coords: '🎯', colors: '🌗', knight: '🐴', hanging: '🚨', memory: '📸', eval: '⚖️' }
 
 export const DRILLS: { id: Drill; title: string; text: string }[] = [
   { id: 'threat', title: 'Was droht?', text: 'Du hast gerade gezogen. Finde die stärkste Antwort deines Gegners, bevor er sie spielt.' },
@@ -66,24 +66,40 @@ export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: 
       </div>
     )
   }
+  const groups: { title: string; text: string; ids: Drill[] }[] = [
+    { title: 'Gefahren sehen', text: 'Gegen Blunder: Was droht, was hängt, welche Züge sind forcierend?', ids: ['threat', 'cct', 'hanging'] },
+    { title: 'Im Kopf rechnen', text: 'Stellungen sehen, ohne dass das Brett mitzieht.', ids: ['calc', 'blind', 'memory', 'eval'] },
+    { title: 'Brett kennen', text: 'Felder und Wege ohne Nachdenken finden.', ids: ['coords', 'colors', 'knight'] },
+  ]
   return (
     <div>
       <section className="panel hero">
         <div>
           <h1>Brettblick</h1>
-          <p className="muted">Starke Spieler sehen Gefahren und Felder, ohne lange zu suchen. Ein paar Minuten am Tag machen den Unterschied.</p>
+          <p className="muted">Kurze Übungen für das, was im Spiel am meisten kostet: Gefahren übersehen und falsch rechnen.</p>
         </div>
       </section>
-      <div className="tiles">
-        {DRILLS.map((d) => (
-          <button key={d.id} className="tile tile--emo" onClick={() => setDrill(d.id)}>
-            <span className="tile-emo" aria-hidden="true">{DRILL_EMO[d.id] ?? '👁️'}</span>
-            <span className="badge">{best[d.id] ? `Rekord ${best[d.id]}` : ''}</span>
-            <strong>{d.title}</strong>
-            <span className="muted">{d.text}</span>
-          </button>
-        ))}
-      </div>
+      {groups.map((g) => (
+        <section key={g.title} className="vis-group">
+          <h2>{g.title}</h2>
+          <p className="muted">{g.text}</p>
+          <div className="vis-tiles">
+            {g.ids.map((id) => {
+              const d = DRILLS.find((x) => x.id === id)!
+              return (
+                <button key={id} className="vis-tile" onClick={() => setDrill(id)}>
+                  <DrillArt id={id} />
+                  <span className="vis-text">
+                    <strong>{d.title}</strong>
+                    <span className="muted">{d.text}</span>
+                    {best[id] ? <small className="vis-best">Rekord {best[id]}</small> : null}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }
