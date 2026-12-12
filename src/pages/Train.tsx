@@ -1,0 +1,149 @@
+// Training: Stellungen vor deinen eigenen Fehlern, bis der bessere Zug sitzt.
+import { Chess } from 'chess.js'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo, useState } from 'react'
+import type { View } from '../App'
+import { Board, type Arrow } from '../components/Board'
+import { KIND_TEXT, PHASE_TEXT, uciToSan } from '../lib/analyze'
+import { db, type TrainingCard } from '../lib/db'
+import { getEngine } from '../lib/pipeline'
+import { isDue, review, reviveCard, type Outcome } from '../lib/srs'
+import { winForMover } from '../lib/winprob'
+
+type State =
+  | { step: 'solve' }
+  | { step: 'checking' }
+  | { step: 'wrong'; tried: string; reply: string | null }
+  | { step: 'solved'; tried: string; exact: boolean }
+  | { step: 'shown' }
+
+const ACCEPT_LOSS = 5
+
+export function Train({ onOpen }: { onOpen: (v: View) => void }) {
+  const cards = useLiveQuery(() => db.cards.toArray(), [])
+  const due = useMemo(
+    () => (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).sort((a, b) => +new Date(a.card.due) - +new Date(b.card.due)),
+    [cards],
+  )
+  // Eine angefangene Karte bleibt stehen, auch wenn sie nach dem Bewerten nicht mehr fällig ist.
+  const [pinned, setPinned] = useState<string | null>(null)
+  const current = (cards ?? []).find((c) => c.id === pinned) ?? due[0]
+
+  if (!cards) return <p className="muted">Lade Karten …</p>
+  if (!current) {
+    return (
+      <div className="panel center">
+        <h2>Alles erledigt</h2>
+        <p>{cards.length ? 'Für heute sind keine Fehlerkarten mehr fällig. Spiel eine langsame Partie und importiere sie danach.' : 'Noch keine Karten. Importiere zuerst deine Partien in der Übersicht.'}</p>
+      </div>
+    )
+  }
+  return <Puzzle key={current.id} card={current} remaining={due.length} onPin={setPinned} onDone={() => setPinned(null)} onOpen={onOpen} />
+}
+
+function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard; remaining: number; onPin: (id: string) => void; onDone: () => void; onOpen: (v: View) => void }) {
+  const [state, setState] = useState<State>({ step: 'solve' })
+  const [attempts, setAttempts] = useState(0)
+  const [fen, setFen] = useState(card.fenBefore)
+
+  const finish = async (outcome: Outcome) => {
+    const next = review(reviveCard(card.card), outcome)
+    await db.cards.update(card.id, {
+      card: next,
+      reviews: card.reviews + 1,
+      lapses: card.lapses + (outcome === 'failed' ? 1 : 0),
+      lastOutcome: outcome,
+    })
+  }
+
+  const onMove = async (uci: string) => {
+    onPin(card.id)
+    const san = uciToSan(card.fenBefore, uci) ?? uci
+    const after = uciAfter(card.fenBefore, uci)
+    setFen(after)
+    if (uci === card.bestUci) {
+      setState({ step: 'solved', tried: san, exact: true })
+      await finish(attempts === 0 ? 'solved_first_try' : 'solved_after_retry')
+      return
+    }
+    setState({ step: 'checking' })
+    const ev = await getEngine().evaluate(after, 12)
+    const loss = card.winBefore - winForMover(ev.score)
+    if (loss <= ACCEPT_LOSS) {
+      setState({ step: 'solved', tried: san, exact: false })
+      await finish(attempts === 0 ? 'solved_first_try' : 'solved_after_retry')
+    } else {
+      setAttempts((n) => n + 1)
+      setState({ step: 'wrong', tried: san, reply: ev.bestMove })
+    }
+  }
+
+  const retry = () => {
+    setFen(card.fenBefore)
+    setState({ step: 'solve' })
+  }
+  const showSolution = async () => {
+    setFen(card.fenBefore)
+    setState({ step: 'shown' })
+    await finish('failed')
+  }
+
+  const arrows: Arrow[] = []
+  if (state.step === 'wrong' && state.reply) arrows.push({ from: state.reply.slice(0, 2), to: state.reply.slice(2, 4), color: 'red' })
+  if (state.step === 'shown' || state.step === 'solved')
+    arrows.push({ from: card.bestUci.slice(0, 2), to: card.bestUci.slice(2, 4), color: 'green' })
+
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board fen={state.step === 'shown' ? card.fenBefore : fen} orientation={card.color} interactive={state.step === 'solve'} onMove={onMove} arrows={arrows} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">{remaining} fällig · {PHASE_TEXT[card.phase]} · {KIND_TEXT[card.kind]}</p>
+        <h2>Finde den besseren Zug</h2>
+        <p>
+          In deiner Partie hast du hier <strong>{card.playedSan}</strong> gespielt. Das hat deine Gewinnchance von{' '}
+          {card.winBefore.toFixed(0)} % auf {card.winAfter.toFixed(0)} % gesenkt.
+        </p>
+        <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. Prüfe zuerst: Was droht der Gegner? Hängt etwas?</p>
+
+        {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
+        {state.step === 'wrong' && (
+          <div className="feedback bad">
+            <p><strong>{state.tried}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply}</strong> (roter Pfeil).</>}</p>
+            <div className="row">
+              <button onClick={retry}>Nochmal versuchen</button>
+              <button className="secondary" onClick={showSolution}>Lösung zeigen</button>
+            </div>
+          </div>
+        )}
+        {state.step === 'solved' && (
+          <div className="feedback good">
+            <p><strong>{state.tried}</strong> {state.exact ? 'ist der beste Zug!' : `ist auch stark. Die Engine bevorzugt ${card.bestSan}.`}</p>
+            <button onClick={onDone}>Weiter</button>
+          </div>
+        )}
+        {state.step === 'shown' && (
+          <div className="feedback">
+            <p>Besser war <strong>{card.bestSan}</strong> (grüner Pfeil). Die Karte kommt bald wieder.</p>
+            <button onClick={onDone}>Weiter</button>
+          </div>
+        )}
+        <div className="row small">
+          <button className="link" onClick={() => onOpen({ name: 'review', gameId: card.gameId, ply: card.ply })}>Ganze Partie ansehen</button>
+          <button className="link" onClick={async () => { await db.cards.update(card.id, { dismissed: true }); onDone() }}>Karte ausblenden</button>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function uciAfter(fen: string, uci: string): string {
+  const c = new Chess(fen)
+  c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined })
+  return c.fen()
+}
+function uciFromSan(fen: string, san: string): string {
+  const m = new Chess(fen).move(san)
+  return `${m.from}${m.to}${m.promotion ?? ''}`
+}
