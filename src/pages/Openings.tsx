@@ -197,10 +197,13 @@ function LineStudy({ line, mode, onDone, onBack, remaining }: { line: PreparedLi
           onResult={finish}
         />
       </div>
-      <aside className="panel train-side">
-        <button className="link" onClick={onBack}>← Eröffnungen</button>
-        <p className="muted">{m === 'learn' ? 'Lernen: Der blaue Pfeil zeigt deinen Zug.' : 'Wiederholen: Spiel deine Züge aus dem Gedächtnis.'}{remaining ? ` · noch ${remaining}` : ''}</p>
-        <h2>{line.name}</h2>
+      <aside className="panel train-side og-side">
+        <button className="link sp-back" onClick={onBack}>← Eröffnungen</button>
+        <div className={`tomove tomove--${line.color}`}>
+          <img src={`${import.meta.env.BASE_URL}pieces/celtic/${line.color === 'white' ? 'wN' : 'bN'}.svg`} alt="" />
+          <span><b>{line.name}</b><small>{m === 'learn' ? 'Lernen: Der blaue Pfeil zeigt deinen Zug' : 'Abfragen: Spiel deine Züge aus dem Gedächtnis'}{remaining ? ` · noch ${remaining}` : ''}</small></span>
+        </div>
+        <div className="og-progress"><span><b>{Math.min(ply, line.san.length)}</b> von {line.san.length} Halbzügen</span><span className="og-bar"><i style={{ width: `${(100 * Math.min(ply, line.san.length)) / line.san.length}%` }} /></span></div>
         <p className="moves-line">
           {line.san.slice(0, ply).map((s, i) => (
             <span key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ''}{s} </span>

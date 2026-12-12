@@ -482,3 +482,9 @@ th { white-space: nowrap; }
 .cycles-page { overflow-x: hidden; }
 .cycles-page:has(.cycles-table) { overflow-x: visible; }
 @media (max-width: 640px) { .cycles-table { display: block; overflow-x: auto; max-width: 100%; white-space: nowrap; } }
+.tr-story { color: var(--text) !important; }
+.tr-actions { grid-template-columns: 1fr; }
+.tr-links { margin-top: auto; }
+.tr-actions + .tr-links { margin-top: 6px; }
+.og-side .feedback .row { margin-top: 8px; }
+.og-side .moves-line { margin: 0; font: 500 14px/1.6 var(--font-mono, monospace); }
