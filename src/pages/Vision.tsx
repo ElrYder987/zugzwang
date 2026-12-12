@@ -1,0 +1,473 @@
+// Brettblick: kurze Übungen für Orientierung, Vorstellung und Gefahrenerkennung.
+import { Chess, SQUARES } from 'chess.js'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Board } from '../components/Board'
+import { playUci } from '../lib/analyze'
+import { getSetting, setSetting } from '../lib/db'
+import { hangingPieces } from '../lib/hanging'
+import { getEngine } from '../lib/pipeline'
+import { addXp } from '../lib/progress'
+import { loadTheme, type Puzzle } from '../lib/puzzles'
+import { isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
+import { winPercent } from '../lib/winprob'
+
+type Drill = 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
+
+const DRILLS: { id: Drill; title: string; text: string }[] = [
+  { id: 'coords', title: 'Koordinaten', text: 'Klicke so schnell wie möglich das genannte Feld. 30 Sekunden.' },
+  { id: 'colors', title: 'Feldfarbe', text: 'Hell oder dunkel? Ohne Brett, nur im Kopf. 30 Sekunden.' },
+  { id: 'knight', title: 'Springer-Wege', text: 'Bring den Springer auf kürzestem Weg ans Ziel. Ab Runde 4 lauert eine Dame.' },
+  { id: 'hanging', title: 'Gefahren-Scan', text: 'Finde alle hängenden Figuren beider Farben in echten Partiestellungen.' },
+  { id: 'memory', title: 'Stellungsgedächtnis', text: 'Präg dir die Stellung ein. Dann verschwinden die Figuren.' },
+  { id: 'eval', title: 'Bewertung schätzen', text: 'Wer steht besser? Trainiert dein Stellungsgefühl.' },
+]
+
+async function saveBest(drill: Drill, score: number): Promise<number> {
+  const raw = await getSetting('visionBest')
+  const best: Record<string, number> = raw ? JSON.parse(raw) : {}
+  if (score > (best[drill] ?? 0)) best[drill] = score
+  await setSetting('visionBest', JSON.stringify(best))
+  await addXp(10 + Math.min(20, score))
+  return best[drill]
+}
+
+export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: () => void }) {
+  const [drill, setDrill] = useState<Drill | null>(initial ?? null)
+  const [best, setBest] = useState<Record<string, number>>({})
+  useEffect(() => {
+    getSetting('visionBest').then((r) => setBest(r ? JSON.parse(r) : {}))
+  }, [drill])
+  const done = async (score: number) => {
+    if (drill) await saveBest(drill, score)
+  }
+  if (drill) {
+    const back = () => (onFinished ? onFinished() : setDrill(null))
+    const props = { onDone: done, onBack: back }
+    return (
+      <div>
+        <div className="panel"><button className="link" onClick={back}>← Brettblick</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
+        {drill === 'coords' && <Coords {...props} />}
+        {drill === 'colors' && <Colors {...props} />}
+        {drill === 'knight' && <KnightRoutes {...props} />}
+        {drill === 'hanging' && <HangingScan {...props} />}
+        {drill === 'memory' && <Memory {...props} />}
+        {drill === 'eval' && <EvalGuess {...props} />}
+      </div>
+    )
+  }
+  return (
+    <div>
+      <section className="panel hero">
+        <div>
+          <h1>Brettblick</h1>
+          <p className="muted">Starke Spieler sehen Gefahren und Felder, ohne lange zu suchen. Ein paar Minuten am Tag machen den Unterschied.</p>
+        </div>
+      </section>
+      <div className="tiles">
+        {DRILLS.map((d) => (
+          <button key={d.id} className="tile" onClick={() => setDrill(d.id)}>
+            <span className="badge">{best[d.id] ? `Rekord ${best[d.id]}` : 'neu'}</span>
+            <strong>{d.title}</strong>
+            <span className="muted">{d.text}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+type DrillProps = { onDone: (score: number) => Promise<void>; onBack: () => void }
+
+function useTimer(seconds: number, running: boolean, onEnd: () => void) {
+  const [left, setLeft] = useState(seconds)
+  const end = useRef(onEnd)
+  end.current = onEnd
+  useEffect(() => {
+    if (!running) return
+    setLeft(seconds)
+    const t0 = Date.now()
+    const id = window.setInterval(() => {
+      const l = Math.max(0, seconds - Math.floor((Date.now() - t0) / 1000))
+      setLeft(l)
+      if (l === 0) {
+        window.clearInterval(id)
+        end.current()
+      }
+    }, 200)
+    return () => window.clearInterval(id)
+  }, [running, seconds])
+  return left
+}
+
+function Result({ score, label, onAgain, onBack }: { score: number; label: string; onAgain: () => void; onBack: () => void }) {
+  return (
+    <div className="panel center">
+      <div className="big">{score}</div>
+      <p className="muted">{label}</p>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        <button className="primary" onClick={onAgain}>Nochmal</button>
+        <button className="secondary" onClick={onBack}>Fertig</button>
+      </div>
+    </div>
+  )
+}
+
+const EMPTY_FEN = '8/8/8/8/8/8/8/8 w - - 0 1'
+
+function Coords({ onDone, onBack }: DrillProps) {
+  const [running, setRunning] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [target, setTarget] = useState(randomSquare())
+  const [score, setScore] = useState(0)
+  const [flash, setFlash] = useState<Record<string, string>>({})
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white')
+  const scoreRef = useRef(0)
+  const left = useTimer(30, running, () => {
+    setRunning(false)
+    setFinished(true)
+    onDone(scoreRef.current)
+  })
+  const click = (sq: string) => {
+    if (!running) return
+    if (sq === target) {
+      scoreRef.current++
+      setScore(scoreRef.current)
+      setFlash({ [sq]: 'hl-good' })
+      setTarget(randomSquare())
+    } else setFlash({ [sq]: 'hl-bad' })
+  }
+  if (finished) return <Result score={score} label="Felder in 30 Sekunden" onAgain={() => { setFinished(false); setScore(0); scoreRef.current = 0 }} onBack={onBack} />
+  return (
+    <div className="train">
+      <div className="train-board"><Board fen={EMPTY_FEN} orientation={orientation} onSquare={click} highlights={flash} coordinates={false} /></div>
+      <aside className="panel train-side">
+        {running ? (
+          <>
+            <div className="target-square">{target}</div>
+            <p className="muted">{left} s · {score} richtig</p>
+          </>
+        ) : (
+          <>
+            <p>Das Brett hat keine Beschriftung. Klicke das angezeigte Feld.</p>
+            <div className="row">
+              <button className="primary" onClick={() => setRunning(true)}>Start</button>
+              <button className="secondary" onClick={() => setOrientation(orientation === 'white' ? 'black' : 'white')}>Aus Sicht von {orientation === 'white' ? 'Schwarz' : 'Weiß'}</button>
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function Colors({ onDone, onBack }: DrillProps) {
+  const [running, setRunning] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [sq, setSq] = useState(randomSquare())
+  const [score, setScore] = useState(0)
+  const [wrong, setWrong] = useState(0)
+  const scoreRef = useRef(0)
+  const left = useTimer(30, running, () => {
+    setRunning(false)
+    setFinished(true)
+    onDone(scoreRef.current)
+  })
+  const answer = (light: boolean) => {
+    if (isLight(sq) === light) {
+      scoreRef.current++
+      setScore(scoreRef.current)
+    } else setWrong((w) => w + 1)
+    setSq(randomSquare())
+  }
+  useEffect(() => {
+    if (!running) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') answer(true)
+      if (e.key === 'ArrowRight') answer(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+  if (finished) return <Result score={score} label={`richtig, ${wrong} falsch`} onAgain={() => { setFinished(false); setScore(0); setWrong(0); scoreRef.current = 0 }} onBack={onBack} />
+  return (
+    <div className="panel center">
+      {running ? (
+        <>
+          <div className="target-square">{sq}</div>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <button className="color-btn light" onClick={() => answer(true)}>Hell ←</button>
+            <button className="color-btn dark" onClick={() => answer(false)}>→ Dunkel</button>
+          </div>
+          <p className="muted">{left} s · {score} richtig · {wrong} falsch</p>
+        </>
+      ) : (
+        <>
+          <p>Tipp: a1 ist dunkel, h1 ist hell. Diagonalen haben immer dieselbe Farbe.</p>
+          <button className="primary" onClick={() => setRunning(true)}>Start</button>
+        </>
+      )}
+    </div>
+  )
+}
+
+function KnightRoutes({ onDone, onBack }: DrillProps) {
+  const ROUNDS = 6
+  const makeRound = (round: number) => {
+    for (;;) {
+      const queen = round >= 3 ? randomSquare() : null
+      const forbidden = queen ? queenAttacks(queen) : new Set<string>()
+      const from = randomSquare()
+      const to = randomSquare()
+      if (from === to || from === queen || to === queen || forbidden.has(from) || forbidden.has(to)) continue
+      const d = knightDistance(from, to, forbidden)
+      if (d >= 2) return { queen, forbidden, from, to, optimal: d }
+    }
+  }
+  const [round, setRound] = useState(0)
+  const [state, setState] = useState(() => makeRound(0))
+  const [pos, setPos] = useState(state.from)
+  const [moves, setMoves] = useState(0)
+  const [total, setTotal] = useState({ optimal: 0, used: 0 })
+  const [message, setMessage] = useState<string | null>(null)
+  const [finished, setFinished] = useState(false)
+
+  const fen = useMemo(() => {
+    const rows = Array.from({ length: 8 }, () => Array(8).fill(''))
+    const put = (sq: string, p: string) => (rows[8 - Number(sq[1])]['abcdefgh'.indexOf(sq[0])] = p)
+    put(pos, 'N')
+    if (state.queen) put(state.queen, 'q')
+    return rows.map((r) => r.map((c) => c || '1').join('').replace(/1+/g, (m) => String(m.length))).join('/') + ' w - - 0 1'
+  }, [pos, state])
+  const dests = useMemo(() => new Map([[pos, knightMoves(pos).filter((m) => m !== state.queen)]]), [pos, state])
+
+  const onMove = (uci: string) => {
+    const to = uci.slice(2, 4)
+    if (state.forbidden.has(to)) {
+      setMessage('Die Dame schlägt deinen Springer! Zurück zum Start dieser Runde.')
+      setPos(state.from)
+      setMoves((m) => m + 1)
+      return
+    }
+    setMessage(null)
+    const used = moves + 1
+    setPos(to)
+    setMoves(used)
+    if (to === state.to) {
+      const t = { optimal: total.optimal + state.optimal, used: total.used + used }
+      setTotal(t)
+      if (round + 1 >= ROUNDS) {
+        setFinished(true)
+        onDone(Math.round((100 * t.optimal) / t.used))
+      } else {
+        const next = makeRound(round + 1)
+        setMessage(used === state.optimal ? `Perfekt: ${used} Züge.` : `Ziel erreicht in ${used} Zügen, möglich waren ${state.optimal}.`)
+        setRound(round + 1)
+        setState(next)
+        setPos(next.from)
+        setMoves(0)
+      }
+    }
+  }
+  if (finished) return <Result score={Math.round((100 * total.optimal) / total.used)} label="Prozent Effizienz (100 = immer kürzester Weg)" onAgain={() => { const s = makeRound(0); setRound(0); setState(s); setPos(s.from); setMoves(0); setTotal({ optimal: 0, used: 0 }); setFinished(false) }} onBack={onBack} />
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board fen={fen} orientation="white" interactive customDests={dests} customColor="white" onMove={onMove} highlights={{ [state.to]: 'hl-target' }} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">Runde {round + 1} von {ROUNDS}</p>
+        <h2>Springer nach {state.to}</h2>
+        <p>Kürzester Weg: <strong>{state.optimal} Züge</strong>. Bisher: {moves}.</p>
+        {state.queen && <p className="muted">Lande nie auf einem Feld, das die Dame auf {state.queen} angreift. Die Felder sind nicht markiert, stell sie dir vor.</p>}
+        {message && <div className="feedback"><p>{message}</p></div>}
+      </aside>
+    </div>
+  )
+}
+
+function usePuzzlePositions(theme: string, n: number) {
+  const [list, setList] = useState<string[] | null>(null)
+  useEffect(() => {
+    loadTheme(theme).then((ps: Puzzle[]) => {
+      const shuffled = [...ps].sort(() => Math.random() - 0.5).slice(0, n)
+      setList(shuffled.map((p) => playUci(p.fen, p.moves[0])?.after ?? p.fen))
+    })
+  }, [theme, n])
+  return list
+}
+
+function HangingScan({ onDone, onBack }: DrillProps) {
+  const N = 8
+  const positions = usePuzzlePositions('middlegame', N)
+  const [i, setI] = useState(0)
+  const [picked, setPicked] = useState<string[]>([])
+  const [checked, setChecked] = useState(false)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  if (!positions) return <p className="muted">Lade Stellungen …</p>
+  const fen = positions[i]
+  const answer: string[] = [...hangingPieces(fen, 'w'), ...hangingPieces(fen, 'b')]
+  const correct = picked.length === answer.length && answer.every((s) => picked.includes(s))
+  const highlights: Record<string, string> = {}
+  for (const s of picked) highlights[s] = checked ? (answer.includes(s) ? 'hl-good' : 'hl-bad') : 'hl-pick'
+  if (checked) for (const s of answer) if (!picked.includes(s)) highlights[s] = 'hl-miss'
+  const next = () => {
+    if (i + 1 >= N) {
+      setFinished(true)
+      onDone(score)
+    } else {
+      setI(i + 1)
+      setPicked([])
+      setChecked(false)
+    }
+  }
+  if (finished) return <Result score={score} label={`von ${N} Stellungen fehlerfrei`} onAgain={onBack} onBack={onBack} />
+  const turn = new Chess(fen).turn() === 'w' ? 'Weiß' : 'Schwarz'
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board fen={fen} orientation="white" highlights={highlights} onSquare={(sq) => !checked && setPicked((p) => (p.includes(sq) ? p.filter((x) => x !== sq) : [...p, sq]))} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">Stellung {i + 1} von {N} · {turn} am Zug</p>
+        <h2>Welche Figuren hängen?</h2>
+        <p>Beide Farben. Hängend heißt: angegriffen und ungedeckt, oder von einer billigeren Figur angegriffen. Bauern und Könige zählen nicht.</p>
+        {!checked ? (
+          <button className="primary" onClick={() => { setChecked(true); if (correct) setScore((s) => s + 1) }}>Prüfen</button>
+        ) : (
+          <div className={`feedback ${correct ? 'good' : 'bad'}`}>
+            <p>{correct ? (answer.length ? 'Alles gefunden!' : 'Richtig, hier hängt nichts.') : `Hängend waren: ${answer.length ? answer.join(', ') : 'keine'}. Gelb = übersehen, Rot = hängt nicht.`}</p>
+            <button className="primary" onClick={next}>Weiter</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+const PIECE_NAMES: Record<string, string> = { k: 'König', q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer', p: 'Bauer' }
+
+function Memory({ onDone, onBack }: DrillProps) {
+  const N = 6
+  const positions = usePuzzlePositions('opening', N)
+  const [i, setI] = useState(0)
+  const [phase, setPhase] = useState<'look' | 'ask' | 'answered'>('look')
+  const [last, setLast] = useState<string | null>(null)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  const question = useMemo(() => {
+    if (!positions) return null
+    const c = new Chess(positions[i])
+    const counts = new Map<string, string[]>()
+    for (const sq of SQUARES) {
+      const p = c.get(sq)
+      if (!p || p.type === 'p') continue
+      const key = `${p.color}${p.type}`
+      counts.set(key, [...(counts.get(key) ?? []), sq])
+    }
+    const unique = [...counts.entries()].filter(([, s]) => s.length === 1 && s[0])
+    const [key, [sq]] = unique[Math.floor(Math.random() * unique.length)]
+    return { square: sq, label: pieceLabel(key) }
+  }, [positions, i])
+  useEffect(() => {
+    if (phase !== 'look') return
+    const t = window.setTimeout(() => setPhase('ask'), 6000)
+    return () => window.clearTimeout(t)
+  }, [phase, i])
+  if (!positions || !question) return <p className="muted">Lade Stellungen …</p>
+  const answer = (sq: string) => {
+    if (phase !== 'ask') return
+    setLast(sq)
+    setPhase('answered')
+    if (sq === question.square) setScore((s) => s + 1)
+  }
+  const next = () => {
+    if (i + 1 >= N) {
+      setFinished(true)
+      onDone(score)
+    } else {
+      setI(i + 1)
+      setPhase('look')
+      setLast(null)
+    }
+  }
+  if (finished) return <Result score={score} label={`von ${N} richtig erinnert`} onAgain={onBack} onBack={onBack} />
+  const hl: Record<string, string> = {}
+  if (phase === 'answered') {
+    hl[question.square] = 'hl-good'
+    if (last && last !== question.square) hl[last] = 'hl-bad'
+  }
+  return (
+    <div className="train">
+      <div className="train-board"><Board fen={positions[i]} orientation="white" hidePieces={phase === 'ask'} onSquare={answer} highlights={hl} /></div>
+      <aside className="panel train-side">
+        <p className="muted">Stellung {i + 1} von {N}</p>
+        {phase === 'look' && <><h2>Präg dir die Stellung ein</h2><p>6 Sekunden. Wo stehen die Figuren?</p></>}
+        {phase !== 'look' && <h2>Wo stand {question.label.endsWith('Dame') ? 'die' : 'der'} {question.label}?</h2>}
+        {phase === 'answered' && (
+          <div className={`feedback ${last === question.square ? 'good' : 'bad'}`}>
+            <p>{last === question.square ? 'Richtig!' : `Er stand auf ${question.square}.`}</p>
+            <button className="primary" onClick={next}>Weiter</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function EvalGuess({ onDone, onBack }: DrillProps) {
+  const N = 8
+  const positions = usePuzzlePositions('middlegame', N)
+  const [i, setI] = useState(0)
+  const [truth, setTruth] = useState<{ win: number; cat: number } | null>(null)
+  const [guess, setGuess] = useState<number | null>(null)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  useEffect(() => {
+    if (!positions) return
+    setTruth(null)
+    const fen = positions[i]
+    getEngine().evaluate(fen, 12).then((ev) => {
+      const white = fen.split(' ')[1] === 'w' ? winPercent(ev.score) : 100 - winPercent(ev.score)
+      setTruth({ win: white, cat: white >= 65 ? 0 : white <= 35 ? 2 : 1 })
+    })
+  }, [positions, i])
+  if (!positions) return <p className="muted">Lade Stellungen …</p>
+  const OPTIONS = ['Weiß steht besser', 'Ungefähr ausgeglichen', 'Schwarz steht besser']
+  const next = () => {
+    if (i + 1 >= N) {
+      setFinished(true)
+      onDone(score)
+    } else {
+      setI(i + 1)
+      setGuess(null)
+    }
+  }
+  if (finished) return <Result score={score} label={`von ${N} richtig eingeschätzt`} onAgain={onBack} onBack={onBack} />
+  return (
+    <div className="train">
+      <div className="train-board"><Board fen={positions[i]} orientation="white" /></div>
+      <aside className="panel train-side">
+        <p className="muted">Stellung {i + 1} von {N} · {positions[i].split(' ')[1] === 'w' ? 'Weiß' : 'Schwarz'} am Zug</p>
+        <h2>Wer steht besser?</h2>
+        <p className="muted">Zähle Material, prüfe Drohungen und Königssicherheit.</p>
+        <div className="choices">
+          {OPTIONS.map((o, k) => (
+            <button key={k} disabled={guess !== null || !truth} className={`choice ${guess !== null && truth ? (k === truth.cat ? 'right' : k === guess ? 'wrong' : '') : ''}`} onClick={() => { setGuess(k); if (truth && k === truth.cat) setScore((s) => s + 1) }}>{o}</button>
+          ))}
+        </div>
+        {!truth && <p className="muted">Stockfish bewertet …</p>}
+        {guess !== null && truth && (
+          <div className={`feedback ${guess === truth.cat ? 'good' : 'bad'}`}>
+            <p>Gewinnchance Weiß laut Stockfish: {truth.win.toFixed(0)} %.</p>
+            <button className="primary" onClick={next}>Weiter</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function pieceLabel(key: string): string {
+  return `${key[0] === 'w' ? 'weiße' : 'schwarze'} ${PIECE_NAMES[key[1]]}`
+}

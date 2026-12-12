@@ -1,0 +1,48 @@
+// Ziele für Spiel-Übungen gegen die Engine (Endspiele, Grundmatts).
+import { Chess } from 'chess.js'
+import type { Score } from './winprob'
+
+export type Goal = 'mate' | 'promote' | 'draw' | 'win'
+
+export type GoalState = 'running' | 'success' | 'failed'
+
+export interface GoalCheck {
+  state: GoalState
+  reason?: string
+}
+
+/** Bewertung aus Sicht des Nutzers in Centipawns (Matt = ±10000). */
+export function userCp(score: Score, userToMove: boolean): number {
+  const raw = 'mate' in score ? (score.mate === 0 ? -10000 : Math.sign(score.mate) * (10000 - Math.abs(score.mate))) : score.cp
+  return userToMove ? raw : -raw
+}
+
+/**
+ * Prüft das Ziel nach einem Zug.
+ * @param fen Stellung nach dem Zug
+ * @param user Farbe des Nutzers
+ * @param movesPlayed Anzahl Züge des Nutzers
+ * @param cp Engine-Bewertung aus Sicht des Nutzers, falls bekannt
+ * @param promoted ob der Nutzer gerade umgewandelt hat
+ */
+export function checkGoal(goal: Goal, fen: string, user: 'w' | 'b', movesPlayed: number, maxMoves: number, cp: number | null, promoted = false): GoalCheck {
+  const c = new Chess(fen)
+  const userToMove = c.turn() === user
+  if (c.isCheckmate()) {
+    return userToMove ? { state: 'failed', reason: 'Du bist matt.' } : goal === 'draw' ? { state: 'success', reason: 'Sogar gewonnen!' } : { state: 'success', reason: 'Matt!' }
+  }
+  if (c.isDraw() || c.isStalemate()) {
+    if (goal === 'draw') return { state: 'success', reason: 'Remis gehalten.' }
+    return { state: 'failed', reason: c.isStalemate() ? 'Patt! Achte darauf, dem König immer ein Feld zu lassen.' : 'Remis. Der Gewinn ist weg.' }
+  }
+  if (goal === 'draw') {
+    if (cp !== null && cp < -300) return { state: 'failed', reason: 'Die Stellung ist jetzt verloren.' }
+    if (movesPlayed >= maxMoves) return { state: 'success', reason: `${maxMoves} Züge gehalten, das Remis steht.` }
+    return { state: 'running' }
+  }
+  if (cp !== null && cp < 300) return { state: 'failed', reason: 'Der Vorteil ist weg. Versuch es noch einmal.' }
+  if ((goal === 'promote' || goal === 'win') && promoted && (cp === null || cp >= 500)) return { state: 'success', reason: 'Umgewandelt, der Gewinn ist sicher.' }
+  if (goal === 'win' && cp !== null && cp >= 9000) return { state: 'success', reason: 'Das Matt ist nicht mehr aufzuhalten.' }
+  if (movesPlayed >= maxMoves) return { state: 'failed', reason: `Nach ${maxMoves} Zügen ist das Ziel nicht erreicht. Versuch es mit einem Plan.` }
+  return { state: 'running' }
+}
