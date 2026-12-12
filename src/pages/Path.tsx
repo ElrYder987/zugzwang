@@ -29,12 +29,12 @@ export function Path() {
 
   const next = nextStep(state, progress)
   return (
-    <div>
+    <div className="pathmap">
       <section className="panel hero">
         <div>
           <span className="eyebrow">Roter Faden</span>
           <h1>Dein Lernpfad</h1>
-          <p className="muted">Vier Kapitel, vom sicheren Spiel bis zur Strategie. Jedes Kapitel endet mit einem Test. Bestehst du ihn, geht es weiter. Wenn du ein Kapitel schon kannst, mach direkt den Test.</p>
+          <p className="muted">Vier Kapitel, vom sicheren Spiel bis zur Strategie. Am Ende jedes Kapitels wartet ein Test. Bestehst du ihn, geht der Weg weiter.</p>
         </div>
         {next ? (
           <button className="primary big-btn" onClick={() => setActive(next.node)}>Weiter: {nodeTitle(next.node)}</button>
@@ -48,41 +48,49 @@ export function Path() {
         const pct = Math.round(100 * chapterProgress(ch, state, progress))
         const test = ch.nodes[ch.nodes.length - 1]
         return (
-          <section key={ch.id} className={`panel path-chapter ${unlocked ? '' : 'locked'}`}>
-            <div className="path-head">
+          <section key={ch.id} className={`pm-chapter pm-chapter--${i % 4} ${unlocked ? '' : 'locked'} ${done ? 'done' : ''}`}>
+            <header className="pm-head">
               <div>
-                <span className="eyebrow">Kapitel {i + 1} · {ch.elo}</span>
-                <h2>{ch.title} {done && '✓'}</h2>
-                <p className="muted">{ch.goal}</p>
+                <span className="pm-head__eyebrow">Kapitel {i + 1} · {ch.elo}</span>
+                <h2>{ch.title}{done && ' ✓'}</h2>
+                <p>{ch.goal}</p>
               </div>
-              <div className="path-pct"><span className="big">{pct}%</span></div>
-            </div>
-            <div className="path-bar"><div style={{ width: `${pct}%` }} /></div>
-            <ol className="path-nodes">
-              {ch.nodes.map((n) => {
+              <div className="pm-head__side">
+                <span className="pm-head__pct">{pct}%</span>
+                {!unlocked && !done && <button className="secondary" onClick={() => setActive(test)}>Kann ich schon: zum Test</button>}
+              </div>
+            </header>
+            <ol className="pm-nodes">
+              {ch.nodes.map((n, k) => {
                 const d = nodeDone(n, state, progress)
                 const r = state[n.id]
                 const current = next?.node.id === n.id
+                const off = PATH_OFFSETS[k % PATH_OFFSETS.length]
+                const disabled = !unlocked && n.kind !== 'test'
                 return (
-                  <li key={n.id} className={`${d ? 'done' : ''} ${current ? 'current' : ''}`}>
-                    <button disabled={!unlocked && n.kind !== 'test'} onClick={() => setActive(n)}>
-                      <span className="path-dot">{d ? '✓' : n.kind === 'test' ? '★' : ''}</span>
-                      <span className="path-name">{nodeTitle(n)}</span>
-                      <span className="muted path-kind">{KIND_LABEL[n.kind]}{r?.total ? ` · ${r.score}/${r.total}` : ''}</span>
+                  <li key={n.id} className={`pm-node pm-node--${n.kind} ${d ? 'done' : ''} ${current ? 'current' : ''} ${disabled ? 'locked' : ''}`} style={{ ['--off' as string]: `${off}px` }}>
+                    {current && <span className="pm-bubble">Start</span>}
+                    <button disabled={disabled} onClick={() => setActive(n)} aria-label={`${nodeTitle(n)} (${KIND_LABEL[n.kind]})`}>
+                      <span className="pm-node__icon">{d && n.kind !== 'test' ? '✓' : <img src={`${import.meta.env.BASE_URL}pieces/celtic/${KIND_ICON[n.kind]}.svg`} alt="" />}</span>
                     </button>
+                    <span className="pm-node__label">
+                      <b>{nodeTitle(n)}</b>
+                      <small>{KIND_LABEL[n.kind]}{r?.total ? ` · ${r.score}/${r.total}` : ''}</small>
+                    </span>
                   </li>
                 )
               })}
             </ol>
-            {!unlocked && !done && (
-              <button className="secondary" onClick={() => setActive(test)}>Kann ich schon: direkt zum Kapiteltest</button>
-            )}
           </section>
         )
       })}
     </div>
   )
 }
+
+/** Seitlicher Versatz der Stationen: ergibt einen geschwungenen Weg wie bei Duolingo. */
+const PATH_OFFSETS = [0, 70, 118, 70, 0, -70, -118, -70]
+const KIND_ICON: Record<PathNode['kind'], string> = { lesson: 'wN', puzzles: 'wP', drill: 'wR', test: 'wK' }
 
 function NodeRunner({ node, onClose }: { node: PathNode; onClose: () => void }) {
   if (node.kind === 'lesson') {

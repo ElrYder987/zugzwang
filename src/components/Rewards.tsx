@@ -38,7 +38,7 @@ export function Rewards() {
   return (
     <>
       <div className="chips">
-        <a className="zz-chip zz-chip--xp rank-chip" href="#/ranks" title={`Level ${lvl.level} · alle Ränge ansehen`}><Icon name="level" />{rankOf(lvl.level)}</a>
+        <a className="zz-chip zz-chip--xp rank-chip" href="#/ranks" title={`Level ${lvl.level} · noch ${lvl.needed - lvl.into} XP bis ${rankOf(lvl.level + 1)}`}><Icon name="level" />{rankOf(lvl.level)}<span className="rank-mini" aria-hidden><i style={{ width: `${Math.max(4, (100 * lvl.into) / lvl.needed)}%` }} /></span></a>
         <a className="zz-chip zz-chip--xp" href="#/ranks" title="Erfahrungspunkte · so sammelst du XP"><Icon name="xp" />{fmt(xp)}</a>
       </div>
       {pops.map((p) => <div key={p.id} className="xp-toast">+{p.amount} XP</div>)}
