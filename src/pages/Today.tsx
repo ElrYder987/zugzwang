@@ -82,7 +82,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
             <div className="row hero-actions">
               {next && (
                 <button className="primary big-btn" onClick={() => pick(next)}>
-                  <Icon name="training" /> {done ? 'Weiter' : 'Los geht’s'}
+                  <span className="emo">🚀</span> {done ? 'Weiter' : 'Los geht’s'}
                 </button>
               )}
               <button className="link" onClick={() => onOpen({ name: 'training' })}>Selbst wählen</button>
@@ -175,7 +175,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
               <span className="zz-eyebrow">Partien</span>
               <h2 style={{ marginTop: 6 }}>Hol deine chess.com-Partien</h2>
               <p className="muted">Aus deinen eigenen Fehlern entstehen die wertvollsten Trainingskarten.</p>
-              <button className="secondary" onClick={() => onOpen({ name: 'home' })}><Icon name="review" /> Partien importieren</button>
+              <button className="secondary" onClick={() => onOpen({ name: 'home' })}><span className="emo">📥</span> Partien importieren</button>
             </div>
           )}
         </section>

@@ -109,8 +109,8 @@ function Result({ score, label, onAgain, onBack }: { score: number; label: strin
       <div className="big">{score}</div>
       <p className="muted">{label}</p>
       <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="primary" onClick={onAgain}>Nochmal</button>
-        <button className="secondary" onClick={onBack}>Fertig</button>
+        <button className="primary" onClick={onAgain}><span className="emo">🔁</span>Nochmal</button>
+        <button className="secondary" onClick={onBack}><span className="emo">✅</span>Fertig</button>
       </div>
     </div>
   )
@@ -445,7 +445,7 @@ function CctDrill({ onDone, onBack }: DrillProps) {
         <p>Zieh jeden einzeln auf dem Brett. Gefundene bleiben als grüner Pfeil stehen. Gute Spieler machen diesen Scan vor jedem Zug, für sich und für den Gegner.</p>
         <p className="muted">Gefunden: {found.length ? found.map(sanOf).join(', ') : 'noch keiner'}{wrong.length ? ` · Daneben: ${wrong.length}` : ''}</p>
         {!checked ? (
-          <button className="primary" onClick={check}>Ich hab alle</button>
+          <button className="primary" onClick={check}><span className="emo">✅</span>Ich hab alle</button>
         ) : (
           <div className={`feedback ${!missed.length && !wrong.length ? 'good' : 'bad'}`}>
             <p>{!missed.length ? (wrong.length ? 'Alle gefunden, aber auch ein paar ruhige Züge probiert.' : `Perfekt, alle ${all.length} gefunden.`) : `Übersehen (gelb): ${missed.map((m) => m.san).join(', ')}.`}</p>

@@ -67,7 +67,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
             <option value={3}>letzte 3 Monate</option>
             <option value={12}>letztes Jahr</option>
           </select>
-          <button className="primary" disabled={busy} onClick={run}>Importieren und analysieren</button>
+          <button className="primary" disabled={busy} onClick={run}><span className="emo">📥</span>Importieren und analysieren</button>
           {busy && <button className="secondary" onClick={() => (stop.current = true)}>Anhalten</button>}
         </div>
         {status && <p className="muted">{status}</p>}

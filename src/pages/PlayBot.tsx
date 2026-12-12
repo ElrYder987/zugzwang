@@ -166,7 +166,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
             <button className={color === 'black' ? 'primary' : 'secondary'} onClick={() => setColor('black')}>Schwarz</button>
             <label className="toggle"><input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} /> Coach warnt vor Patzern</label>
           </div>
-          <button className="primary big-btn" onClick={start}>Partie starten</button>
+          <button className="primary big-btn" onClick={start}><span className="emo">⚔️</span>Partie starten</button>
         </section>
       </div>
     )
@@ -191,12 +191,12 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           <div className="feedback bad">
             <p><strong>Halt!</strong> Dieser Zug kostet dich etwa {Math.round(pending.loss)} Prozentpunkte Gewinnchance. Der rote Pfeil zeigt die Antwort des Gegners.</p>
             <div className="row">
-              <button className="primary" onClick={takeBack}>Zurücknehmen</button>
+              <button className="primary" onClick={takeBack}><span className="emo">↩️</span>Zurücknehmen</button>
               <button className="secondary" onClick={() => commit(pending.uci)}>Trotzdem spielen</button>
             </div>
           </div>
         )}
-        {myTurn && <button className="secondary" onClick={showThreat}>Was droht der Gegner?</button>}
+        {myTurn && <button className="secondary" onClick={showThreat}><span className="emo">👀</span>Was droht der Gegner?</button>}
         <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Schach, Schlag, Drohung?</p>
         <div className="row">
           {over ? (

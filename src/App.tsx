@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Dashboard } from './pages/Dashboard'
 import { Icon, type IconName } from './components/Icon'
 import { Rewards } from './components/Rewards'
@@ -76,6 +76,24 @@ export default function App() {
   }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [view.name])
 
+  // Gleitende Markierung unter dem aktiven Menüpunkt.
+  const navRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const place = () => {
+      const active = nav.querySelector<HTMLElement>('button.active')
+      nav.classList.toggle('has-ind', !!active)
+      if (!active) { nav.style.setProperty('--ind-w', '0px'); return }
+      nav.style.setProperty('--ind-x', `${active.offsetLeft}px`)
+      nav.style.setProperty('--ind-w', `${active.offsetWidth}px`)
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(nav)
+    return () => ro.disconnect()
+  }, [view.name])
+
   return (
     <div className="app">
       <header className="topbar">
@@ -83,7 +101,7 @@ export default function App() {
           <img src={`${import.meta.env.BASE_URL}mark-nacht.svg`} alt="" />
           zugzwang
         </button>
-        <nav>
+        <nav ref={navRef}>
           {NAV.map((n) => (
             <button key={n.name} className={n.covers.includes(view.name) ? 'active' : ''} onClick={() => setView({ name: n.name } as View)}>
               <Icon name={n.icon} />
