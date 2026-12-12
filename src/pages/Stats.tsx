@@ -14,10 +14,13 @@ const END_NAMES: Record<EndReason, string> = { matt: 'Matt', aufgabe: 'Aufgabe',
 function Wdl({ t }: { t: Tally }) {
   if (!t.games) return <span className="muted">keine Partien</span>
   return (
-    <div className="wdl" title={`${t.win} Siege, ${t.draw} Remis, ${t.loss} Niederlagen`}>
-      <span className="w" style={{ flexGrow: t.win }}>{t.win || ''}</span>
-      <span className="d" style={{ flexGrow: t.draw }}>{t.draw || ''}</span>
-      <span className="l" style={{ flexGrow: t.loss }}>{t.loss || ''}</span>
+    <div className="wdl-wrap">
+      <div className="wdl" title={`${t.win} Siege, ${t.draw} Remis, ${t.loss} Niederlagen`}>
+        <span className="w" style={{ flexGrow: t.win }} />
+        <span className="d" style={{ flexGrow: t.draw }} />
+        <span className="l" style={{ flexGrow: t.loss }} />
+      </div>
+      <div className="wdl-legend"><span className="w"><b>{t.win}</b> Siege</span><span className="d"><b>{t.draw}</b> Remis</span><span className="l"><b>{t.loss}</b> Niederlagen</span></div>
     </div>
   )
 }

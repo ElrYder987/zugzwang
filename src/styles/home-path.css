@@ -358,3 +358,66 @@ th { white-space: nowrap; }
 .og-current .pz-pips i { background: rgba(255,255,255,.12); }
 .pz-pips i.on { background: var(--green, #81b64c) !important; }
 .og-row .pz-pips { flex-direction: row !important; }
+
+/* Statistik: Sieg/Remis/Niederlage-Balken wie chess.com */
+.wdl-wrap { display: flex; flex-direction: column; gap: 6px; }
+.wdl { height: 10px !important; border-radius: 99px !important; gap: 2px; background: var(--surface-2); }
+.wdl > span { border-radius: 0; }
+.wdl .w, .wdl-legend .w b { background: #81b64c; }
+.wdl .d, .wdl-legend .d b { background: #8b8987; }
+.wdl .l, .wdl-legend .l b { background: #e2533b; }
+.wdl-legend { display: flex; gap: 14px; font-size: 13px; color: var(--text-muted); }
+.wdl-legend b { background: none !important; color: var(--text); font-weight: 800; margin-right: 3px; }
+.wdl-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.wdl-legend .w::before { background: #81b64c; } .wdl-legend .d::before { background: #8b8987; } .wdl-legend .l::before { background: #e2533b; }
+
+/* Analysebrett: alles in einer Seitenleiste wie die Analyse */
+.ab-side { gap: 10px; }
+.ab-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ab-tools { display: flex; gap: 12px; }
+.ab-tools .link { font-size: 13.5px; }
+.ab-engine { padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ab-engine .engine-lines { margin: 0; }
+.ab-moves { flex: 1; min-height: 80px; overflow-y: auto; align-content: flex-start; }
+.ab-moves > p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.ab-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; }
+.ab-nav button { padding: 10px 0 !important; font-size: 15px; }
+.ab-moves { max-height: none; margin: 0; }
+.board-move { border: 0 !important; transform: none !important; }
+.board-move.on { background: #4b4847 !important; font-weight: 800; }
+
+/* Gegen den Bot: Brett links, Gegnerwahl rechts (chess.com-Muster) */
+.pb-side { gap: 10px; }
+.pb-hero { display: flex; align-items: center; gap: 12px; }
+.pb-hero b { display: block; font-size: 18px; }
+.pb-hero small { font-size: 13px; color: var(--text-muted); }
+.pb-quote { position: relative; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.4; }
+.pb-bio { margin: 0; font-size: 13px; line-height: 1.45; }
+.pb-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.pb-bot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 4px !important; border-radius: 8px; background: none !important; border: 2px solid transparent !important; box-shadow: none !important; transform: none !important; color: var(--text); }
+.pb-bot:hover { background: var(--surface-2) !important; }
+.pb-bot.on { border-color: var(--green, #81b64c) !important; background: color-mix(in srgb, #81b64c 12%, transparent) !important; }
+.pb-bot .bot-avatar { width: 36px; height: 36px; font-size: 16px; }
+.pb-bot small { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+.pb-beaten { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 11px; color: var(--green, #81b64c); font-weight: 900; }
+.pb-rec { position: absolute; top: 4px; left: 6px; width: 7px; height: 7px; border-radius: 50%; background: #f5b83d; }
+.pb-opts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pb-seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 3px; }
+.pb-seg button { background: none !important; box-shadow: none !important; padding: 7px 14px !important; border-radius: 6px; color: var(--text-muted); font-weight: 700; transform: none !important; }
+.pb-seg button.on { background: #4b4847 !important; color: var(--text); }
+.pb-clock { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-muted); }
+.pb-go { margin-top: auto; }
+.bot-avatar { background: hsl(var(--hue) 42% 44%) !important; border-radius: 10px !important; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.bot-avatar.bot-avatar--lg { border-radius: 14px !important; }
+@media (max-width: 900px) {
+  .train--preview > .train-board { width: min(64vw, 300px) !important; margin: 0 auto; }
+  .train--nopreview-mobile > .train-board { display: none; }
+}
+.pb-game { gap: 10px; }
+.pb-game > h2 { margin: 2px 0 0; }
+.pb-moves { list-style: none; margin: 0; padding: 6px 0; flex: 1 1 0; min-height: 120px; overflow-y: auto; border-top: 1px solid var(--line); font: 500 14px/1.9 var(--font-mono, monospace); }
+.pb-moves li { display: grid; grid-template-columns: 40px 1fr 1fr; padding: 0 8px; border-radius: 4px; }
+.pb-moves li:nth-child(even) { background: rgba(255,255,255,.03); }
+.pb-moves .move-no { color: var(--text-muted); }
+.pb-moves li.last span:last-child:not(:empty), .pb-moves li.last span:nth-child(2):last-of-type { font-weight: 800; }
+.pb-game > .row:last-child { margin-top: auto; }

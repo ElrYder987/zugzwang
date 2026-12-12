@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
+import { sanDe } from '../lib/explain'
 import { analyzeGame, playUci } from '../lib/analyze'
 import { clkComment, fmtClock, TIME_CONTROLS, timeReport, type TimeControl } from '../lib/clock'
 import { BOTS, botLine, botMove, getBotRecord, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
@@ -255,50 +256,51 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
 
   if (!game) {
     const rec = recommendedBot(record?.elo ?? 600)
+    const initial = (b: BotLevel) => b.name.replace(/^(Opa|Frau|Professor) /, '')[0]
     return (
-      <div>
-        <section className="panel hero">
-          <div>
-            <span className="eyebrow">Bot-Leiter</span>
-            <h1>Gegen den Bot spielen</h1>
-            <p className="muted">Zwölf Gegner von 250 bis über 2000. Die schwachen Bots machen menschliche Fehler: Sie übersehen Drohungen und schlagen gierig.</p>
+      <div className="train train--preview train--nopreview-mobile">
+        <div className="train-board">
+          <Board fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" orientation={color} />
+        </div>
+        <aside className="panel train-side og-side pb-side">
+          <div className="pz-head">
+            <h1 className="og-title">Gegen den Bot</h1>
+            <span className="pz-rating"><b>{record?.elo ?? 600}</b><small>Deine Bot-Elo · {record?.games ?? 0} Partien</small></span>
           </div>
-          <div className="stat"><span className="big">{record?.elo ?? 600}</span><span className="muted">Deine Bot-Elo · {record?.games ?? 0} Partien</span></div>
-        </section>
-        <section className="panel">
-          <div className="bot-grid">
+          <div className="pb-hero">
+            <span className="bot-avatar bot-avatar--lg" style={{ ['--hue' as string]: level.hue }}>{initial(level)}</span>
+            <div>
+              <b>{level.name} <span className="muted">· {level.rating}</span></b>
+              <small>{level.title} · {level.style}</small>
+            </div>
+          </div>
+          <p className="pb-quote">„{level.lines.greet[0]}“</p>
+          <p className="muted pb-bio">{level.bio}{level.id === rec.id ? ' Passt gerade gut zu deiner Stärke.' : ''}</p>
+          <div className="pb-grid" role="listbox" aria-label="Gegner">
             {BOTS.map((b) => (
-              <button key={b.id} className={`bot-card ${level.id === b.id ? 'on' : ''}`} onClick={() => setLevel(b)}>
-                <span className="bot-avatar" style={{ ['--hue' as string]: b.hue }}>{b.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
-                <span className="bot-info">
-                  <strong>{b.name} {record?.beaten.includes(b.id) && <span title="schon besiegt">✓</span>}</strong>
-                  <span className="muted"><span className="bot-title">{b.title} · </span>{b.rating}</span>
-                  {b.id === rec.id && <span className="badge">passt zu dir</span>}
-                </span>
+              <button key={b.id} role="option" aria-selected={level.id === b.id} className={`pb-bot ${level.id === b.id ? 'on' : ''}`} onClick={() => setLevel(b)} title={`${b.name} · ${b.rating}`}>
+                <span className="bot-avatar" style={{ ['--hue' as string]: b.hue }}>{initial(b)}</span>
+                <small>{b.rating}</small>
+                {record?.beaten.includes(b.id) && <i className="pb-beaten" title="schon besiegt">✓</i>}
+                {b.id === rec.id && <i className="pb-rec" title="passt zu dir" />}
               </button>
             ))}
           </div>
-          <div className="bot-detail">
-            <span className="bot-avatar bot-avatar--lg" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
-            <div>
-              <h2>{level.name} <span className="muted">· etwa {level.rating} · {level.style}</span></h2>
-              <p>{level.bio}</p>
-              <p className="bot-quote">„{level.lines.greet[0]}“</p>
+          <div className="pb-opts">
+            <div className="pb-seg" role="radiogroup" aria-label="Farbe">
+              <button role="radio" aria-checked={color === 'white'} className={color === 'white' ? 'on' : ''} onClick={() => setColor('white')}>Weiß</button>
+              <button role="radio" aria-checked={color === 'black'} className={color === 'black' ? 'on' : ''} onClick={() => setColor('black')}>Schwarz</button>
             </div>
-          </div>
-          <div className="row" style={{ marginTop: 16 }}>
-            <button className={color === 'white' ? 'primary' : 'secondary'} onClick={() => setColor('white')}>Weiß</button>
-            <button className={color === 'black' ? 'primary' : 'secondary'} onClick={() => setColor('black')}>Schwarz</button>
-            <label className="toggle">Uhr
+            <label className="pb-clock">Uhr
               <select value={tc.id} onChange={(e) => { const t = TIME_CONTROLS.find((x) => x.id === e.target.value) ?? TIME_CONTROLS[0]; setTc(t); void setSetting('botClock', t.id) }}>
                 {TIME_CONTROLS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
               </select>
             </label>
-            <label className="toggle"><input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} /> Coach warnt vor Patzern</label>
-            <label className="toggle"><input type="checkbox" checked={voice} onChange={(e) => { setVoice(e.target.checked); setSetting('botVoice', e.target.checked ? '1' : '0') }} /> Sprüche vorlesen</label>
           </div>
-          <button className="primary big-btn" style={{ marginTop: 16 }} onClick={start}>Partie gegen {level.name} starten</button>
-        </section>
+          <label className="toggle"><input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} /> Coach warnt vor Patzern</label>
+          <label className="toggle"><input type="checkbox" checked={voice} onChange={(e) => { setVoice(e.target.checked); setSetting('botVoice', e.target.checked ? '1' : '0') }} /> Sprüche vorlesen</label>
+          <button className="primary big-btn og-go pb-go" onClick={start}>Spielen</button>
+        </aside>
       </div>
     )
   }
@@ -331,7 +333,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           active={!over && game.turn() === userChar}
         />
       </div>
-      <aside className="panel train-side">
+      <aside className="panel train-side og-side pb-game">
         {speech && <p className="bot-bubble" key={speech}><strong>{level.name}:</strong> {speech}</p>}
         <p className="muted">{coach ? `Coach an · ${warnings} Warnungen` : 'Coach aus'}</p>
         {eloChange !== null && <p className="feedback good">Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
@@ -340,13 +342,14 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           <div className="feedback bad">
             <p><strong>Halt!</strong> Dieser Zug kostet dich etwa {Math.round(pending.loss)} Prozentpunkte Gewinnchance. Der rote Pfeil zeigt die Antwort des Gegners.</p>
             <div className="row">
-              <button className="primary" onClick={takeBack}><span className="emo">↩️</span>Zurücknehmen</button>
+              <button className="primary" onClick={takeBack}>Zurücknehmen</button>
               <button className="secondary" onClick={() => commit(pending.uci)}>Trotzdem spielen</button>
             </div>
           </div>
         )}
-        {myTurn && <button className="secondary" onClick={showThreat}><span className="emo">👀</span>Was droht der Gegner?</button>}
+        {myTurn && <button className="secondary" onClick={showThreat}>Was droht der Gegner?</button>}
         <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Schach, Schlag, Drohung?</p>
+        <MoveList sans={game.history()} />
         {over && timed && myTimes.current.length > 0 && <TimeSummary times={myTimes.current} base={tc.baseMs} left={clock.current[userChar]} firstMoveNo={1} />}
         <div className="row">
           {over ? (
@@ -360,6 +363,23 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
         </div>
       </aside>
     </div>
+  )
+}
+
+function MoveList({ sans }: { sans: string[] }) {
+  const ref = useRef<HTMLOListElement>(null)
+  useEffect(() => { ref.current?.scrollTo({ top: ref.current.scrollHeight }) }, [sans.length])
+  if (!sans.length) return null
+  return (
+    <ol className="pb-moves" ref={ref}>
+      {Array.from({ length: Math.ceil(sans.length / 2) }, (_, r) => (
+        <li key={r} className={r === Math.ceil(sans.length / 2) - 1 ? 'last' : ''}>
+          <span className="move-no">{r + 1}.</span>
+          <span>{sanDe(sans[2 * r])}</span>
+          <span>{sans[2 * r + 1] ? sanDe(sans[2 * r + 1]) : ''}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
