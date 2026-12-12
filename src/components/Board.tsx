@@ -122,6 +122,19 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
     apply.current = update
   })
 
+  // Falscher Zug irgendwo im Training: Brett kurz wackeln lassen.
+  useEffect(() => {
+    const onWrong = () => {
+      const wrap = el.current?.parentElement
+      if (!wrap) return
+      wrap.classList.remove('shake')
+      void wrap.offsetWidth
+      wrap.classList.add('shake')
+    }
+    window.addEventListener('zugzwang-wrong', onWrong)
+    return () => window.removeEventListener('zugzwang-wrong', onWrong)
+  }, [])
+
   // Brett einmal anlegen und sofort mit dem aktuellen Stand füllen.
   useEffect(() => {
     if (!el.current) return

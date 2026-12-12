@@ -14,16 +14,16 @@ export type MoveLabel =
   | 'blunder'
 
 export const LABELS: Record<MoveLabel, { name: string; symbol: string; color: string }> = {
-  brilliant: { name: 'Brillant', symbol: '!!', color: '#1baca6' },
-  great: { name: 'Stark', symbol: '!', color: '#5c8bb0' },
-  best: { name: 'Bester Zug', symbol: '★', color: '#81b64c' },
-  excellent: { name: 'Ausgezeichnet', symbol: '👍', color: '#81b64c' },
-  good: { name: 'Gut', symbol: '✓', color: '#95b776' },
-  book: { name: 'Eröffnung', symbol: '📖', color: '#a88865' },
-  inaccuracy: { name: 'Ungenau', symbol: '?!', color: '#f7c631' },
-  mistake: { name: 'Fehler', symbol: '?', color: '#e58f2a' },
-  miss: { name: 'Chance verpasst', symbol: '✗', color: '#ee6b55' },
-  blunder: { name: 'Patzer', symbol: '??', color: '#ca3431' },
+  brilliant: { name: 'Brillant', symbol: '!!', color: '#31d3cf' },
+  great: { name: 'Stark', symbol: '!', color: '#6aa6ff' },
+  best: { name: 'Bester Zug', symbol: '★', color: '#4fd69c' },
+  excellent: { name: 'Ausgezeichnet', symbol: '✓', color: '#9bd56a' },
+  good: { name: 'Gut', symbol: '·', color: '#b6c2a2' },
+  book: { name: 'Eröffnung', symbol: '≡', color: '#c9a27a' },
+  inaccuracy: { name: 'Ungenau', symbol: '?!', color: '#f4d35e' },
+  mistake: { name: 'Fehler', symbol: '?', color: '#ffa04d' },
+  miss: { name: 'Chance verpasst', symbol: '✗', color: '#ff86b3' },
+  blunder: { name: 'Patzer', symbol: '??', color: '#ff5468' },
 }
 
 export const LABEL_ORDER: MoveLabel[] = [

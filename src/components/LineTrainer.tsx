@@ -1,5 +1,6 @@
 // Spielt eine feste Zugfolge: der Nutzer muss seine Züge finden, der Gegner antwortet automatisch.
 // Genutzt für Puzzles, Lektionen und Eröffnungen.
+import { signalWrong } from '../lib/progress'
 import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { playUci } from '../lib/analyze'
@@ -94,6 +95,7 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
       return
     }
     mistakes.current++
+    signalWrong()
     onWrong?.(uci, expected, ply)
     const after = playUci(pos, uci)?.after
     if (after) setPos(after)

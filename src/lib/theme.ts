@@ -1,5 +1,7 @@
 // Brett- und Figurendesign: wählbar, gespeichert im Browser, zur Laufzeit als CSS eingespielt.
 export const PIECE_SETS = [
+  { id: 'celtic', name: 'Celtic', credit: 'Maurizio Monge, MIT' },
+  { id: 'papercut', name: 'Papercut', credit: 'Nikolay Anzarov, CC BY 4.0' },
   { id: 'maestro', name: 'Maestro', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
   { id: 'cardinal', name: 'Cardinal', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
   { id: 'staunty', name: 'Staunty', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
@@ -8,18 +10,18 @@ export const PIECE_SETS = [
 ] as const
 
 export const BOARDS = [
+  { id: 'zugzwang', name: 'Pergament und Schiefer', light: '#efe3c8', dark: '#5f7bb0' },
   { id: 'gruen', name: 'Grün', light: '#ebecd0', dark: '#739552' },
   { id: 'holz', name: 'Holz', light: '#f0d9b5', dark: '#b58863' },
   { id: 'blau', name: 'Blau', light: '#dee3e6', dark: '#8ca2ad' },
-  { id: 'nacht', name: 'Nacht', light: '#e9dcc0', dark: '#6a7ca6' },
 ] as const
 
 export type PieceSet = (typeof PIECE_SETS)[number]['id']
 export type BoardTheme = (typeof BOARDS)[number]['id']
 export interface Look { pieces: PieceSet; board: BoardTheme }
 
-const KEY = 'zugzwang-look'
-const DEFAULT: Look = { pieces: 'maestro', board: 'gruen' }
+const KEY = 'zugzwang-look-v2'
+const DEFAULT: Look = { pieces: 'celtic', board: 'zugzwang' }
 
 export function getLook(): Look {
   try {
@@ -44,8 +46,9 @@ export function boardSvg(light: string, dark: string): string {
 export function lookCss(look: Look, base = import.meta.env.BASE_URL): string {
   const board = BOARDS.find((b) => b.id === look.board) ?? BOARDS[0]
   let css = `cg-board { background-image: ${boardSvg(board.light, board.dark)} !important; background-size: 100% 100%; }\n`
-  css += `.cg-wrap coords coord { color: ${board.dark} !important; text-shadow: none !important; }\n`
-  css += `.cg-wrap coords coord:nth-child(2n) { color: ${board.light} !important; }\n`
+  // Die erste Koordinate liegt auf a1 (dunkles Feld), also hell beschriften und dann abwechseln.
+  css += `.cg-wrap coords coord { color: ${board.light} !important; text-shadow: none !important; font-weight: 700; }\n`
+  css += `.cg-wrap coords coord:nth-child(2n) { color: ${board.dark} !important; }\n`
   if (look.pieces !== 'cburnett') {
     for (const [role, letter] of Object.entries(ROLES))
       for (const [color, c] of [['white', 'w'], ['black', 'b']])

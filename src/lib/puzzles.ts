@@ -81,7 +81,7 @@ export interface PuzzleStats {
   rating: number
   played: number
   seen: string[]
-  themes: Record<string, { tried: number; solved: number }>
+  themes: Record<string, { tried: number; solved: number; days?: string[] }>
 }
 
 const DEFAULT_STATS: PuzzleStats = { rating: 900, played: 0, seen: [], themes: {} }
@@ -100,7 +100,11 @@ export async function recordPuzzle(p: Puzzle, solved: boolean): Promise<PuzzleSt
     if (!THEME_NAMES[t]) continue
     const st = (s.themes[t] ??= { tried: 0, solved: 0 })
     st.tried++
-    if (solved) st.solved++
+    if (solved) {
+      st.solved++
+      const d = new Date().toISOString().slice(0, 10)
+      st.days = [...new Set([...(st.days ?? []), d])].slice(-10)
+    }
   }
   await setSetting('puzzleStats', JSON.stringify(s))
   return s
@@ -113,4 +117,15 @@ export const THEMES_FOR_KIND: Record<string, string[]> = {
   missed_mate: ['mateIn1', 'mateIn2', 'backRankMate'],
   missed_punish: ['hangingPiece', 'fork', 'trappedPiece'],
   other: ['middlegame', 'defensiveMove'],
+}
+
+const MASTERY_SOLVED = [2, 6, 12, 22, 35]
+
+/** Können pro Motiv, 0–5. Jede Stufe braucht genug Lösungen und so viele verschiedene Tage. Geht nie verloren. */
+export function masteryOf(st: { solved: number; days?: string[] } | undefined): number {
+  if (!st) return 0
+  const days = st.days?.length ?? (st.solved ? 1 : 0)
+  let level = 0
+  while (level < 5 && st.solved >= MASTERY_SOLVED[level] && days >= Math.min(level + 1, 5)) level++
+  return level
 }

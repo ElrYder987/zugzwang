@@ -7,7 +7,7 @@ import { Board, type Arrow } from '../components/Board'
 import { KIND_TEXT, PHASE_TEXT, uciToSan } from '../lib/analyze'
 import { db, type TrainingCard } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
-import { addXp } from '../lib/progress'
+import { addXp, signalWrong } from '../lib/progress'
 import { isDue, review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
 
@@ -86,6 +86,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       await finish(attempts === 0 ? 'solved_first_try' : 'solved_after_retry')
     } else {
       setAttempts((n) => n + 1)
+      signalWrong()
       setState({ step: 'wrong', tried: san, reply: ev.bestMove })
     }
   }
