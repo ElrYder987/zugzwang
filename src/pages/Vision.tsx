@@ -8,13 +8,16 @@ import { hangingPieces } from '../lib/hanging'
 import { getEngine } from '../lib/pipeline'
 import { addXp, signalWrong } from '../lib/progress'
 import { loadTheme, type Puzzle } from '../lib/puzzles'
-import { forcingMoves, isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
+import { LINES } from '../lib/openings'
+import { forcingMoves, trackPieces, isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
 import { winPercent } from '../lib/winprob'
 
-type Drill = 'threat' | 'cct' | 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
+type Drill = 'threat' | 'cct' | 'blind' | 'calc' | 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
 
 const DRILLS: { id: Drill; title: string; text: string }[] = [
   { id: 'threat', title: 'Was droht?', text: 'Du hast gerade gezogen. Finde die stärkste Antwort deines Gegners, bevor er sie spielt.' },
+  { id: 'blind', title: 'Blindpartie', text: 'Nur Züge als Text, das Brett bleibt in der Grundstellung. Wo steht die Figur jetzt?' },
+  { id: 'calc', title: 'Vorausrechnen', text: 'Matt in 2: Das Brett bewegt sich nicht mit. Spiel die ganze Lösung im Kopf.' },
   { id: 'cct', title: 'Schach & Schlag', text: 'Finde alle Schachgebote und Schlagzüge. Die Gewohnheit, die Blunder verhindert.' },
   { id: 'coords', title: 'Koordinaten', text: 'Klicke so schnell wie möglich das genannte Feld. 30 Sekunden.' },
   { id: 'colors', title: 'Feldfarbe', text: 'Hell oder dunkel? Ohne Brett, nur im Kopf. 30 Sekunden.' },
@@ -50,6 +53,8 @@ export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: 
         <div className="panel"><button className="link" onClick={back}>← Brettblick</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
         {drill === 'threat' && <ThreatDrill {...props} />}
         {drill === 'cct' && <CctDrill {...props} />}
+        {drill === 'blind' && <BlindDrill {...props} />}
+        {drill === 'calc' && <CalcDrill {...props} />}
         {drill === 'coords' && <Coords {...props} />}
         {drill === 'colors' && <Colors {...props} />}
         {drill === 'knight' && <KnightRoutes {...props} />}
@@ -631,4 +636,122 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
 
 function pieceLabel(key: string): string {
   return `${key[0] === 'w' ? 'weiße' : 'schwarze'} ${PIECE_NAMES[key[1]]}`
+}
+
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+/** Blindpartie: Züge nur als Text, dann eine Figur auf dem Brett finden. */
+function BlindDrill({ onDone, onBack }: DrillProps) {
+  const N = 6
+  const rounds = useMemo(() => {
+    const out: { moves: string[]; start: string; end: string; label: string }[] = []
+    const pool = [...LINES].sort(() => Math.random() - 0.5)
+    for (let r = 0; r < N; r++) {
+      const line = pool[r % pool.length]
+      const plies = Math.min(line.san.length, 4 + r * 2)
+      const moves = line.san.slice(0, plies)
+      const moved = trackPieces(moves).filter((p) => p.type !== 'p' || r < 2)
+      const pick = moved[Math.floor(Math.random() * moved.length)] ?? trackPieces(moves)[0]
+      out.push({ moves, start: pick.start, end: pick.end, label: `${pick.color === 'w' ? 'weiße' : 'schwarze'} ${PIECE_NAMES[pick.type]} von ${pick.start}` })
+    }
+    return out
+  }, [])
+  const [i, setI] = useState(0)
+  const [answer, setAnswer] = useState<string | null>(null)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  if (finished) return <Result score={score} label={`von ${N} Figuren gefunden`} onAgain={onBack} onBack={onBack} />
+  const round = rounds[i]
+  const pick = (sq: string) => {
+    if (answer) return
+    setAnswer(sq)
+    if (sq === round.end) setScore((s) => s + 1)
+    else signalWrong()
+  }
+  const next = () => {
+    if (i + 1 >= N) { setFinished(true); onDone(score) } else { setI(i + 1); setAnswer(null) }
+  }
+  const highlights: Record<string, string> = { [round.start]: 'hl-pick' }
+  if (answer) { highlights[round.end] = 'hl-good'; if (answer !== round.end) highlights[answer] = 'hl-bad' }
+  const text = round.moves.map((m, k) => (k % 2 === 0 ? `${k / 2 + 1}. ${m}` : m)).join(' ')
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board fen={START_FEN} orientation="white" highlights={highlights} onSquare={pick} arrows={answer ? [{ from: round.start, to: round.end, color: 'green' }] : []} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">Runde {i + 1} von {N} · {round.moves.length} Halbzüge</p>
+        <h2>Spiel im Kopf mit:</h2>
+        <p className="blind-moves">{text}</p>
+        <p>Wo steht jetzt der <strong>{round.label}</strong>? Klicke das Feld an.</p>
+        {answer && (
+          <div className={`feedback ${answer === round.end ? 'good' : 'bad'}`}>
+            <p>{answer === round.end ? 'Richtig gesehen!' : `Er steht auf ${round.end}.`}</p>
+            <button className="primary" onClick={next}>Weiter</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+/** Vorausrechnen: Matt in 2, das Brett bleibt in der Ausgangsstellung stehen. Züge per Klick auf zwei Felder. */
+function CalcDrill({ onDone, onBack }: DrillProps) {
+  const N = 6
+  const [puzzles, setPuzzles] = useState<Puzzle[] | null>(null)
+  useEffect(() => {
+    loadTheme('mateIn2').then((ps) => setPuzzles([...ps].filter((p) => p.moves.length === 4).sort(() => Math.random() - 0.5).slice(0, N)))
+  }, [])
+  const [i, setI] = useState(0)
+  const [ply, setPly] = useState(1)
+  const [from, setFrom] = useState<string | null>(null)
+  const [played, setPlayed] = useState<string[]>([])
+  const [state, setState] = useState<'run' | 'good' | 'bad'>('run')
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  if (!puzzles) return <p className="muted">Lade Aufgaben …</p>
+  if (finished || !puzzles.length) return <Result score={score} label={`von ${puzzles.length} Matts im Kopf gefunden`} onAgain={onBack} onBack={onBack} />
+  const p = puzzles[i]
+  const shown = playUci(p.fen, p.moves[0])!.after
+  const me: 'white' | 'black' = new Chess(shown).turn() === 'w' ? 'white' : 'black'
+  // Aktuelle (unsichtbare) Stellung nach den bisherigen Zügen
+  let hidden = shown
+  for (let k = 1; k < ply; k++) hidden = playUci(hidden, p.moves[k])!.after
+  const sanList: string[] = []
+  { let f = shown; for (let k = 1; k < ply; k++) { const m = playUci(f, p.moves[k])!; sanList.push(m.san); f = m.after } }
+
+  const click = (sq: string) => {
+    if (state !== 'run') return
+    if (!from) { setFrom(sq); return }
+    const uci = from + sq
+    setFrom(null)
+    const c = new Chess(hidden)
+    let mv
+    try { mv = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: 'q' }) } catch { setFrom(sq); return }
+    const ok = uci === p.moves[ply].slice(0, 4) || c.isCheckmate()
+    setPlayed((x) => [...x, mv.san])
+    if (!ok) { setState('bad'); signalWrong(); return }
+    if (c.isCheckmate() || ply + 1 >= p.moves.length) { setState('good'); setScore((s) => s + 1); return }
+    setPly(ply + 2)
+  }
+  const next = () => {
+    if (i + 1 >= puzzles.length) { setFinished(true); onDone(score) } else { setI(i + 1); setPly(1); setPlayed([]); setFrom(null); setState('run') }
+  }
+  const solution = (() => { let f = shown; return p.moves.slice(1).map((u) => { const m = playUci(f, u)!; f = m.after; return m.san }).join(' ') })()
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board fen={state === 'run' ? shown : hidden} orientation={me} highlights={from ? { [from]: 'hl-pick' } : {}} onSquare={click} lastMove={[p.moves[0].slice(0, 2), p.moves[0].slice(2, 4)]} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">Aufgabe {i + 1} von {puzzles.length} · {me === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Matt in 2</p>
+        <h2>{ply === 1 ? 'Dein erster Zug?' : 'Und jetzt, im Kopf?'}</h2>
+        <p>Klicke erst das Startfeld, dann das Zielfeld. Das Brett zieht <strong>nicht</strong> mit: Den zweiten Zug spielst du aus der Stellung in deinem Kopf.</p>
+        {sanList.length > 0 && <p className="blind-moves">Bisher: {sanList.join(' ')}</p>}
+        {state === 'good' && <div className="feedback good"><p>Matt im Kopf gefunden! {played.join(' ')}</p><button className="primary" onClick={next}>Weiter</button></div>}
+        {state === 'bad' && <div className="feedback bad"><p>{played[played.length - 1]} war es nicht. Lösung: {solution}</p><button className="primary" onClick={next}>Weiter</button></div>}
+      </aside>
+    </div>
+  )
 }

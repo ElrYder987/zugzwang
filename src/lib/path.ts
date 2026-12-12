@@ -9,7 +9,7 @@ import type { Progress } from './progress'
 export type PathNode =
   | { id: string; kind: 'lesson'; lesson: string }
   | { id: string; kind: 'puzzles'; theme: string; count: number; pass: number; title: string }
-  | { id: string; kind: 'drill'; drill: 'threat' | 'cct' | 'hanging' | 'knight' | 'coords' | 'memory'; title: string }
+  | { id: string; kind: 'drill'; drill: 'threat' | 'cct' | 'hanging' | 'knight' | 'coords' | 'memory' | 'blind' | 'calc'; title: string }
   | { id: string; kind: 'test'; themes: string[]; review: string[]; count: number; pass: number }
 
 export interface Chapter {
@@ -52,6 +52,7 @@ export const PATH: Chapter[] = [
       { id: 'p-skewer', kind: 'puzzles', theme: 'skewer', count: 6, pass: 4, title: 'Spieße' },
       { id: 'd-cct', kind: 'drill', drill: 'cct', title: 'Schach & Schlag' },
       { id: 'l-abzug', kind: 'lesson', lesson: 'abzug' },
+      { id: 'd-blind', kind: 'drill', drill: 'blind', title: 'Blindpartie' },
       { id: 'l-grundreihe', kind: 'lesson', lesson: 'grundreihe' },
       { id: 'l-turm', kind: 'lesson', lesson: 'turm-matt' },
       { id: 't-taktik', kind: 'test', themes: ['fork', 'pin', 'skewer', 'discoveredAttack', 'backRankMate'], review: ['hangingPiece', 'mateIn1'], count: 10, pass: 7 },
@@ -71,6 +72,7 @@ export const PATH: Chapter[] = [
       { id: 'l-arabisch', kind: 'lesson', lesson: 'mattmuster-turm-springer' },
       { id: 'p-mate2', kind: 'puzzles', theme: 'mateIn2', count: 6, pass: 4, title: 'Matt in 2' },
       { id: 'l-koenig', kind: 'lesson', lesson: 'koenigssicherheit' },
+      { id: 'd-calc', kind: 'drill', drill: 'calc', title: 'Vorausrechnen' },
       { id: 'd-threat-2', kind: 'drill', drill: 'threat', title: 'Was droht? (Auffrischung)' },
       { id: 't-muster', kind: 'test', themes: ['mateIn2', 'smotheredMate', 'exposedKing', 'pawnEndgame', 'doubleCheck'], review: ['fork', 'pin', 'backRankMate'], count: 10, pass: 7 },
     ],

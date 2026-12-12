@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isLight, knightDistance, knightMoves, queenAttacks } from '../vision'
+import { isLight, knightDistance, knightMoves, queenAttacks, trackPieces } from '../vision'
 import { hangingPieces } from '../hanging'
 
 describe('Brettblick', () => {
@@ -29,5 +29,17 @@ describe('Brettblick', () => {
   it('findet hängende Figuren', () => {
     // Schwarzer Springer d4 greift die gedeckte Dame f3 an
     expect(hangingPieces('r1bqkb1r/pppp1ppp/5n2/4p3/2BnP3/2N2Q2/PPPP1PPP/R1B1K1NR w KQkq - 5 5', 'w')).toEqual(['f3'])
+  })
+})
+
+describe('Blindpartie', () => {
+  it('verfolgt Figuren inklusive Rochade und Schlagen', () => {
+    const t = trackPieces(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'O-O', 'Nxe4'])
+    const find = (start: string) => t.find((x) => x.start === start)
+    expect(find('g1')?.end).toBe('f3')
+    expect(find('h1')?.end).toBe('f1')
+    expect(find('e1')?.end).toBe('g1')
+    expect(find('g8')?.end).toBe('e4')
+    expect(find('e2')).toBeUndefined() // geschlagen
   })
 })

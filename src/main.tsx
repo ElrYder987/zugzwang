@@ -7,10 +7,11 @@ import { installSpotlight } from './lib/spotlight'
 import App from './App.tsx'
 import { applyLook } from './lib/theme'
 import { migrateLabels } from './lib/pipeline'
+import { startAutoSync } from './lib/autosync'
 
 applyLook()
 installSpotlight()
-void migrateLabels()
+void migrateLabels().then(startAutoSync)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

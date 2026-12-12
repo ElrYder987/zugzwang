@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { View } from '../App'
 import { KIND_TEXT, type MistakeKind } from '../lib/analyze'
 import { db, getSetting, setSetting } from '../lib/db'
+import { subscribeSync, type SyncState } from '../lib/autosync'
 import { analyzePending, importGames, type AnalyzeProgress } from '../lib/pipeline'
 import { isDue, reviveCard } from '../lib/srs'
 
@@ -19,8 +20,10 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
   const [busy, setBusy] = useState(false)
   const stop = useRef(false)
 
+  const [bg, setBg] = useState<SyncState>({ phase: 'idle' })
   useEffect(() => {
     getSetting('username').then((u) => u && setUsername(u))
+    return subscribeSync(setBg)
   }, [])
 
   const run = async () => {
@@ -30,6 +33,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
       await setSetting('username', username)
       setStatus('Lade Partien von chess.com …')
       const fresh = await importGames(username, months, (d, t) => setStatus(`Lade Monat ${d} von ${t} …`))
+      await setSetting('lastSync', String(Date.now()))
       setStatus(`${fresh} neue Partien geladen. Analysiere …`)
       const n = await analyzePending(setProgress, () => stop.current)
       setStatus(`${n} Partien analysiert.`)
@@ -74,6 +78,13 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
           {busy && <button className="secondary" onClick={() => (stop.current = true)}>Anhalten</button>}
         </div>
         {status && <p className="muted">{status}</p>}
+        {!busy && !status && <p className="muted">Neue Partien holt die App automatisch, sobald du sie öffnest, und analysiert sie im Hintergrund. Den Knopf brauchst du nur für ältere Partien.</p>}
+        {!progress && bg.phase === 'analyze' && bg.progress && (
+          <div className="progress">
+            <div className="progress-bar" style={{ width: `${(100 * (bg.progress.game - 1 + bg.progress.position / bg.progress.positions)) / bg.progress.games}%` }} />
+            <span>Im Hintergrund: Partie {bg.progress.game} von {bg.progress.games}</span>
+          </div>
+        )}
         {progress && (
           <div className="progress">
             <div className="progress-bar" style={{ width: `${(100 * (progress.game - 1 + progress.position / progress.positions)) / progress.games}%` }} />
