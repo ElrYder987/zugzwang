@@ -1,5 +1,6 @@
 // Lektionen. Alle Stellungen und Lösungen werden in den Tests mit Stockfish geprüft.
 import { MORE_LESSONS } from './more'
+import { ENDGAME_LESSONS } from './endgames2'
 import type { Lesson } from './types'
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
@@ -356,4 +357,5 @@ export const LESSONS: Lesson[] = [
     ],
   },
   ...MORE_LESSONS,
+  ...ENDGAME_LESSONS,
 ]

@@ -1,11 +1,14 @@
 // Statistik: Was deine Partien über dein Spiel verraten.
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
 import type { View } from '../App'
-import { db } from '../lib/db'
-import { formatSec } from '../lib/insights'
+import { db, getSetting, setSetting } from '../lib/db'
+import { getPuzzleStats } from '../lib/puzzles'
+import { computeSkills, defaultGoal, forecast, weakest, type Skill } from '../lib/skills'
+import { getProgress } from '../lib/progress'
+import { weekRange, weekReview } from '../lib/week'
 import { computeStats, scorePct, statTips, type EndReason, type Tally } from '../lib/stats'
 
-const PHASE_NAMES = { opening: 'Eröffnung', middlegame: 'Mittelspiel', endgame: 'Endspiel' } as const
 const END_NAMES: Record<EndReason, string> = { matt: 'Matt', aufgabe: 'Aufgabe', zeit: 'Zeit', remis: 'Remis', sonstiges: 'Sonstiges' }
 
 function Wdl({ t }: { t: Tally }) {
@@ -36,6 +39,14 @@ function Sparkline({ points }: { points: { t: number; r: number }[] }) {
 
 export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
   const games = useLiveQuery(() => db.games.toArray(), [])
+  const [puzzle, setPuzzle] = useState<{ rating: number; played: number } | null>(null)
+  const [goal, setGoal] = useState<number | null>(null)
+  const [days, setDays] = useState<Record<string, number>>({})
+  useEffect(() => {
+    getPuzzleStats().then((p) => setPuzzle({ rating: p.rating, played: p.played }))
+    getSetting('eloGoal').then((g) => setGoal(g ? Number(g) : null))
+    getProgress().then((p) => setDays(p.days))
+  }, [])
   if (!games) return <p className="muted">Lade Partien …</p>
   if (!games.length) {
     return (
@@ -60,6 +71,19 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         </div>
         <div style={{ minWidth: 260, flex: '0 1 360px' }}><Wdl t={s.all} /></div>
       </section>
+
+      <WeekPanel lines={weekReview(games, days).lines} />
+
+      {puzzle && <SkillProfile skills={computeSkills(games, puzzle.rating, puzzle.played)} onOpen={onOpen} />}
+
+      {s.ratings.length > 0 && (
+        <GoalPanel
+          ratings={s.ratings}
+          goal={goal ?? defaultGoal(s.ratings[s.ratings.length - 1].r)}
+          puzzleRating={puzzle && puzzle.played >= 20 ? puzzle.rating : null}
+          onGoal={(g) => { setGoal(g); void setSetting('eloGoal', String(g)) }}
+        />
+      )}
 
       {tips.length > 0 && (
         <section className="panel">
@@ -87,26 +111,6 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         </section>
       </div>
 
-      {s.phases && (
-        <section className="panel">
-          <h2>Genauigkeit nach Phase</h2>
-          <div className="phase-rows">
-            {(Object.keys(PHASE_NAMES) as (keyof typeof PHASE_NAMES)[]).map((k) => {
-              const p = s.phases![k]
-              const sec = s.avgMoveSec?.[k]
-              return (
-                <div key={k} className="phase-row">
-                  <strong>{PHASE_NAMES[k]}</strong>
-                  <div className="bar"><div style={{ width: `${p.accuracy}%` }} /></div>
-                  <span className="mono">{p.moves ? `${Math.round(p.accuracy)} %` : '–'}</span>
-                  <span className="muted">{p.blunders} Blunder · {p.mistakes} Fehler{sec != null ? ` · Ø ${formatSec(sec)} pro Zug` : ''}</span>
-                </div>
-              )
-            })}
-          </div>
-          {s.badMoves > 0 && <p className="muted">{s.fastBadMoves} von {s.badMoves} Fehlern und Blundern hast du in unter 5 Sekunden gespielt.</p>}
-        </section>
-      )}
 
       <div className="grid2">
         <section className="panel">
@@ -154,5 +158,81 @@ function EndBars({ counts, total }: { counts: Record<EndReason, number>; total: 
         </div>
       ))}
     </div>
+  )
+}
+
+function SkillProfile({ skills, onOpen }: { skills: Skill[]; onOpen: (v: View) => void }) {
+  const weak = weakest(skills)
+  const known = skills.filter((k) => k.score !== null)
+  const strong = [...known].sort((a, b) => b.score! - a.score!)[0]
+  return (
+    <section className="panel skills">
+      <h2>Deine Fähigkeiten</h2>
+      <p className="muted">0 bis 100, aus deinen analysierten Partien und deiner Taktik-Wertung. Graue Zeilen brauchen noch mehr Partien.</p>
+      <div className="skill-rows">
+        {skills.map((k) => (
+          <div key={k.id} className={`skill-row ${k.score === null ? 'na' : ''} ${weak?.id === k.id ? 'weak' : ''}`}>
+            <span className="skill-name">{k.name}</span>
+            <span className="skill-bar"><i style={{ width: `${k.score ?? 0}%` }} /></span>
+            <span className="skill-val">{k.score ?? '–'}</span>
+            <span className="skill-detail">{k.detail}</span>
+          </div>
+        ))}
+      </div>
+      {weak && (
+        <div className="skill-next">
+          <p>
+            <strong>Am meisten bringt dir gerade: {weak.name}.</strong>{' '}
+            {strong && strong.id !== weak.id ? `Am stärksten bist du bei ${strong.name}.` : ''}
+          </p>
+          <button className="primary" onClick={() => onOpen(weak.train)}>{weak.trainLabel} üben</button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function GoalPanel({ ratings, goal, puzzleRating, onGoal }: { ratings: { t: number; r: number }[]; goal: number; puzzleRating: number | null; onGoal: (g: number) => void }) {
+  const f = forecast(ratings, goal)
+  const start = ratings[0].r
+  const progress = goal > start ? Math.max(0, Math.min(100, (100 * (f.current - start)) / (goal - start))) : 100
+  const gap = puzzleRating !== null ? Math.round(puzzleRating - f.current) : null
+  return (
+    <section className="panel goal">
+      <h2>Dein Ziel</h2>
+      <div className="goal-row">
+        <div className="zz-stat"><span className="zz-eyebrow">Jetzt</span><span className="zz-stat__v">{f.current}</span></div>
+        <div className="goal-track"><i style={{ width: `${progress}%` }} /></div>
+        <div className="zz-stat">
+          <span className="zz-eyebrow">Ziel</span>
+          <span className="zz-stat__v">{goal}</span>
+          <span className="goal-edit">
+            <button className="link" aria-label="Ziel senken" onClick={() => onGoal(Math.max(f.current + 50, goal - 50))}>−50</button>
+            <button className="link" aria-label="Ziel erhöhen" onClick={() => onGoal(goal + 50)}>+50</button>
+          </span>
+        </div>
+      </div>
+      <p className="muted">
+        {f.current >= goal
+          ? 'Ziel erreicht. Setz dir ein neues.'
+          : f.perMonth === null
+            ? 'Für eine Hochrechnung brauche ich mindestens 8 Partien aus den letzten 60 Tagen.'
+            : f.months !== null
+              ? `Zuletzt ${f.perMonth >= 0 ? '+' : ''}${Math.round(f.perMonth)} pro Monat. In diesem Tempo erreichst du ${goal} in etwa ${f.months < 1 ? 'einem Monat' : `${Math.round(f.months)} Monaten`}.`
+              : `Zuletzt ${Math.round(f.perMonth)} pro Monat, also gerade kein Aufwärtstrend. Die Fähigkeiten oben zeigen, wo du ansetzen kannst.`}
+      </p>
+      {gap !== null && gap > 250 && (
+        <p>Deine Taktik-Wertung liegt {gap} Punkte über deiner Partie-Wertung. Du kennst die Muster also schon, siehst sie in der Partie aber nicht oder übersiehst die Drohung des Gegners. Genau dafür ist der Blunder-Check da.</p>
+      )}
+    </section>
+  )
+}
+
+function WeekPanel({ lines }: { lines: string[] }) {
+  return (
+    <section className="panel week">
+      <h2>Deine Woche <span className="muted">· {weekRange()}</span></h2>
+      <ul className="tips">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+    </section>
   )
 }

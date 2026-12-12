@@ -64,8 +64,10 @@ export const PATH: Chapter[] = [
     goal: 'Matts in zwei Zügen sehen und einfache Endspiele gewinnen.',
     elo: '1000 bis 1200',
     nodes: [
+      { id: 'l-koenig-aktiv', kind: 'lesson', lesson: 'koenig-aktiv' },
       { id: 'l-quadrat', kind: 'lesson', lesson: 'quadrat' },
       { id: 'l-opposition', kind: 'lesson', lesson: 'opposition' },
+      { id: 'l-freibauer', kind: 'lesson', lesson: 'freibauer' },
       { id: 'p-pawnend', kind: 'puzzles', theme: 'pawnEndgame', count: 5, pass: 3, title: 'Bauernendspiele' },
       { id: 'l-treppe', kind: 'lesson', lesson: 'treppenmatt' },
       { id: 'l-erstickt', kind: 'lesson', lesson: 'ersticktes-matt' },
