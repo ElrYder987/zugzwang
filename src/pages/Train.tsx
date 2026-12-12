@@ -13,6 +13,7 @@ import { review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
 import { hintFor, type Hint } from '../lib/hint'
 import { sanDe } from '../lib/explain'
+import { prevMove } from '../lib/board'
 
 type State =
   | { step: 'solve' }
@@ -56,6 +57,11 @@ export function Train({ onOpen, limit, onFinished, kind }: { onOpen: (v: View) =
 }
 
 function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard; remaining: number; onPin: (id: string) => void; onDone: () => void; onOpen: (v: View) => void }) {
+  // Der Zug des Gegners davor: ohne ihn fehlt bei „Gegnerfehler bestrafen“ der wichtigste Hinweis
+  const prev = useLiveQuery(async () => {
+    const g = await db.games.get(card.gameId)
+    return g ? prevMove(g.pgn, card.ply, card.fenBefore) : null
+  }, [card.id])
   const [state, setState] = useState<State>({ step: 'solve' })
   const [attempts, setAttempts] = useState(0)
   const [fen, setFen] = useState(card.fenBefore)
@@ -121,13 +127,13 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
   return (
     <div className="train">
       <div className="train-board">
-        <Board fen={state.step === 'shown' ? card.fenBefore : fen} orientation={card.color} interactive={state.step === 'solve'} onMove={onMove} arrows={arrows} />
+        <Board fen={state.step === 'shown' ? card.fenBefore : fen} orientation={card.color} interactive={state.step === 'solve'} onMove={onMove} arrows={arrows} lastMove={prev && (fen === card.fenBefore || state.step === 'shown') ? [prev.from, prev.to] : null} />
       </div>
       <aside className="panel train-side">
         <p className="muted">{remaining} fällig · {PHASE_TEXT[card.phase]} · {KIND_TEXT[card.kind]}</p>
         <h2>{card.kind === 'missed_punish' ? 'Bestrafe den Gegnerfehler' : 'Finde den besseren Zug'}</h2>
         <p>
-          In deiner Partie hast du hier <strong>{sanDe(card.playedSan)}</strong> gespielt. Das hat deine Gewinnchance von{' '}
+          {prev && <>Der Gegner hat zuletzt <strong>{sanDe(prev.san)}</strong> gespielt (markiert). </>}In deiner Partie hast du hier <strong>{sanDe(card.playedSan)}</strong> gespielt. Das hat deine Gewinnchance von{' '}
           {card.winBefore.toFixed(0)} % auf {card.winAfter.toFixed(0)} % gesenkt.
         </p>
         <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. {card.kind === 'missed_punish' ? 'Der letzte Zug des Gegners war ein Fehler. Was hat er ungedeckt gelassen oder übersehen?' : 'Prüfe zuerst: Was droht der Gegner? Hängt etwas?'}</p>
