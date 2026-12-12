@@ -1,7 +1,8 @@
 // Wochenrückblick: Was hat sich in den letzten 7 Tagen getan, verglichen mit der Woche davor?
 // Bewusst ohne Serien oder Druck: nur Zahlen, die zeigen, ob das Training wirkt.
-import type { StoredGame } from './db'
-
+import type { View } from '../App'
+import type { MistakeKind } from './analyze'
+import type { StoredGame, TrainingCard } from './db'
 
 export interface WeekNumbers {
   games: number
@@ -79,3 +80,34 @@ export function weekRange(nowSec = Date.now() / 1000): string {
   return `${f(from)} bis ${f(to)}`
 }
 
+
+export interface WeekFocus {
+  kind: MistakeKind
+  /** Anteil dieser Fehlerart an den Fehlern der letzten 14 Tage (0 bis 1) */
+  share: number
+  text: string
+  label: string
+  view: View
+}
+
+const FOCUS: Record<MistakeKind, { text: string; label: string; view: View }> = {
+  hanging: { text: 'Vor jedem Zug prüfen: Was kann der Gegner nach meinem Zug schlagen?', label: 'Brettblick üben', view: { name: 'vision' } },
+  missed_punish: { text: 'Nach jedem Zug des Gegners fragen: Was hat er ungedeckt gelassen?', label: 'Gegnerfehler bestrafen', view: { name: 'train', kind: 'missed_punish' } },
+  allowed_mate: { text: 'Vor jedem Zug prüfen: Hat der Gegner danach ein Schach, das matt setzt?', label: 'Mattbilder üben', view: { name: 'lessons' } },
+  missed_mate: { text: 'Bei jedem eigenen Zug zuerst alle Schachs ansehen. Eines davon kann matt sein.', label: 'Mattbilder üben', view: { name: 'lessons' } },
+  other: { text: 'Vor jedem Zug drei Fragen: Schach? Schlag? Drohung?', label: 'Fehler üben', view: { name: 'train' } },
+}
+
+/** Häufigste Fehlerart aus den Partien der letzten 14 Tage, als ein Satz für die nächste Woche. */
+export function weekFocus(games: StoredGame[], cards: Pick<TrainingCard, 'gameId' | 'kind'>[], nowSec = Date.now() / 1000): WeekFocus | null {
+  const recent = new Set(games.filter((g) => g.endTime >= nowSec - 14 * DAY).map((g) => g.id))
+  const list = cards.filter((c) => recent.has(c.gameId))
+  if (list.length < 5) return null
+  const count = new Map<MistakeKind, number>()
+  for (const c of list) count.set(c.kind, (count.get(c.kind) ?? 0) + 1)
+  // „Stellungsfehler“ ist ein Sammelbecken: nur nehmen, wenn keine konkrete Art mindestens 20 % hat
+  const ranked = [...count.entries()].sort((a, b) => b[1] - a[1])
+  const concrete = ranked.find(([k, n]) => k !== 'other' && n / list.length >= 0.2)
+  const [kind, n] = concrete ?? ranked[0]
+  return { kind, share: n / list.length, ...FOCUS[kind] }
+}

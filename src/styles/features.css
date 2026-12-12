@@ -1,0 +1,7 @@
+/* Styles der Funktions-Seite (Feature-Thread). Eigene Datei, damit Design-Änderungen in den anderen Dateien nicht kollidieren. */
+
+/* Wochenrückblick auf „Heute“ (sonntags und montags) */
+.home-week { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.home-week .tips { margin: 0; }
+.home-week__focus { margin: 0; line-height: 1.45; }
+.home-week .row { margin-top: 2px; }
