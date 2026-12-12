@@ -14,7 +14,8 @@ import { addXp } from '../lib/progress'
 import { newCard } from '../lib/srs'
 import { negate, winForMover, winPercent, type Score } from '../lib/winprob'
 
-type Pending = { uci: string; loss: number; reply: string | null }
+// Coach-Warnung als Übung: Erst selbst die Antwort des Gegners finden (find), dann Auflösung (found/shown).
+type Pending = { uci: string; loss: number; reply: string | null; winAfter: number; stage: 'find' | 'found' | 'shown'; tries: number; guess: string | null }
 
 export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   const [level, setLevel] = useState<BotLevel>(BOTS[2])
@@ -62,6 +63,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   const [pending, setPending] = useState<Pending | null>(null)
   const [threat, setThreat] = useState<Arrow | null>(null)
   const [warnings, setWarnings] = useState(0)
+  const [selfFound, setSelfFound] = useState(0)
   const [evalWhite, setEvalWhite] = useState<{ win: number; score: Score }>({ win: 50, score: { cp: 0 } })
   const [over, setOver] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -167,6 +169,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     setLast(null)
     setOver(null)
     setWarnings(0)
+    setSelfFound(0)
     setPending(null)
     setThreat(null)
     setEloChange(null)
@@ -209,10 +212,32 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     if (loss >= 20) {
       setWarnings((w) => w + 1)
       setFen(after.after)
-      setPending({ uci, loss, reply: evAfter?.bestMove ?? null })
+      setPending({ uci, loss, reply: evAfter?.bestMove ?? null, winAfter, stage: evAfter?.bestMove ? 'find' : 'shown', tries: 0, guess: null })
       return
     }
     await commit(uci)
+  }
+
+  // Der Spieler zieht für den Gegner: Findet er die Widerlegung seines eigenen Zugs?
+  const guessReply = async (g: string) => {
+    if (!pending || pending.stage !== 'find') return
+    const pos = playUci(fen, g)
+    if (!pos) return
+    let right = g === pending.reply || new Chess(pos.after).isCheckmate()
+    if (!right) {
+      setThinking(true)
+      const ev = await engine.evaluate(pos.after, 10)
+      setThinking(false)
+      // Gleich stark wie die beste Antwort: dein Gewinnanteil danach höchstens 8 Punkte über dem nach der besten
+      right = winPercent(ev.score) <= pending.winAfter + 8
+    }
+    if (right) {
+      setSelfFound((n) => n + 1)
+      setPending({ ...pending, stage: 'found', guess: g })
+    } else {
+      const tries = pending.tries + 1
+      setPending({ ...pending, tries, guess: null, stage: tries >= 2 ? 'shown' : 'find' })
+    }
   }
 
   const takeBack = () => {
@@ -304,7 +329,8 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   }
 
   const arrows: Arrow[] = []
-  if (pending?.reply) arrows.push({ from: pending.reply.slice(0, 2), to: pending.reply.slice(2, 4), color: 'red' })
+  if (pending?.stage === 'found' && pending.guess) arrows.push({ from: pending.guess.slice(0, 2), to: pending.guess.slice(2, 4), color: 'green' })
+  if (pending?.stage === 'shown' && pending.reply) arrows.push({ from: pending.reply.slice(0, 2), to: pending.reply.slice(2, 4), color: 'red' })
   if (threat) arrows.push(threat)
   const myTurn = !over && !thinking && !pending && game.turn() === userChar
   const botChar = userChar === 'w' ? 'b' : 'w'
@@ -321,7 +347,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
         />
         <div className="board-row">
           <EvalBar winWhite={evalWhite.win} score={evalWhite.score} orientation={color} />
-          <Board fen={fen} orientation={color} interactive={myTurn} onMove={onMove} lastMove={last} arrows={arrows} />
+          <Board fen={fen} orientation={color} interactive={myTurn || (pending?.stage === 'find' && !thinking)} onMove={pending ? guessReply : onMove} lastMove={pending ? [pending.uci.slice(0, 2), pending.uci.slice(2, 4)] : last} arrows={arrows} />
         </div>
         <PlayerLine
           avatar={<span className="player-avatar me">Du</span>}
@@ -333,15 +359,19 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
       </div>
       <aside className="panel train-side">
         {speech && <p className="bot-bubble" key={speech}><strong>{level.name}:</strong> {speech}</p>}
-        <p className="muted">{coach ? `Coach an · ${warnings} Warnungen` : 'Coach aus'}</p>
+        <p className="muted">{coach ? `Coach an · ${warnings} ${warnings === 1 ? 'Warnung' : 'Warnungen'}${warnings ? ` · ${selfFound} selbst erkannt` : ''}` : 'Coach aus'}</p>
         {eloChange !== null && <p className="feedback good">Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
-        <h2>{over ?? (thinking ? 'Denke …' : game.turn() === userChar ? 'Du bist am Zug' : 'Gegner am Zug')}</h2>
+        <h2>{over ?? (pending ? 'Prüf deinen Zug' : thinking ? 'Denke …' : game.turn() === userChar ? 'Du bist am Zug' : 'Gegner am Zug')}</h2>
         {pending && (
-          <div className="feedback bad">
-            <p><strong>Halt!</strong> Dieser Zug kostet dich etwa {Math.round(pending.loss)} Prozentpunkte Gewinnchance. Der rote Pfeil zeigt die Antwort des Gegners.</p>
+          <div className={`feedback ${pending.stage === 'found' ? 'good' : 'bad'}`}>
+            {pending.stage === 'find' && <p><strong>Halt!</strong> Dieser Zug kostet dich etwa {Math.round(pending.loss)} Prozentpunkte Gewinnchance. {pending.tries ? 'Das war es nicht. Noch ein Versuch: ' : ''}Was spielt der Gegner jetzt? Zieh seinen Zug auf dem Brett.</p>}
+            {pending.stage === 'found' && <p><strong>Richtig erkannt.</strong> Genau diese Antwort hättest du vor dem Ziehen suchen müssen. Nimm den Zug zurück und such einen besseren.</p>}
+            {pending.stage === 'shown' && <p><strong>Halt!</strong> Dieser Zug kostet dich etwa {Math.round(pending.loss)} Prozentpunkte Gewinnchance. Der rote Pfeil zeigt die Antwort des Gegners.</p>}
             <div className="row">
-              <button className="primary" onClick={takeBack}><span className="emo">↩️</span>Zurücknehmen</button>
-              <button className="secondary" onClick={() => commit(pending.uci)}>Trotzdem spielen</button>
+              {pending.stage === 'find'
+                ? <button className="secondary" onClick={() => setPending({ ...pending, stage: 'shown' })}>Zeig es mir</button>
+                : <button className="primary" onClick={takeBack}>Zurücknehmen</button>}
+              <button className="link" onClick={() => commit(pending.uci)}>Trotzdem spielen</button>
             </div>
           </div>
         )}
