@@ -25,6 +25,17 @@ interface BoardProps {
   arrows?: Arrow[]
   /** Kleines Symbol (z. B. "??") auf dem Zielfeld des letzten Zuges */
   badge?: { square: string; text: string; color: string } | null
+  /** Klick auf ein Feld (für Brettblick-Übungen) */
+  onSquare?: (square: string) => void
+  /** Felder einfärben: Feld -> CSS-Klasse (z. B. "hl-good", "hl-bad", "hl-pick") */
+  highlights?: Record<string, string>
+  /** Figuren ausblenden (Blindschach-Übungen) */
+  hidePieces?: boolean
+  coordinates?: boolean
+  /** Eigene Zugziele statt Schachregeln (z. B. Springer allein auf dem Brett) */
+  customDests?: Map<string, string[]>
+  /** Wessen Figuren bei customDests ziehen dürfen */
+  customColor?: 'white' | 'black'
 }
 
 function legalDests(chess: Chess): Map<Key, Key[]> {
@@ -38,16 +49,38 @@ function legalDests(chess: Chess): Map<Key, Key[]> {
 
 const BRUSH: Record<Arrow['color'], string> = { green: 'green', red: 'red', blue: 'blue', yellow: 'yellow' }
 
-export function Board({ fen, orientation, interactive = false, onMove, lastMove, arrows = [], badge }: BoardProps) {
+export function Board({ fen, orientation, interactive = false, onMove, lastMove, arrows = [], badge, onSquare, highlights, hidePieces, coordinates = true, customDests, customColor }: BoardProps) {
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
   const onMoveRef = useRef(onMove)
+  const onSquareRef = useRef(onSquare)
 
   const apply = useRef<() => void>(() => {})
   const update = () => {
     if (!api.current) return
-    const chess = new Chess(fen)
-    const turn = chess.turn() === 'w' ? 'white' : 'black'
+    if (customDests) {
+      api.current.set({
+        fen,
+        orientation,
+        turnColor: customColor ?? 'white',
+        lastMove: (lastMove ?? undefined) as Key[] | undefined,
+        movable: {
+          free: false,
+          color: interactive ? customColor ?? 'white' : undefined,
+          dests: customDests as Map<Key, Key[]>,
+          showDests: true,
+          events: { after: (orig, dest) => onMoveRef.current?.(`${orig}${dest}`) },
+        },
+        drawable: { enabled: true, autoShapes: arrows.map((a) => ({ orig: a.from as Key, dest: a.to as Key, brush: BRUSH[a.color] })) },
+        highlight: { lastMove: true, check: false, custom: new Map(Object.entries(highlights ?? {})) as Map<Key, string> },
+        events: { select: (key) => onSquareRef.current?.(key) },
+      })
+      return
+    }
+    // Trainingsstellungen ohne Könige (z. B. leeres Brett) sind für chess.js ungültig: dann nur anzeigen.
+    let chess: Chess | null = null
+    try { chess = new Chess(fen) } catch { chess = null }
+    const turn = chess?.turn() === 'b' ? 'black' : 'white'
     const shapes: DrawShape[] = arrows.map((a) => ({ orig: a.from as Key, dest: a.to as Key, brush: BRUSH[a.color] }))
     if (badge) {
       shapes.push({
@@ -61,35 +94,51 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
       fen,
       orientation,
       turnColor: turn,
-      check: chess.inCheck(),
+      check: chess?.inCheck() ?? false,
       lastMove: (lastMove ?? undefined) as Key[] | undefined,
       movable: {
         free: false,
-        color: interactive ? turn : undefined,
-        dests: interactive ? legalDests(chess) : new Map(),
+        color: interactive && chess ? turn : undefined,
+        dests: interactive && chess ? legalDests(chess) : new Map(),
         showDests: true,
         events: {
           after: (orig, dest) => {
-            const piece = chess.get(orig as never)
+            const piece = chess?.get(orig as never)
             const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : ''
             onMoveRef.current?.(`${orig}${dest}${promo}`)
           },
         },
       },
       drawable: { enabled: true, autoShapes: shapes },
+      highlight: { lastMove: true, check: true, custom: new Map(Object.entries(highlights ?? {})) as Map<Key, string> },
+      events: { select: (key) => onSquareRef.current?.(key) },
     })
   }
 
   // Neueste Props für Ereignisse und das erste Zeichnen bereitstellen (vor den anderen Effekten).
   useLayoutEffect(() => {
     onMoveRef.current = onMove
+    onSquareRef.current = onSquare
     apply.current = update
   })
+
+  // Falscher Zug irgendwo im Training: Brett kurz wackeln lassen.
+  useEffect(() => {
+    const onWrong = () => {
+      const wrap = el.current?.parentElement
+      if (!wrap) return
+      wrap.classList.remove('shake')
+      void wrap.offsetWidth
+      wrap.classList.add('shake')
+    }
+    window.addEventListener('zugzwang-wrong', onWrong)
+    return () => window.removeEventListener('zugzwang-wrong', onWrong)
+  }, [])
 
   // Brett einmal anlegen und sofort mit dem aktuellen Stand füllen.
   useEffect(() => {
     if (!el.current) return
-    api.current = Chessground(el.current, { coordinates: true, animation: { enabled: true, duration: 180 } })
+    api.current = Chessground(el.current, { coordinates, animation: { enabled: true, duration: 180 } })
     apply.current()
     return () => {
       api.current?.destroy()
@@ -97,7 +146,7 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
     }
   }, [])
 
-  useEffect(() => apply.current(), [fen, orientation, interactive, lastMove, arrows, badge])
+  useEffect(() => { apply.current() }, [fen, orientation, interactive, lastMove, arrows, badge, highlights, customDests])
 
-  return <div className="board-wrap" data-fen={fen}><div ref={el} className="cg-board" /></div>
+  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}`} data-fen={fen}><div ref={el} className="cg-board" /></div>
 }

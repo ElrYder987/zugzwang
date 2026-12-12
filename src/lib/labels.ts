@@ -1,4 +1,5 @@
-// Zugbewertung im Stil eines Partie-Reviews: Brillant, Stark, Bester Zug … Patzer.
+// Zugbewertung wie im chess.com-Review: Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder.
+// Schwellen in verlorener Gewinnwahrscheinlichkeit (Expected Points): Excellent < 2, Good < 5, Inaccuracy < 10, Mistake < 20, sonst Blunder.
 import { Chess, type Square } from 'chess.js'
 
 export type MoveLabel =
@@ -14,16 +15,16 @@ export type MoveLabel =
   | 'blunder'
 
 export const LABELS: Record<MoveLabel, { name: string; symbol: string; color: string }> = {
-  brilliant: { name: 'Brillant', symbol: '!!', color: '#1baca6' },
-  great: { name: 'Stark', symbol: '!', color: '#5c8bb0' },
-  best: { name: 'Bester Zug', symbol: '★', color: '#81b64c' },
-  excellent: { name: 'Ausgezeichnet', symbol: '👍', color: '#81b64c' },
-  good: { name: 'Gut', symbol: '✓', color: '#95b776' },
-  book: { name: 'Eröffnung', symbol: '📖', color: '#a88865' },
-  inaccuracy: { name: 'Ungenau', symbol: '?!', color: '#f7c631' },
-  mistake: { name: 'Fehler', symbol: '?', color: '#e58f2a' },
-  miss: { name: 'Chance verpasst', symbol: '✗', color: '#ee6b55' },
-  blunder: { name: 'Patzer', symbol: '??', color: '#ca3431' },
+  brilliant: { name: 'Brilliant', symbol: '!!', color: '#31d3cf' },
+  great: { name: 'Great', symbol: '!', color: '#6aa6ff' },
+  best: { name: 'Best', symbol: '★', color: '#4fd69c' },
+  excellent: { name: 'Excellent', symbol: '+', color: '#9bd56a' },
+  good: { name: 'Good', symbol: '✓', color: '#b6c2a2' },
+  book: { name: 'Book', symbol: '≡', color: '#c9a27a' },
+  inaccuracy: { name: 'Inaccuracy', symbol: '?!', color: '#f4d35e' },
+  mistake: { name: 'Mistake', symbol: '?', color: '#ffa04d' },
+  miss: { name: 'Miss', symbol: '✗', color: '#ff86b3' },
+  blunder: { name: 'Blunder', symbol: '??', color: '#ff5468' },
 }
 
 export const LABEL_ORDER: MoveLabel[] = [
@@ -69,15 +70,15 @@ export interface LabelInput {
 
 export function labelMove(m: LabelInput): MoveLabel {
   if (m.chanceAvailable && m.loss >= 10) return 'miss'
-  if (m.loss >= 30) return 'blunder'
-  if (m.loss >= 20) return 'mistake'
-  if (m.loss >= 10) return 'inaccuracy'
+  if (m.loss >= 20) return 'blunder'
+  if (m.loss >= 10) return 'mistake'
+  if (m.loss >= 5) return 'inaccuracy'
   if (m.ply < 8 && m.loss < 5 && !m.sacrifice && Math.abs(m.before - 50) < 30) return 'book'
   if (m.isBest || m.loss < 1) {
     if (m.sacrifice && m.after >= 50 && m.before < 95) return 'brilliant'
     if (m.isBest && m.secondGap !== null && m.secondGap >= 20 && m.before < 95) return 'great'
     return 'best'
   }
-  if (m.loss < 3) return 'excellent'
+  if (m.loss < 2) return 'excellent'
   return 'good'
 }

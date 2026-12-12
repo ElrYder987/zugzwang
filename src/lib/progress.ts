@@ -1,0 +1,81 @@
+// Fortschritt: Erfahrungspunkte, Level und abgeschlossene Lektionen.
+import { getSetting, setSetting } from './db'
+
+export interface Progress {
+  xp: number
+  lessonsDone: string[]
+  /** Datum (JJJJ-MM-TT) -> an diesem Tag gesammelte XP */
+  days: Record<string, number>
+  /** Tagesplan: Datum -> erledigte Blöcke */
+  plan: Record<string, string[]>
+}
+
+const EMPTY: Progress = { xp: 0, lessonsDone: [], days: {}, plan: {} }
+
+export function today(d = new Date()): string {
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+  return local.toISOString().slice(0, 10)
+}
+
+export async function getProgress(): Promise<Progress> {
+  const raw = await getSetting('progress')
+  return raw ? { ...EMPTY, ...JSON.parse(raw) } : structuredClone(EMPTY)
+}
+
+async function save(p: Progress) {
+  await setSetting('progress', JSON.stringify(p))
+  window.dispatchEvent(new CustomEvent('zugzwang-progress', { detail: p }))
+}
+
+export async function addXp(amount: number): Promise<Progress> {
+  const p = await getProgress()
+  p.xp += amount
+  const d = today()
+  p.days[d] = (p.days[d] ?? 0) + amount
+  await save(p)
+  return p
+}
+
+export async function completeLesson(id: string, xp = 50): Promise<Progress> {
+  const p = await getProgress()
+  if (!p.lessonsDone.includes(id)) p.lessonsDone.push(id)
+  await save(p)
+  return addXp(xp)
+}
+
+export async function markPlanBlock(block: string): Promise<Progress> {
+  const p = await getProgress()
+  const d = today()
+  const list = (p.plan[d] ??= [])
+  if (!list.includes(block)) list.push(block)
+  await save(p)
+  return p
+}
+
+/** Level-Kurve: jedes Level braucht etwas mehr XP. */
+export function levelOf(xp: number): { level: number; into: number; needed: number } {
+  let level = 1
+  let need = 100
+  let rest = xp
+  while (rest >= need) {
+    rest -= need
+    level++
+    need = Math.round(need * 1.15)
+  }
+  return { level, into: rest, needed: need }
+}
+
+const RANKS = ['Bauer', 'Springer', 'Läufer', 'Turm', 'Dame', 'König']
+const ROMAN = ['I', 'II', 'III']
+
+/** Rang zum Level: Bauer I–III, Springer I–III … König III, danach Großmeister. */
+export function rankOf(level: number): string {
+  const i = level - 1
+  if (i >= RANKS.length * 3) return 'Großmeister'
+  return `${RANKS[Math.floor(i / 3)]} ${ROMAN[i % 3]}`
+}
+
+/** Falscher Zug: das Brett wackelt kurz (siehe Board). */
+export function signalWrong() {
+  window.dispatchEvent(new Event('zugzwang-wrong'))
+}

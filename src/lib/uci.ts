@@ -12,6 +12,8 @@ export interface Evaluation {
   depth: number
   /** Bewertung des zweitbesten Zuges (nur bei multiPv 2), aus Sicht der Seite am Zug */
   second?: { score: Score; move: string | null }
+  /** Alle Varianten bei multiPv > 1, sortiert, Bewertung aus Sicht der Seite am Zug */
+  lines?: { score: Score; pv: string[]; depth: number }[]
 }
 
 export interface ChessEngine {
@@ -81,8 +83,10 @@ export class UciEngine implements ChessEngine {
       return new Promise<Evaluation>((resolve) => {
         let last: { score: Score; depth: number; pv: string[] } = { score: { cp: 0 }, depth: 0, pv: [] }
         let second: { score: Score; move: string | null } | undefined
+        const lines: { score: Score; pv: string[]; depth: number }[] = []
         this.listener = (line) => {
           const info = parseInfo(line)
+          if (info) lines[info.multipv - 1] = { score: info.score, pv: info.pv, depth: info.depth }
           if (info?.multipv === 1) last = info
           else if (info?.multipv === 2) second = { score: info.score, move: info.pv[0] ?? null }
           if (line.startsWith('bestmove')) {
@@ -94,6 +98,7 @@ export class UciEngine implements ChessEngine {
               pv: last.pv,
               depth: last.depth,
               second,
+              lines: lines.filter(Boolean),
             })
           }
         }

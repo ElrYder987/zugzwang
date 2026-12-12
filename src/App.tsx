@@ -1,25 +1,108 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Dashboard } from './pages/Dashboard'
+import { Icon, type IconName } from './components/Icon'
+import { Rewards } from './components/Rewards'
+import { TrainingHub } from './pages/TrainingHub'
+import { Lessons } from './pages/Lessons'
+import { Look } from './pages/Look'
+import { Openings } from './pages/Openings'
+import { PlayBot } from './pages/PlayBot'
+import { Puzzles } from './pages/Puzzles'
 import { Review } from './pages/Review'
+import { Today } from './pages/Today'
 import { Train } from './pages/Train'
+import { Vision } from './pages/Vision'
 
-export type View = { name: 'home' } | { name: 'review'; gameId: string; ply?: number } | { name: 'train' }
+export type View =
+  | { name: 'today' }
+  | { name: 'home' }
+  | { name: 'review'; gameId: string; ply?: number }
+  | { name: 'train' }
+  | { name: 'puzzles' }
+  | { name: 'lessons' }
+  | { name: 'openings' }
+  | { name: 'vision' }
+  | { name: 'play' }
+  | { name: 'look' }
+  | { name: 'training' }
+
+// Alle Seiten, die über die Adresse erreichbar sind.
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training']
+
+// Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
+const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
+  { name: 'today', label: 'Übersicht', icon: 'uebersicht', covers: ['today'] },
+  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play'] },
+  { name: 'openings', label: 'Eröffnungen', icon: 'eroeffnung', covers: ['openings'] },
+  { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review'] },
+]
+
+// Bereichsfarbe als Akzent innerhalb eines Bereichs.
+const AREA_OF: Partial<Record<View['name'], string>> = {
+  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', home: 'fehler', review: 'fehler',
+}
+
+function parseHash(): View {
+  const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/')
+  if (name === 'review' && rest[0]) return { name: 'review', gameId: decodeURIComponent(rest[0]), ply: rest[1] ? Number(rest[1]) : undefined }
+  if (PAGES.includes(name as View['name'])) return { name } as View
+  return { name: 'today' }
+}
+
+function toHash(v: View): string {
+  if (v.name === 'review') return `#/review/${encodeURIComponent(v.gameId)}${v.ply !== undefined ? `/${v.ply}` : ''}`
+  return `#/${v.name}`
+}
 
 export default function App() {
-  const [view, setView] = useState<View>({ name: 'home' })
+  const [view, setViewState] = useState<View>(parseHash)
+  // Erneuter Klick auf denselben Menüpunkt setzt die Seite zurück (z. B. aus einer Lektion zur Übersicht).
+  const [navCount, setNavCount] = useState(0)
+  // Seitenwechsel landet in der Browser-Historie, damit "Zurück" funktioniert.
+  const setView = (v: View) => {
+    if (toHash(v) !== location.hash) location.hash = toHash(v)
+    setViewState(v)
+    setNavCount((c) => c + 1)
+  }
+  useEffect(() => {
+    const onHash = () => setViewState(parseHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  useEffect(() => { window.scrollTo(0, 0) }, [view.name])
+
   return (
     <div className="app">
       <header className="topbar">
-        <button className="brand" onClick={() => setView({ name: 'home' })}>♞ Zugzwang</button>
+        <button className="brand" onClick={() => setView({ name: 'today' })}>
+          <img src={`${import.meta.env.BASE_URL}mark-nacht.svg`} alt="" />
+          zugzwang
+        </button>
         <nav>
-          <button className={view.name === 'home' ? 'active' : ''} onClick={() => setView({ name: 'home' })}>Übersicht</button>
-          <button className={view.name === 'train' ? 'active' : ''} onClick={() => setView({ name: 'train' })}>Training</button>
+          {NAV.map((n) => (
+            <button key={n.name} className={n.covers.includes(view.name) ? 'active' : ''} onClick={() => setView({ name: n.name } as View)}>
+              <Icon name={n.icon} />
+              <span className="nav-label">{n.label}</span>
+            </button>
+          ))}
         </nav>
+        <Rewards />
+        <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Brett und Figuren" aria-label="Brett und Figuren" onClick={() => setView({ name: 'look' })}>
+          <Icon name="einstellungen" />
+        </button>
       </header>
-      <main>
+      <main key={`${toHash(view)}-${navCount}`} data-area={AREA_OF[view.name] ?? undefined}>
+        {view.name === 'today' && <Today onOpen={setView} />}
         {view.name === 'home' && <Dashboard onOpen={setView} />}
         {view.name === 'review' && <Review gameId={view.gameId} initialPly={view.ply} onBack={() => setView({ name: 'home' })} />}
         {view.name === 'train' && <Train onOpen={setView} />}
+        {view.name === 'puzzles' && <Puzzles />}
+        {view.name === 'lessons' && <Lessons />}
+        {view.name === 'openings' && <Openings />}
+        {view.name === 'vision' && <Vision />}
+        {view.name === 'play' && <PlayBot onOpen={setView} />}
+        {view.name === 'look' && <Look />}
+        {view.name === 'training' && <TrainingHub onOpen={setView} />}
       </main>
     </div>
   )

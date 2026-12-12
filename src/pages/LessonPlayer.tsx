@@ -1,0 +1,221 @@
+// Spielt eine Lektion Schritt für Schritt ab. Jeder Schritt verlangt eine Aktion auf dem Brett oder eine Antwort.
+import { useMemo, useState } from 'react'
+import { Board } from '../components/Board'
+import { LineTrainer, type LineResult } from '../components/LineTrainer'
+import { PlayVsEngine } from '../components/PlayVsEngine'
+import { hangingPieces } from '../lib/hanging'
+import type { GoalCheck } from '../lib/goals'
+import type { Lesson, Step } from '../lessons/types'
+import { PuzzleSession } from './Puzzles'
+
+export function LessonPlayer({ lesson, onDone, onBack }: { lesson: Lesson; onDone: () => void; onBack: () => void }) {
+  const [index, setIndex] = useState(0)
+  const [passed, setPassed] = useState(false)
+  const step = lesson.steps[index]
+  const last = index === lesson.steps.length - 1
+  const next = () => {
+    if (last) onDone()
+    else {
+      setIndex(index + 1)
+      setPassed(false)
+    }
+  }
+  return (
+    <div>
+      <div className="panel">
+        <button className="link" onClick={onBack}>← Alle Lektionen</button>
+        <h2 style={{ marginTop: 8 }}>{lesson.title}</h2>
+        <div className="steps-dots">{lesson.steps.map((_, i) => <span key={i} className={i <= index ? 'on' : ''} />)}</div>
+      </div>
+      <StepView key={`${lesson.id}-${index}`} step={step} onPassed={() => setPassed(true)} />
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        {(passed || step.kind === 'info') && (
+          <button className="primary" onClick={next}>{last ? 'Lektion abschließen' : 'Weiter'}</button>
+        )}
+        {!passed && step.kind !== 'info' && <button className="link" onClick={next}>Überspringen</button>}
+      </div>
+    </div>
+  )
+}
+
+function Text({ text }: { text: string }) {
+  return (
+    <div className="lesson-text">
+      {text.split('\n\n').map((p, i) => (
+        <p key={i} dangerouslySetInnerHTML={{ __html: p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') }} />
+      ))}
+    </div>
+  )
+}
+
+function Layout({ board, side }: { board: React.ReactNode; side: React.ReactNode }) {
+  return (
+    <div className="train">
+      <div className="train-board">{board}</div>
+      <aside className="panel train-side">{side}</aside>
+    </div>
+  )
+}
+
+function StepView({ step, onPassed }: { step: Step; onPassed: () => void }) {
+  switch (step.kind) {
+    case 'info':
+      return step.fen ? (
+        <Layout board={<Board fen={step.fen} orientation={step.orientation ?? 'white'} arrows={step.arrows} />} side={<Text text={step.text} />} />
+      ) : (
+        <div className="panel"><Text text={step.text} /></div>
+      )
+    case 'line':
+      return <LineStep step={step} onPassed={onPassed} />
+    case 'choice':
+      return <ChoiceStep step={step} onPassed={onPassed} />
+    case 'squares':
+      return <SquaresStep step={step} onPassed={onPassed} />
+    case 'play':
+      return <PlayStep step={step} onPassed={onPassed} />
+    case 'puzzles':
+      return (
+        <div>
+          <div className="panel"><Text text={step.text} /></div>
+          <PuzzleSession theme={step.theme} limit={step.count} onFinished={onPassed} />
+        </div>
+      )
+  }
+}
+
+function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; onPassed: () => void }) {
+  const [result, setResult] = useState<LineResult | null>(null)
+  const [wrong, setWrong] = useState(0)
+  const [reveal, setReveal] = useState(0)
+  const [attempt, setAttempt] = useState(0)
+  const color = step.color ?? (step.fen.split(' ')[1] === 'w' ? 'white' : 'black')
+  return (
+    <Layout
+      board={
+        <LineTrainer
+          key={attempt}
+          fen={step.fen}
+          line={step.line}
+          color={color}
+          alternatives={step.alternatives}
+          revealSignal={reveal}
+          onWrong={() => setWrong((n) => n + 1)}
+          onResult={(r) => {
+            setResult(r)
+            onPassed()
+          }}
+        />
+      }
+      side={
+        <>
+          <Text text={step.text} />
+          <p className="muted">Du spielst {color === 'white' ? 'Weiß' : 'Schwarz'}.</p>
+          {!result && wrong > 0 && <div className="feedback bad"><p>Noch nicht. {step.hint ?? 'Schau nach Schachs, Schlägen und Drohungen.'}</p></div>}
+          {result && <div className={`feedback ${result.clean ? 'good' : ''}`}><Text text={step.success} /></div>}
+          <div className="row">
+            {!result && wrong > 0 && <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>}
+            {result && <button className="secondary" onClick={() => { setResult(null); setWrong(0); setAttempt((n) => n + 1) }}>Nochmal</button>}
+          </div>
+        </>
+      }
+    />
+  )
+}
+
+function ChoiceStep({ step, onPassed }: { step: Extract<Step, { kind: 'choice' }>; onPassed: () => void }) {
+  const [picked, setPicked] = useState<number | null>(null)
+  const [tried, setTried] = useState<Set<number>>(new Set())
+  const choose = (i: number) => {
+    setPicked(i)
+    setTried(new Set(tried).add(i))
+    if (step.options[i].correct) onPassed()
+  }
+  const side = (
+    <>
+      <Text text={step.text} />
+      <div className="choices">
+        {step.options.map((o, i) => (
+          <button
+            key={i}
+            className={`choice ${tried.has(i) ? (o.correct ? 'right' : 'wrong') : ''}`}
+            disabled={picked !== null && step.options[picked].correct}
+            onClick={() => choose(i)}
+          >
+            {o.text}
+          </button>
+        ))}
+      </div>
+      {picked !== null && (
+        <div className={`feedback ${step.options[picked].correct ? 'good' : 'bad'}`}><Text text={step.options[picked].explain} /></div>
+      )}
+    </>
+  )
+  return step.fen ? <Layout board={<Board fen={step.fen} orientation={step.orientation ?? 'white'} arrows={step.arrows} />} side={side} /> : <div className="panel">{side}</div>
+}
+
+function SquaresStep({ step, onPassed }: { step: Extract<Step, { kind: 'squares' }>; onPassed: () => void }) {
+  const answer = useMemo(() => {
+    if (Array.isArray(step.answer)) return step.answer
+    return hangingPieces(step.fen, step.answer === 'hanging:w' ? 'w' : 'b')
+  }, [step])
+  const [picked, setPicked] = useState<string[]>([])
+  const [checked, setChecked] = useState(false)
+  const correct = checked && picked.length === answer.length && answer.every((s) => picked.includes(s))
+  const toggle = (sq: string) => {
+    if (correct) return
+    setChecked(false)
+    setPicked((p) => (p.includes(sq) ? p.filter((x) => x !== sq) : [...p, sq]))
+  }
+  const highlights: Record<string, string> = {}
+  for (const s of picked) highlights[s] = checked ? (answer.includes(s) ? 'hl-good' : 'hl-bad') : 'hl-pick'
+  if (checked && !correct) for (const s of answer) if (!picked.includes(s)) highlights[s] = 'hl-miss'
+  return (
+    <Layout
+      board={<Board fen={step.fen} orientation={step.orientation ?? 'white'} onSquare={toggle} highlights={highlights} />}
+      side={
+        <>
+          <Text text={step.text} />
+          <p className="muted">Felder anklicken, dann prüfen. {answer.length === 0 ? 'Es kann auch sein, dass nichts hängt.' : ''}</p>
+          <div className="row">
+            <button className="primary" onClick={() => { setChecked(true); if (picked.length === answer.length && answer.every((s) => picked.includes(s))) onPassed() }}>Prüfen</button>
+          </div>
+          {checked && (correct ? <div className="feedback good"><Text text={step.success} /></div> : <div className="feedback bad"><p>Nicht ganz. Gelb umrandet: übersehen. Rot: hängt nicht.</p></div>)}
+        </>
+      }
+    />
+  )
+}
+
+function PlayStep({ step, onPassed }: { step: Extract<Step, { kind: 'play' }>; onPassed: () => void }) {
+  const [result, setResult] = useState<GoalCheck | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  return (
+    <Layout
+      board={
+        <PlayVsEngine
+          key={attempt}
+          fen={step.fen}
+          goal={step.goal}
+          maxMoves={step.maxMoves}
+          depth={step.depth}
+          onResult={(r) => {
+            setResult(r)
+            if (r.state === 'success') onPassed()
+          }}
+        />
+      }
+      side={
+        <>
+          <Text text={step.text} />
+          {result && (
+            <div className={`feedback ${result.state === 'success' ? 'good' : 'bad'}`}>
+              <p>{result.reason}</p>
+              {result.state === 'success' && <Text text={step.success} />}
+            </div>
+          )}
+          <div className="row"><button className="secondary" onClick={() => { setResult(null); setAttempt((n) => n + 1) }}>Neu starten</button></div>
+        </>
+      }
+    />
+  )
+}

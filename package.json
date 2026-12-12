@@ -4,13 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/copy-engine.mjs && vite",
-    "build": "node scripts/copy-engine.mjs && tsc -b && vite build",
+    "dev": "node scripts/copy-engine.mjs && node scripts/ensure-puzzles.mjs && vite",
+    "build": "node scripts/copy-engine.mjs && node scripts/ensure-puzzles.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "puzzles:lichess": "curl -sfL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | node scripts/build-puzzles.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/martian-mono": "^5.3.1",
     "@lichess-org/chessground": "^10.1.1",
     "chess.js": "^1.4.0",
     "dexie": "^4.4.7",

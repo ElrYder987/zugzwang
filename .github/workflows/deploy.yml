@@ -21,6 +21,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Puzzle-Cache (monatlich)
+        id: month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: puzzles
+        with:
+          path: public/puzzles
+          key: lichess-puzzles-${{ steps.month.outputs.month }}-${{ hashFiles('scripts/build-puzzles.mjs') }}
+      - name: Lichess-Puzzles laden und filtern
+        if: steps.puzzles.outputs.cache-hit != 'true'
+        run: npm run puzzles:lichess || (echo "Lichess-Download fehlgeschlagen, nutze Beispieldaten" && node scripts/build-puzzles.mjs data/puzzles-sample.csv)
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'

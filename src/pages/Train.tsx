@@ -7,6 +7,7 @@ import { Board, type Arrow } from '../components/Board'
 import { KIND_TEXT, PHASE_TEXT, uciToSan } from '../lib/analyze'
 import { db, type TrainingCard } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
+import { addXp, signalWrong } from '../lib/progress'
 import { isDue, review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
 
@@ -19,7 +20,7 @@ type State =
 
 const ACCEPT_LOSS = 5
 
-export function Train({ onOpen }: { onOpen: (v: View) => void }) {
+export function Train({ onOpen, limit, onFinished }: { onOpen: (v: View) => void; limit?: number; onFinished?: () => void }) {
   const cards = useLiveQuery(() => db.cards.toArray(), [])
   const due = useMemo(
     () => (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).sort((a, b) => +new Date(a.card.due) - +new Date(b.card.due)),
@@ -27,18 +28,28 @@ export function Train({ onOpen }: { onOpen: (v: View) => void }) {
   )
   // Eine angefangene Karte bleibt stehen, auch wenn sie nach dem Bewerten nicht mehr fällig ist.
   const [pinned, setPinned] = useState<string | null>(null)
+  const [solved, setSolved] = useState(0)
   const current = (cards ?? []).find((c) => c.id === pinned) ?? due[0]
 
   if (!cards) return <p className="muted">Lade Karten …</p>
+  if (onFinished && limit !== undefined && solved >= limit) {
+    return (
+      <div className="panel center">
+        <h2>{solved} Fehlerkarten erledigt</h2>
+        <button className="primary" onClick={onFinished}>Weiter</button>
+      </div>
+    )
+  }
   if (!current) {
     return (
       <div className="panel center">
         <h2>Alles erledigt</h2>
         <p>{cards.length ? 'Für heute sind keine Fehlerkarten mehr fällig. Spiel eine langsame Partie und importiere sie danach.' : 'Noch keine Karten. Importiere zuerst deine Partien in der Übersicht.'}</p>
+        {onFinished && <button className="primary" onClick={onFinished}>Weiter</button>}
       </div>
     )
   }
-  return <Puzzle key={current.id} card={current} remaining={due.length} onPin={setPinned} onDone={() => setPinned(null)} onOpen={onOpen} />
+  return <Puzzle key={current.id} card={current} remaining={due.length} onPin={setPinned} onDone={() => { setPinned(null); setSolved((n) => n + 1) }} onOpen={onOpen} />
 }
 
 function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard; remaining: number; onPin: (id: string) => void; onDone: () => void; onOpen: (v: View) => void }) {
@@ -54,6 +65,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       lapses: card.lapses + (outcome === 'failed' ? 1 : 0),
       lastOutcome: outcome,
     })
+    await addXp(outcome === 'solved_first_try' ? 15 : 5)
   }
 
   const onMove = async (uci: string) => {
@@ -74,6 +86,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       await finish(attempts === 0 ? 'solved_first_try' : 'solved_after_retry')
     } else {
       setAttempts((n) => n + 1)
+      signalWrong()
       setState({ step: 'wrong', tried: san, reply: ev.bestMove })
     }
   }
