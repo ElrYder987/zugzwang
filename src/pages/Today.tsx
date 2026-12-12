@@ -53,10 +53,10 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
     const v = active.view.name
     if (active.view.name === 'train') return <Train onOpen={onOpen} limit={active.view.kind ? active.minutes : 6} kind={active.view.kind} onFinished={() => finish(active)} />
     if (v === 'puzzles') return <PuzzleSession theme={state.theme} limit={6} onBack={back} onFinished={() => finish(active)} />
-    if (v === 'openings') return <Openings onlyDue={state.openingDue > 0} onFinished={() => finish(active)} />
-    if (v === 'vision') return <Vision initial={active.id === 'schwaeche' ? 'hanging' : state.vision} onFinished={() => finish(active)} />
-    if (v === 'lessons') return <Lessons initialId={state.nextEndgame.id} onExit={() => finish(active)} />
-    if (v === 'path') return <Path onNodeDone={() => finish(active)} />
+    if (v === 'openings') return <Openings onlyDue={state.openingDue > 0} onFinished={() => finish(active)} onAbort={back} />
+    if (v === 'vision') return <Vision initial={active.id === 'schwaeche' ? 'hanging' : state.vision} onFinished={() => finish(active)} onAbort={back} />
+    if (v === 'lessons') return <Lessons initialId={state.nextEndgame.id} onExit={() => finish(active)} onAbort={back} />
+    if (v === 'path') return <Path autoStart onNodeDone={() => finish(active)} onAbort={back} />
   }
   const start = (st: SessionStep) => {
     if (['train', 'puzzles', 'openings', 'vision', 'lessons', 'path'].includes(st.view.name)) {

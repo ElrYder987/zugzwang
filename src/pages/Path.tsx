@@ -1,5 +1,5 @@
 // Lernpfad: führt Kapitel für Kapitel durch Lektionen, Übungen und Kapiteltests.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { LESSONS } from '../lessons/content'
 import { chapterDone, chapterProgress, chapterUnlocked, getPathState, nextStep, nodeDone, nodeTitle, PATH, recordNode, type PathNode, type PathState } from '../lib/path'
@@ -11,13 +11,14 @@ import { DRILLS, Vision } from './Vision'
 
 const KIND_LABEL: Record<PathNode['kind'], string> = { lesson: 'Lektion', puzzles: 'Übung', drill: 'Brettblick', test: 'Test' }
 
-export function Path({ onNodeDone }: { onNodeDone?: () => void } = {}) {
+export function Path({ onNodeDone, onAbort, autoStart }: { onNodeDone?: () => void; onAbort?: () => void; autoStart?: boolean } = {}) {
   const [state, setState] = useState<PathState | null>(null)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [active, setActive] = useState<PathNode | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(false)
   const [refresh, setRefresh] = useState(0)
+  const autoDone = useRef(false)
 
   useEffect(() => {
     getPathState().then(setState)
@@ -31,13 +32,25 @@ export function Path({ onNodeDone }: { onNodeDone?: () => void } = {}) {
     if (el) el.scrollIntoView({ block: 'center' })
   }, [state, active])
 
+  // Aus dem Tagesplan: die nächste Station direkt starten statt erst die Karte zu zeigen
+  useEffect(() => {
+    if (!autoStart || autoDone.current || !state || !progress) return
+    autoDone.current = true
+    const n = nextStep(state, progress)
+    if (n) setActive(n.node)
+  }, [autoStart, state, progress])
+
   if (!state || !progress) return <p className="muted">Lade Lernpfad …</p>
-  const close = () => {
+  const close = async () => {
+    const node = active
+    const [st, pr] = await Promise.all([getPathState(), getProgress()])
     setActive(null)
     setRefresh((n) => n + 1)
-    onNodeDone?.()
+    // Nur abhaken, wenn die Station wirklich geschafft ist; Abbrechen führt zurück
+    if (node && nodeDone(node, st, pr)) onNodeDone?.()
+    else if (autoStart) onAbort?.()
   }
-  if (active) return <NodeRunner node={active} onClose={close} />
+  if (active) return <NodeRunner node={active} onClose={close} backLabel={autoStart ? 'Heute trainieren' : 'Lernpfad'} />
 
   const next = nextStep(state, progress)
   const total = PATH.reduce((n, ch) => n + ch.nodes.length, 0)
@@ -257,13 +270,14 @@ function LockIcon() {
   )
 }
 
-function NodeRunner({ node, onClose }: { node: PathNode; onClose: () => void }) {
+function NodeRunner({ node, onClose, backLabel }: { node: PathNode; onClose: () => void; backLabel: string }) {
   if (node.kind === 'lesson') {
     const lesson = LESSONS.find((l) => l.id === node.lesson)
     if (!lesson) return null
     return (
       <LessonPlayer
         lesson={lesson}
+        backLabel={backLabel}
         onBack={onClose}
         onDone={async () => {
           await completeLesson(lesson.id)
@@ -274,7 +288,7 @@ function NodeRunner({ node, onClose }: { node: PathNode; onClose: () => void }) 
     )
   }
   if (node.kind === 'drill') {
-    return <Vision initial={node.drill} onFinished={async () => { await recordNode(node.id, { passed: true }); onClose() }} />
+    return <Vision initial={node.drill} onAbort={onClose} onFinished={async () => { await recordNode(node.id, { passed: true }); onClose() }} />
   }
   if (node.kind === 'puzzles') {
     return <PuzzleStep node={node} onClose={onClose} />
