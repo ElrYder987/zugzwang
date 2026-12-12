@@ -425,7 +425,17 @@ main[data-area] .tile .badge { color: var(--accent); }
 .bot-info { display: flex; flex-direction: column; min-width: 0; }
 .bot-info .muted { font-size: 12px; }
 .bot-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 18px/1 var(--font-display, sans-serif); color: #fff; background: linear-gradient(135deg, hsl(var(--hue) 70% 55%), hsl(calc(var(--hue) + 40) 70% 38%)); }
-.bot-avatar.big { width: 72px; height: 72px; font-size: 32px; }
+.bot-avatar.bot-avatar--lg { width: 72px; height: 72px; font-size: 32px; }
+@media (max-width: 600px) {
+  .bot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .bot-card, .bot-info { min-width: 0; }
+  .bot-card { padding: 8px; gap: 8px; }
+  .bot-card .bot-avatar { width: 32px; height: 32px; font-size: 15px; }
+  .bot-card .bot-title { display: none; }
+  .bot-card .badge { position: static; align-self: flex-start; margin-top: 2px; }
+  .bot-info strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bot-avatar.bot-avatar--lg { width: 48px; height: 48px; font-size: 22px; }
+}
 .bot-detail { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
 .bot-detail.small { margin: 0 0 8px; gap: 10px; }
 .bot-quote { font-style: italic; color: var(--brass-text, #f5b83d); }
