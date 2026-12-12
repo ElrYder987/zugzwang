@@ -46,9 +46,9 @@ export function Train({ onOpen, limit, onFinished }: { onOpen: (v: View) => void
   if (!current) {
     return (
       <div className="panel center">
-        <h2>Alles erledigt</h2>
-        <p>{cards.length ? 'Für heute sind keine Fehlerkarten mehr fällig. Spiel eine langsame Partie und importiere sie danach.' : 'Noch keine Karten. Importiere zuerst deine Partien in der Übersicht.'}</p>
-        {onFinished && <button className="primary" onClick={onFinished}>Weiter</button>}
+        <h2>{cards.length ? 'Für heute alles geübt' : 'Noch keine Stellungen'}</h2>
+        <p className="muted">{cards.length ? 'Morgen kommen die nächsten Stellungen aus deinen Partien dran. Neue Partien von chess.com holt die App automatisch.' : 'Hol zuerst deine chess.com-Partien. Die App findet darin die Züge, bei denen es etwas Besseres gab.'}</p>
+        {onFinished ? <button className="primary" onClick={onFinished}>Weiter</button> : !cards.length && <button className="primary" onClick={() => onOpen({ name: 'home' })}>Partien holen</button>}
       </div>
     )
   }

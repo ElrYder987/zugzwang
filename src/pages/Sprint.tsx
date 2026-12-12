@@ -116,9 +116,9 @@ export function Sprint({ onBack }: { onBack?: () => void }) {
         )}
         {phase === 'idle' && (
           <div className="sprint-rules">
-            <div><span>⏱️</span><b>3:00</b><small>Minuten auf der Uhr</small></div>
-            <div><span>❤️❤️❤️</span><b>3 Leben</b><small>jeder Fehler kostet eins</small></div>
-            <div><span>📈</span><b>immer schwerer</b><small>jeder Treffer hebt das Niveau</small></div>
+            <div><b>3:00</b><small>Minuten auf der Uhr</small></div>
+            <div><b>3 Leben</b><small>jeder Fehler kostet eins</small></div>
+            <div><b>immer schwerer</b><small>jeder Treffer hebt das Niveau</small></div>
           </div>
         )}
         <div className="row" style={{ justifyContent: 'center' }}>

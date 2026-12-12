@@ -61,7 +61,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
           <p>{dueCount ? `Aus deinen Partien warten heute ${dueCount} Stellungen, in denen du einen Fehler gemacht hast.${queue.waiting ? ` ${queue.waiting} weitere kommen später dran (höchstens ${NEW_PER_DAY} neue am Tag).` : ''}` : 'Heute ist nichts zu wiederholen. Hol neue Partien von chess.com oder spiel eine Partie.'}</p>
         </div>
         <div className="row">
-          <button className="primary big-btn" disabled={!dueCount} onClick={() => onOpen({ name: 'train' })}>Fehler üben</button>
+          {dueCount > 0 && <button className="primary big-btn" onClick={() => onOpen({ name: 'train' })}>Fehler üben</button>}
           <button className="link" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
           <button className="link" onClick={() => onOpen({ name: 'mine' })}>Stellungen weiterspielen</button>
         </div>
@@ -123,6 +123,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
 
       <section className="panel">
         <h2>Partien</h2>
+        {!games?.length ? <p className="muted">Noch keine Partien. Gib oben deinen chess.com-Namen ein und hol sie.</p> : (
         <table className="games">
           <thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Genauigkeit</th><th>Blunder</th><th /></tr></thead>
           <tbody>
@@ -138,6 +139,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
             ))}
           </tbody>
         </table>
+        )}
       </section>
     </div>
   )
