@@ -2,9 +2,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
+import { Board } from '../components/Board'
 import { MiniBoard } from '../components/MiniBoard'
+import { sanDe } from '../lib/explain'
 import { db } from '../lib/db'
-import { findDeviation, getOpeningCards, gradeLine, LINES, openingName, type PreparedLine } from '../lib/openings'
+import { findDeviation, getOpeningCards, gradeLine, LINES, type PreparedLine } from '../lib/openings'
 import { addXp } from '../lib/progress'
 import { isDue, type Card } from '../lib/srs'
 
@@ -38,111 +40,121 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
   }
   if (open) return <LineStudy line={open.line} mode={open.mode} onDone={() => setOpen(null)} onBack={() => setOpen(null)} />
 
+  return <Overview cards={cards} due={due} games={games ?? []} onOpen={(line, mode) => setOpen({ line, mode })} onDue={() => setQueue(due)} />
+}
+
+type Games = { id: string; pgn: string; color: 'white' | 'black'; result: string; url: string; opponent: string; endTime: number }[]
+
+function Overview({ cards, due, games, onOpen, onDue }: { cards: Record<string, Card>; due: PreparedLine[]; games: Games; onOpen: (l: PreparedLine, m: 'learn' | 'drill') => void; onDue: () => void }) {
+  const [color, setColor] = useState<'white' | 'black'>('white')
+  const [pick, setPick] = useState<string | null>(null)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
+  const lines = LINES.filter((l) => l.color === color)
+  const sel = lines.find((l) => l.id === pick) ?? lines.find((l) => cards[l.id] && isDue(cards[l.id])) ?? lines.find((l) => !cards[l.id]) ?? lines[0]
+  const rank = (g: string) => (/e4/.test(g) ? 0 : /d4/.test(g) ? 1 : 2)
+  const groups = [...new Set(lines.map((l) => l.group))].sort((a, b) => rank(a) - rank(b))
+  const shownGroup = openGroup ?? sel.group
+  const learned = lines.filter((l) => cards[l.id]).length
+  const c = cards[sel.id]
+  const selDue = c && isDue(c)
+  const idea = Object.entries(sel.notes).sort((a, b) => Number(b[0]) - Number(a[0]))[0]?.[1]
+  const switchColor = (col: 'white' | 'black') => { setColor(col); setPick(null); setOpenGroup(null) }
+  const status = (l: PreparedLine) => {
+    const k = cards[l.id]
+    if (!k) return null
+    return isDue(k) ? <em className="op-due">fällig</em> : <em className="og-ok">✓</em>
+  }
+
   return (
-    <div>
-      <section className="panel hero">
-        <div>
-          <h1>Eröffnungen</h1>
-          <p className="muted">Ein kleines Repertoire mit Ideen statt langer Theorie. Weiß: 1.e4 mit Italienisch oder 1.d4 mit dem London-System. Schwarz: 1...e5 oder Caro-Kann gegen 1.e4, 1...d5 gegen 1.d4. Lern zuerst eine Variante pro Farbe.</p>
-        </div>
-        {due.length > 0 && <button className="primary big-btn" onClick={() => setQueue(due)}>{`${due.length} Linien wiederholen`}</button>}
-      </section>
-      <FromGames games={games ?? []} />
-      {(['white', 'black'] as const).map((color) => (
-        <section className="panel" key={color}>
-          <h2>Mit {color === 'white' ? 'Weiß' : 'Schwarz'}</h2>
-          {[...new Set(LINES.filter((l) => l.color === color).map((l) => l.group))].map((g) => (
-            <div key={g}>
-              <p className="muted" style={{ margin: '12px 0 6px' }}>{g}</p>
-              <div className="tiles">
-                {LINES.filter((l) => l.color === color && l.group === g).map((l) => {
-                  const c = cards[l.id]
-                  const status = !c ? '' : isDue(c) ? 'fällig' : `wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`
-                  return (
-                    <div key={l.id} className={`tile opening-tile ${c && !isDue(c) ? 'done' : ''}`}>
-                      <MiniBoard san={l.san.slice(0, 8)} flip={l.color === 'black'} />
-                      {status && <span className="badge">{status}</span>}
-                      <strong>{l.name}</strong>
-                      <span className="muted">{l.san.slice(0, 6).join(' ')} …</span>
-                      <div className="row">
-                        {c ? (
-                          <>
-                            <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}>Wiederholen</button>
-                            <button className="link" onClick={() => setOpen({ line: l, mode: 'learn' })}>Nochmal ansehen</button>
-                          </>
-                        ) : (
-                          <button className="secondary" onClick={() => setOpen({ line: l, mode: 'learn' })}>Lernen</button>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
+    <div className="train">
+      <div className="train-board">
+        <Board fen={sel.fens[sel.fens.length - 1]} orientation={color} />
+      </div>
+      <aside className="panel train-side og-side">
+        <h1 className="og-title">Eröffnungen</h1>
+        <div className="og-tabs" role="tablist">
+          {(['white', 'black'] as const).map((col) => (
+            <button key={col} role="tab" aria-selected={color === col} className={color === col ? 'on' : ''} onClick={() => switchColor(col)}>
+              Mit {col === 'white' ? 'Weiß' : 'Schwarz'} <small>{LINES.filter((l) => l.color === col && cards[l.id]).length}/{LINES.filter((l) => l.color === col).length}</small>
+            </button>
           ))}
-        </section>
-      ))}
+        </div>
+        <div className="og-body">
+          {due.length > 0 && (
+            <div className="op-due-bar">
+              <span><b>{due.length}</b> {due.length === 1 ? 'Linie' : 'Linien'} zum Wiederholen</span>
+              <button className="link" onClick={onDue}>Alle wiederholen</button>
+            </div>
+          )}
+          <div className="og-current">
+            <small>{sel.group}</small>
+            <b>{sel.name}</b>
+            <p className="op-moves">{sel.san.map((m, i) => `${i % 2 === 0 ? `${i / 2 + 1}.` : ''}${sanDe(m)}`).join(' ')}</p>
+            {idea && <p className="op-idea">{idea}</p>}
+            <small>{!c ? `${sel.san.length} Halbzüge, etwa 3 Minuten` : selDue ? 'Heute fällig' : `Gelernt · wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`}</small>
+          </div>
+          {!c ? (
+            <button className="primary big-btn og-go" onClick={() => onOpen(sel, 'learn')}>Lernen</button>
+          ) : selDue ? (
+            <button className="primary big-btn og-go" onClick={() => onOpen(sel, 'drill')}>Wiederholen</button>
+          ) : (
+            <div className="row">
+              <button className="secondary og-go" onClick={() => onOpen(sel, 'drill')}>Abfragen</button>
+              <button className="link" onClick={() => onOpen(sel, 'learn')}>Nochmal ansehen</button>
+            </div>
+          )}
+          <p className="muted og-tip">{learned === 0 ? `Lern zuerst eine Linie mit ${color === 'white' ? 'Weiß' : 'Schwarz'}. Jede Linie kommt danach zum Wiederholen zurück, bis sie sitzt.` : `${learned} von ${lines.length} Linien gelernt.`}</p>
+          <div className="op-groups">
+            {groups.map((g) => {
+              const gl = lines.filter((l) => l.group === g)
+              const open = g === shownGroup
+              return (
+                <div key={g} className={`op-group ${open ? 'open' : ''}`}>
+                  <button className="op-group-head" aria-expanded={open} onClick={() => setOpenGroup(open ? '' : g)}>
+                    <span>{g}</span>
+                    <small>{gl.filter((l) => cards[l.id]).length}/{gl.length}</small>
+                    <i aria-hidden>›</i>
+                  </button>
+                  {open && (
+                    <ol className="og-list">
+                      {gl.map((l) => (
+                        <li key={l.id}>
+                          <button className={`og-row ${l.id === sel.id ? 'on' : ''}`} onClick={() => setPick(l.id)}>
+                            <MiniBoard san={l.san} flip={color === 'black'} />
+                            <span>
+                              <b>{l.name}</b>
+                              <small>{l.san.slice(0, 4).map(sanDe).join(' ')} …</small>
+                            </span>
+                            {status(l)}
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          <FromGames games={games} onPick={(name) => { const l = LINES.find((x) => x.name === name); if (l) { setColor(l.color); setPick(l.id); setOpenGroup(null) } }} />
+        </div>
+      </aside>
     </div>
   )
 }
 
-function FromGames({ games }: { games: { id: string; pgn: string; color: 'white' | 'black'; result: string; url: string; opponent: string; endTime: number }[] }) {
-  const stats = useMemo(() => {
-    const m = new Map<string, { name: string; color: string; n: number; w: number; d: number; l: number }>()
-    for (const g of games) {
-      const name = openingName(g.pgn) ?? 'Unbekannt'
-      const k = `${g.color}|${name}`
-      const s = m.get(k) ?? { name, color: g.color, n: 0, w: 0, d: 0, l: 0 }
-      s.n++
-      if (g.result === 'win') s.w++
-      else if (g.result === 'draw') s.d++
-      else s.l++
-      m.set(k, s)
-    }
-    return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 10)
-  }, [games])
-  const deviations = useMemo(() => games.map((g) => ({ g, d: findDeviation(g.id, g.pgn, g.color) })).filter((x) => x.d).slice(0, 8), [games])
-  if (!games.length) return null
+function FromGames({ games, onPick }: { games: Games; onPick: (lineName: string) => void }) {
+  const deviations = useMemo(() => games.map((g) => ({ g, d: findDeviation(g.id, g.pgn, g.color) })).filter((x) => x.d).slice(0, 3), [games])
+  if (!deviations.length) return null
   return (
-    <section className="panel">
-      <h2>Aus deinen Partien</h2>
-      <div className="grid2">
-        <div>
-          <p className="muted">Deine häufigsten Eröffnungen (letzte {games.length} Partien)</p>
-          <table className="games">
-            <thead><tr><th>Eröffnung</th><th>Farbe</th><th>Partien</th><th>Punkte</th></tr></thead>
-            <tbody>
-              {stats.map((s) => (
-                <tr key={s.color + s.name}>
-                  <td>{s.name}</td>
-                  <td>{s.color === 'white' ? 'Weiß' : 'Schwarz'}</td>
-                  <td>{s.n}</td>
-                  <td className={s.w + s.d / 2 >= s.n / 2 ? 'win' : 'loss'}>{Math.round((100 * (s.w + s.d / 2)) / s.n)} %</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div>
-          <p className="muted">Wo deine Partien das Repertoire verlassen</p>
-          {deviations.length ? (
-            <ul className="devs">
-              {deviations.map(({ g, d }) => (
-                <li key={g.id}>
-                  <a href={g.url} target="_blank" rel="noreferrer">{new Date(g.endTime * 1000).toLocaleDateString('de-DE')} gegen {g.opponent}</a>
-                  <br />
-                  <span className={d!.who === 'you' ? 'loss' : ''}>
-                    Zug {Math.floor(d!.ply / 2) + 1}: {d!.who === 'you' ? `Du spieltest ${d!.played}, im Repertoire steht ${d!.expected.join(' oder ')}.` : `Gegner spielte ${d!.played}. Dafür hast du noch keine Linie.`}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">Keine Abweichungen gefunden.</p>
-          )}
-        </div>
-      </div>
-    </section>
+    <div className="op-fromgames">
+      <h3 className="og-sub">Aus deinen Partien</h3>
+      {deviations.map(({ g, d }) => (
+        <button key={g.id} className="op-dev" onClick={() => onPick(d!.lineName)}>
+          <b>Zug {Math.floor(d!.ply / 2) + 1} gegen {g.opponent}</b>
+          <small>{d!.who === 'you' ? `Du spieltest ${sanDe(d!.played)}, im Repertoire steht ${d!.expected.map(sanDe).join(' oder ')}.` : `Gegner spielte ${sanDe(d!.played)}. Dafür hast du noch keine Linie.`}</small>
+        </button>
+      ))}
+    </div>
   )
 }
 

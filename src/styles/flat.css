@@ -76,7 +76,7 @@ button.primary, .zz-btn--primary {
 }
 button.primary:hover:not(:disabled) { background: var(--green-hi) !important; transform: none; }
 button.primary:active:not(:disabled) { transform: translateY(3px) !important; box-shadow: 0 1px 0 var(--green-edge) !important; }
-button.secondary, .panel button:not(.primary):not(.link):not(.tile):not(.move):not(.look-choice):not(.board-swatch):not(.zz-tile):not(.color-btn):not(.choice):not(.plan-row) {
+button.secondary, .panel button:not(.primary):not(.link):not(.tile):not(.move):not(.look-choice):not(.board-swatch):not(.zz-tile):not(.color-btn):not(.choice):not(.plan-row):not(.og-row):not(.op-group-head):not(.op-dev):not([role="tab"]) {
   background: var(--surface-2); color: var(--text); box-shadow: 0 3px 0 rgba(0,0,0,.35) !important;
 }
 button.secondary:hover:not(:disabled) { background: #4a4743; }
