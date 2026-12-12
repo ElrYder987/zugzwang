@@ -76,7 +76,7 @@ export const LESSONS: Lesson[] = [
         kind: 'line',
         text: 'Auch die Dame kann gabeln. Finde den Zug, der König und Turm angreift.',
         fen: 'r5k1/6pp/8/8/8/8/5PPP/3Q2K1 w - - 0 1',
-        line: ['d1d5', 'g8h8', 'd5a8'],
+        line: ['d1d5', 'g8f8', 'd5a8'],
         success: 'Dd5+ greift über beide Diagonalen den König auf g8 und den Turm auf a8 an.',
       },
       {
@@ -352,7 +352,8 @@ export const LESSONS: Lesson[] = [
         text: 'Weiß versucht es nochmal mit 4.Df3. Was jetzt?',
         fen: 'r1bqkbnr/pppp1p1p/2n3p1/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 1 4',
         line: ['g8f6'],
-        success: '...Sf6 blockt die Dame und entwickelt mit Tempo. Schwarz steht jetzt bequem.',
+        alternatives: { 0: ['d8e7'] },
+        success: '...Sf6 stellt sich der Dame in den Weg und entwickelt eine Figur. ...De7 deckt f7 ebenfalls. Schwarz steht jetzt bequem.',
       },
     ],
   },

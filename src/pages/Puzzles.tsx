@@ -72,6 +72,8 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
   const [result, setResult] = useState<LineResult | null>(null)
   const [reveal, setReveal] = useState(0)
   const [feedback, setFeedback] = useState<string | null>(null)
+  const [hintSig, setHintSig] = useState(0)
+  const [hintText, setHintText] = useState<string | null>(null)
   const [count, setCount] = useState({ solved: 0, total: 0 })
   const [error, setError] = useState<string | null>(null)
 
@@ -82,6 +84,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
       setPuzzle(pickPuzzle(list, s.rating, new Set(s.seen)))
       setResult(null)
       setFeedback(null)
+      setHintText(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -116,6 +119,8 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
           color={color}
           acceptAnyMate
           revealSignal={reveal}
+          hintSignal={hintSig}
+          onHint={(h) => setHintText(h?.text ?? null)}
           onResult={onResult}
           onWrong={(uci, expected, _ply, fen) => {
             const id = puzzle.id
@@ -140,7 +145,13 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
             )}
           </div>
         )}
-        {!result && <div className="row"><button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button></div>}
+        {!result && hintText && <div className="feedback"><p><strong>Tipp:</strong> {hintText}</p></div>}
+        {!result && (
+          <div className="row">
+            {!hintText && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>Tipp</button>}
+            <button className="link" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
+          </div>
+        )}
       </aside>
     </div>
   )

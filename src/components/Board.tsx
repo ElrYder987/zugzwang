@@ -49,6 +49,50 @@ function legalDests(chess: Chess): Map<Key, Key[]> {
 }
 
 const BRUSH: Record<Arrow['color'], string> = { green: 'green', red: 'red', blue: 'blue', yellow: 'yellow' }
+// Farben wie die Chessground-Pinsel, damit Springerpfeile genauso aussehen wie die geraden Pfeile.
+const BRUSH_COLOR: Record<Arrow['color'], string> = { green: '#15781B', red: '#882020', blue: '#003088', yellow: '#e68f00' }
+
+/** Springerzug? Dann zeichnen wir den Pfeil als L wie auf chess.com. */
+export function isKnightArrow(a: Arrow): boolean {
+  const df = Math.abs(a.from.charCodeAt(0) - a.to.charCodeAt(0))
+  const dr = Math.abs(Number(a.from[1]) - Number(a.to[1]))
+  return (df === 1 && dr === 2) || (df === 2 && dr === 1)
+}
+
+/** Punkte des L-Pfeils in Feldkoordinaten (0..8): Start, Knick, Ende. Erst der lange Schenkel. */
+export function knightPath(a: Arrow, orientation: 'white' | 'black'): [number, number][] {
+  const xy = (sq: string): [number, number] => {
+    const f = sq.charCodeAt(0) - 97
+    const r = Number(sq[1]) - 1
+    return orientation === 'white' ? [f + 0.5, 7 - r + 0.5] : [7 - f + 0.5, r + 0.5]
+  }
+  const [x1, y1] = xy(a.from)
+  const [x2, y2] = xy(a.to)
+  const corner: [number, number] = Math.abs(x2 - x1) > Math.abs(y2 - y1) ? [x2, y1] : [x1, y2]
+  // Ende etwas kürzen, damit die Spitze im Zielfeld sitzt wie bei Chessground
+  const m = 20 / 64
+  const end: [number, number] = [x2 - Math.sign(x2 - corner[0]) * m, y2 - Math.sign(y2 - corner[1]) * m]
+  return [[x1, y1], corner, end]
+}
+
+function KnightArrows({ arrows, orientation }: { arrows: Arrow[]; orientation: 'white' | 'black' }) {
+  if (!arrows.length) return null
+  return (
+    <svg className="knight-arrows" viewBox="0 0 8 8" aria-hidden="true">
+      <defs>
+        {(Object.keys(BRUSH_COLOR) as Arrow['color'][]).map((c) => (
+          <marker key={c} id={`zz-kh-${c}`} orient="auto" overflow="visible" markerWidth="4" markerHeight="4" refX="2.05" refY="2">
+            <path d="M0,0 V4 L3,2 Z" fill={BRUSH_COLOR[c]} />
+          </marker>
+        ))}
+      </defs>
+      {arrows.map((a, i) => {
+        const pts = knightPath(a, orientation)
+        return <polyline key={i} points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={BRUSH_COLOR[a.color]} strokeWidth={10 / 64} strokeLinejoin="round" strokeLinecap="round" markerEnd={`url(#zz-kh-${a.color})`} />
+      })}
+    </svg>
+  )
+}
 
 export function Board({ fen, orientation, interactive = false, onMove, lastMove, arrows = [], badge, onSquare, highlights, hidePieces, coordinates = true, customDests, customColor }: BoardProps) {
   const el = useRef<HTMLDivElement>(null)
@@ -72,7 +116,7 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
           showDests: true,
           events: { after: (orig, dest) => onMoveRef.current?.(`${orig}${dest}`) },
         },
-        drawable: { enabled: true, autoShapes: arrows.map((a) => ({ orig: a.from as Key, dest: a.to as Key, brush: BRUSH[a.color] })) },
+        drawable: { enabled: true, autoShapes: arrows.filter((a) => !isKnightArrow(a)).map((a) => ({ orig: a.from as Key, dest: a.to as Key, brush: BRUSH[a.color] })) },
         highlight: { lastMove: true, check: false, custom: new Map(Object.entries(highlights ?? {})) as Map<Key, string> },
         events: { select: (key) => onSquareRef.current?.(key) },
       })
@@ -82,7 +126,7 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
     let chess: Chess | null = null
     try { chess = new Chess(fen) } catch { chess = null }
     const turn = chess?.turn() === 'b' ? 'black' : 'white'
-    const shapes: DrawShape[] = arrows.map((a) => ({ orig: a.from as Key, dest: a.to as Key, brush: BRUSH[a.color] }))
+    const shapes: DrawShape[] = arrows.filter((a) => !isKnightArrow(a)).map((a) => ({ orig: a.from as Key, dest: a.to as Key, brush: BRUSH[a.color] }))
     if (badge) {
       shapes.push({
         orig: badge.square as Key,
@@ -170,5 +214,5 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
 
   useEffect(() => { apply.current() }, [fen, orientation, interactive, lastMove, arrows, badge, highlights, customDests])
 
-  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}`} data-fen={fen}><div ref={el} className="cg-board" /></div>
+  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}`} data-fen={fen}><div ref={el} className="cg-board" /><KnightArrows arrows={arrows.filter(isKnightArrow)} orientation={orientation} /></div>
 }

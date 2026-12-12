@@ -139,6 +139,8 @@ td.win { color: var(--mint); } td.loss, .loss { color: var(--coral); }
 .board-wrap { width: 100%; aspect-ratio: 1; border-radius: var(--radius-md); box-shadow: 0 0 0 6px var(--surface-1), var(--shadow-card); }
 .cg-wrap { border-radius: var(--radius-md); overflow: hidden; }
 .cg-board { width: 100%; height: 100%; }
+.board-wrap { position: relative; }
+.knight-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .6; z-index: 3; overflow: visible; }
 cg-board square.last-move { background-color: var(--board-move); }
 cg-board square.selected { background-color: rgba(245, 184, 61, 0.6); }
 cg-board square.move-dest { background: radial-gradient(rgba(11, 17, 32, 0.30) 22%, transparent 23%); }
