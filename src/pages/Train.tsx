@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
+import { ToMove } from '../components/ToMove'
 import { KIND_TEXT, PHASE_TEXT, uciToSan, type MistakeKind } from '../lib/analyze'
 import { db, type TrainingCard } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
@@ -129,17 +130,17 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       <div className="train-board">
         <Board fen={state.step === 'shown' ? card.fenBefore : fen} orientation={card.color} interactive={state.step === 'solve'} onMove={onMove} arrows={arrows} lastMove={prev && (fen === card.fenBefore || state.step === 'shown') ? [prev.from, prev.to] : null} />
       </div>
-      <aside className="panel train-side">
-        <p className="muted">{remaining} fällig · {PHASE_TEXT[card.phase]} · {KIND_TEXT[card.kind]}</p>
-        <h2>{card.kind === 'missed_punish' ? 'Bestrafe den Gegnerfehler' : 'Finde den besseren Zug'}</h2>
-        <p>
+      <aside className="panel train-side og-side">
+        <ToMove color={card.color} task={card.kind === 'missed_punish' ? 'Bestrafe den Gegnerfehler' : 'Finde den besseren Zug'} state={state.step === 'solved' ? 'good' : state.step === 'wrong' ? 'bad' : null} />
+        <p className="muted pz-meta">{remaining} fällig · {PHASE_TEXT[card.phase]} · {KIND_TEXT[card.kind]}</p>
+        <p className="op-idea tr-story">
           {prev && <>Der Gegner hat zuletzt <strong>{sanDe(prev.san)}</strong> gespielt (markiert). </>}In deiner Partie hast du hier <strong>{sanDe(card.playedSan)}</strong> gespielt. Das hat deine Gewinnchance von{' '}
           {card.winBefore.toFixed(0)} % auf {card.winAfter.toFixed(0)} % gesenkt.
         </p>
-        <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. {card.kind === 'missed_punish' ? 'Der letzte Zug des Gegners war ein Fehler. Was hat er ungedeckt gelassen oder übersehen?' : 'Prüfe zuerst: Was droht der Gegner? Hängt etwas?'}</p>
+        <p className="muted og-tip">{card.kind === 'missed_punish' ? 'Der letzte Zug des Gegners war ein Fehler. Was hat er ungedeckt gelassen oder übersehen?' : 'Prüfe zuerst: Was droht der Gegner? Hängt etwas?'}</p>
 
         {state.step === 'solve' && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
-        {state.step === 'solve' && (hint?.level ?? 0) < 2 && <div className="row"><button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button></div>}
+        {state.step === 'solve' && (hint?.level ?? 0) < 2 && <div className="row pz-actions tr-actions"><button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button></div>}
         {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
         {state.step === 'wrong' && (
           <div className="feedback bad">
@@ -154,16 +155,16 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         {state.step === 'solved' && (
           <div className="feedback good">
             <p><strong>{sanDe(state.tried)}</strong> {state.exact ? 'ist der beste Zug!' : `ist auch stark. Die Engine bevorzugt ${sanDe(card.bestSan)}.`}</p>
-            <button onClick={onDone}>Weiter</button>
+            <button className="primary" onClick={onDone}>Weiter</button>
           </div>
         )}
         {state.step === 'shown' && (
           <div className="feedback">
             <p>Besser war <strong>{sanDe(card.bestSan)}</strong> (grüner Pfeil). Die Karte kommt bald wieder.</p>
-            <button onClick={onDone}>Weiter</button>
+            <button className="primary" onClick={onDone}>Weiter</button>
           </div>
         )}
-        <div className="row small">
+        <div className="row small tr-links">
           <button className="link" onClick={() => onOpen({ name: 'review', gameId: card.gameId, ply: card.ply })}>Ganze Partie ansehen</button>
           <button className="link" onClick={async () => { await db.cards.update(card.id, { dismissed: true }); onDone() }}>Nicht mehr zeigen</button>
         </div>
