@@ -5,9 +5,9 @@ const base: LabelInput = { ply: 20, loss: 0, isBest: true, before: 50, after: 50
 
 describe('labelMove', () => {
   it('erkennt Fehlerstufen', () => {
-    expect(labelMove({ ...base, isBest: false, loss: 35 })).toBe('blunder')
-    expect(labelMove({ ...base, isBest: false, loss: 22 })).toBe('mistake')
-    expect(labelMove({ ...base, isBest: false, loss: 12 })).toBe('inaccuracy')
+    expect(labelMove({ ...base, isBest: false, loss: 25 })).toBe('blunder')
+    expect(labelMove({ ...base, isBest: false, loss: 12 })).toBe('mistake')
+    expect(labelMove({ ...base, isBest: false, loss: 7 })).toBe('inaccuracy')
   })
   it('meldet verpasste Chancen', () => {
     expect(labelMove({ ...base, isBest: false, loss: 15, chanceAvailable: true })).toBe('miss')
@@ -21,8 +21,8 @@ describe('labelMove', () => {
     expect(labelMove({ ...base, ply: 3 })).toBe('book')
   })
   it('unterscheidet Ausgezeichnet und Gut', () => {
-    expect(labelMove({ ...base, isBest: false, loss: 2 })).toBe('excellent')
-    expect(labelMove({ ...base, isBest: false, loss: 6 })).toBe('good')
+    expect(labelMove({ ...base, isBest: false, loss: 1.5 })).toBe('excellent')
+    expect(labelMove({ ...base, isBest: false, loss: 3 })).toBe('good')
   })
 })
 

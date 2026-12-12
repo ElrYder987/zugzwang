@@ -74,8 +74,8 @@ function coachSummary(a: GameAnalysis, me: 'white' | 'black', mine: MoveReview[]
   if (bad.length) {
     const phases = new Set(bad.map((m) => phaseOf(m.fenBefore, m.ply)))
     const phase = phases.size === 1 ? { opening: 'in der Eröffnung', middlegame: 'im Mittelspiel', endgame: 'im Endspiel' }[[...phases][0]] : 'verteilt über die Partie'
-    parts.push(`Die Punkte gingen bei ${bad.length === 1 ? 'einem Patzer' : `${bad.length} Patzern`} verloren, ${phase}.`)
-  } else parts.push('Kein einziger Patzer.')
+    parts.push(`Die Punkte gingen bei ${bad.length === 1 ? 'einem Blunder' : `${bad.length} Blundern`} verloren, ${phase}.`)
+  } else parts.push('Kein einziger Blunder.')
   if (fastBlunders) parts.push(`${fastBlunders === 1 ? 'Ein Fehler kam' : `${fastBlunders} Fehler kamen`} in unter 5 Sekunden: hier hilft der Blunder-Check.`)
   return parts.join(' ')
 }

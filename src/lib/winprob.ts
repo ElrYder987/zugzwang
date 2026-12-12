@@ -25,9 +25,9 @@ export type Severity = 'inaccuracy' | 'mistake' | 'blunder'
 
 /** Einstufung nach Verlust an Gewinnwahrscheinlichkeit (Prozentpunkte), Schwellen wie bei Lichess. */
 export function classify(lossPct: number): Severity | null {
-  if (lossPct >= 30) return 'blunder'
-  if (lossPct >= 20) return 'mistake'
-  if (lossPct >= 10) return 'inaccuracy'
+  if (lossPct >= 20) return 'blunder'
+  if (lossPct >= 10) return 'mistake'
+  if (lossPct >= 5) return 'inaccuracy'
   return null
 }
 

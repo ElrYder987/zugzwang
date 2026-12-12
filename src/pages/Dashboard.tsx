@@ -86,7 +86,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
           <div className="stats">
             <Stat label="Aktuell" value={rapid.at(-1)?.rating ?? '–'} />
             <Stat label="Genauigkeit Ø" value={avgAcc === null ? '–' : avgAcc.toFixed(1)} />
-            <Stat label="Patzer pro Partie" value={blundersPerGame === null ? '–' : blundersPerGame.toFixed(1)} />
+            <Stat label="Blunder pro Partie" value={blundersPerGame === null ? '–' : blundersPerGame.toFixed(1)} />
           </div>
         </section>
         <section className="panel">
@@ -108,7 +108,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
       <section className="panel">
         <h2>Partien</h2>
         <table className="games">
-          <thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Genauigkeit</th><th>Patzer</th><th /></tr></thead>
+          <thead><tr><th>Datum</th><th>Gegner</th><th>Ergebnis</th><th>Genauigkeit</th><th>Blunder</th><th /></tr></thead>
           <tbody>
             {(games ?? []).slice(0, 50).map((g) => (
               <tr key={g.id}>

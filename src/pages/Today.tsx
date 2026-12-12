@@ -152,7 +152,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
                 <span className="zz-eyebrow">Letzte Partie · {new Date(lastGame.endTime * 1000).toLocaleDateString('de-DE')}</span>
                 <h2 style={{ marginTop: 6 }}>{lastGame.result === 'win' ? 'Gewonnen' : lastGame.result === 'draw' ? 'Remis' : 'Verloren'} gegen {lastGame.opponent}</h2>
                 <p className="muted">
-                  {lastGame.analysis ? `${lastGame.analysis.counts.blunder} Patzer, ${lastGame.analysis.counts.mistake} Fehler. Genauigkeit ${lastGame.analysis.accuracy.toFixed(1).replace('.', ',')}.` : 'Noch nicht analysiert.'}
+                  {lastGame.analysis ? `${lastGame.analysis.counts.blunder} Blunder, ${lastGame.analysis.counts.mistake} Mistakes. Genauigkeit ${lastGame.analysis.accuracy.toFixed(1).replace('.', ',')}.` : 'Noch nicht analysiert.'}
                 </p>
                 <button className="secondary" onClick={() => onOpen({ name: 'review', gameId: lastGame.id })}><Icon name="review" /> Ansehen</button>
               </div>

@@ -189,11 +189,11 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
             <>
               <div className="label-head" style={{ color: LABELS[cur.label].color }}>
                 <span className="label-icon" style={{ background: LABELS[cur.label].color }}>{LABELS[cur.label].symbol}</span>
-                <San san={cur.san} white={cur.color === 'white'} /> ist {LABELS[cur.label].name.toLowerCase() === 'eröffnung' ? 'ein Eröffnungszug' : `„${LABELS[cur.label].name}“`}
+                <San san={cur.san} white={cur.color === 'white'} /> ist {cur.label === 'book' ? 'ein Book-Zug' : `ein ${LABELS[cur.label].name}`}
                 <span className="score">{formatScore(cur.evalWhite)}</span>
               </div>
               {cur.bestSan && cur.bestUci !== cur.uci && !['best', 'book', 'brilliant', 'great'].includes(cur.label) && (
-                <p>Bester Zug war <strong><San san={cur.bestSan} white={cur.color === 'white'} /></strong>.</p>
+                <p>Der beste Zug war <strong><San san={cur.bestSan} white={cur.color === 'white'} /></strong>.</p>
               )}
               {cur.clockSec !== null && (
                 <p className="muted">
