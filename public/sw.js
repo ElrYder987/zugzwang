@@ -1,6 +1,6 @@
 // Service Worker: App offline verfügbar machen. Seiten und Engine kommen aus dem Cache,
 // neue Versionen werden im Hintergrund geladen.
-const CACHE = 'zugzwang-v2'
+const CACHE = 'zugzwang-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest', './engine/stockfish-19-lite-single.js', './engine/stockfish-19-lite-single.wasm'])))
