@@ -1,0 +1,221 @@
+/* Zugzwang "flat": ruhig, solide, schnell. Vorbild chess.com und Lichess.
+   Keine Verläufe im Hintergrund, kein Glas, kein Glow, keine Dauer-Animationen.
+   Bewegung nur auf dem Brett und als kurze Rückmeldung. Wird als letztes geladen. */
+
+:root, [data-theme="nacht"] {
+  --surface-0: #262522;   /* Seite */
+  --surface-1: #302e2b;   /* Karten */
+  --surface-2: #3c3a36;   /* erhöht, Buttons */
+  --line: #4a4743;
+  --text: #f1efe9;
+  --text-muted: #a9a59d;
+  --green: #81b64c; --green-hi: #95c95d; --green-edge: #537a31;
+  --brass: #f2b23a; --brass-hi: #f7c55e; --brass-text: #f5bd4f; --press: #a8760f;
+  --area-fehler: #f2c53d; --area-taktik: #f0743e; --area-eroeffnung: #3fb8a9; --area-endspiel: #9a8cf0; --area-brettblick: #8fbf4a;
+  --mint: #81b64c; --coral: #e9534f;
+  --shadow-card: 0 1px 0 rgba(0,0,0,.35);
+  --shadow-pop: 0 4px 12px rgba(0,0,0,.4);
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, Menlo, monospace;
+  --accent: var(--green);
+  --accent-2: var(--green);
+  --glass: var(--surface-1);
+  --glass-line: var(--line);
+  --radius-lg: 10px; --radius-xl: 12px; --radius-md: 8px;
+}
+:root:has(main[data-area="fehler"]) { --accent: var(--area-fehler); }
+:root:has(main[data-area="taktik"]) { --accent: var(--area-taktik); }
+:root:has(main[data-area="eroeffnung"]) { --accent: var(--area-eroeffnung); }
+:root:has(main[data-area="endspiel"]) { --accent: var(--area-endspiel); }
+:root:has(main[data-area="brettblick"]) { --accent: var(--area-brettblick); }
+
+html, body { background: var(--surface-0) !important; }
+body { font: 400 15px/1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+body::before, body::after { content: none !important; display: none !important; }
+h1, h2, h3 { font-family: var(--font-sans); letter-spacing: -.01em; font-weight: 700; }
+h1 { font-size: 30px; line-height: 1.15; }
+h2 { font-size: 20px; line-height: 1.25; }
+.eyebrow, .zz-eyebrow { font: 600 13px/1.3 var(--font-sans) !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-muted) !important; }
+
+/* Bewegung: nur kurze, billige Übergänge. Keine Seiten-Einblendung, kein Scroll-Reveal. */
+main, main > *, main .panel, .tiles .tile, .bento-card, .rank-tier, .sprint-rules > div { animation: none !important; }
+.area-tiles .zz-tile__art, .hub-hero::before, .hub-hero::after, .ranks-hero__art, .rank-tier__crown, .zz-level__badge,
+.progress-bar::after, .zz-xp__fill::after, .hub-rank__bar i::after, .bento-card__bar i::after, .ranks-hero__bar i::after,
+.chips .zz-chip::after, .rank-tier--now::before { animation: none !important; }
+* { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ---------- Kopfleiste ---------- */
+.topbar { background: var(--surface-1) !important; box-shadow: none !important; border-radius: 10px; top: 8px; padding: 8px 10px 8px 16px; }
+.topbar nav::before { display: none !important; }
+.topbar nav button { border-radius: 8px; color: var(--text-muted); font-weight: 600; }
+.topbar nav button .zz-icon { animation: none !important; transform: none !important; }
+.topbar nav button.active, .topbar nav.has-ind button.active { background: var(--surface-2) !important; color: var(--text) !important; box-shadow: inset 0 -3px 0 var(--green); }
+.brand { font: 800 21px/1 var(--font-sans); }
+.chips .zz-chip { background: var(--surface-2); box-shadow: none; border-radius: 8px; font: 700 13px/18px var(--font-sans); }
+@media (max-width: 720px) {
+  .topbar nav { background: var(--surface-1) !important; box-shadow: 0 -1px 0 var(--line) !important; border-radius: 12px; }
+  .topbar nav button.active, .topbar nav.has-ind button.active { background: var(--surface-2) !important; box-shadow: inset 0 -3px 0 var(--green); }
+}
+
+/* ---------- Karten ---------- */
+.panel { background: var(--surface-1) !important; box-shadow: none !important; border-radius: 10px; }
+.panel::before { display: none !important; }
+.panel.train-side { box-shadow: none !important; }
+.panel.train-side h2, .panel.train-side h3 { font-size: 20px; line-height: 1.25; }
+.lesson-text strong, .lesson-text b { color: var(--text); }
+.big, .zz-stat__v { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--text) !important; }
+.page-head h1, .display-l, main > .panel:first-child h1, main > .panel:first-child h2 { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--text) !important; animation: none !important; }
+.page-head h1 { font-size: 30px; }
+
+/* ---------- Buttons: solide, mit Kante wie bei chess.com ---------- */
+button { border-radius: 8px; font-weight: 700; }
+button.primary, .zz-btn--primary {
+  background: var(--green) !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  box-shadow: 0 4px 0 var(--green-edge) !important; transform: none;
+}
+button.primary:hover:not(:disabled) { background: var(--green-hi) !important; transform: none; }
+button.primary:active:not(:disabled) { transform: translateY(3px) !important; box-shadow: 0 1px 0 var(--green-edge) !important; }
+button.secondary, .panel button:not(.primary):not(.link):not(.tile):not(.move):not(.look-choice):not(.board-swatch):not(.zz-tile):not(.color-btn):not(.choice) {
+  background: var(--surface-2); color: var(--text); box-shadow: 0 3px 0 rgba(0,0,0,.35) !important;
+}
+button.secondary:hover:not(:disabled) { background: #4a4743; }
+button.secondary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35) !important; }
+.big-btn.primary { font-size: 18px; padding: 16px 28px; border-radius: 10px; }
+button.link { color: var(--text-muted); }
+button.link:hover:not(:disabled) { color: var(--text); }
+a { color: var(--text); }
+
+/* Emojis raus aus Buttons und Kacheln: Text spricht für sich. */
+.emo, .tile-emo, .bento-card__emo { display: none !important; }
+button:has(.emo) { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---------- Kacheln ---------- */
+.tiles { gap: 10px; }
+.tile {
+  background: var(--surface-2) !important; box-shadow: none !important; border-radius: 10px; padding: 14px 16px;
+  transition: background var(--dur-instant);
+}
+.tile::after { display: none !important; }
+.tile:hover:not(:disabled) { background: #46433f !important; transform: none !important; }
+.tile .badge { color: var(--text-muted) !important; letter-spacing: 0; text-transform: none; font-size: 12px; }
+.tile strong { font-size: 16px; }
+.tile .tile-icon { background: var(--surface-1) !important; color: var(--text) !important; transform: none !important; }
+.tile.done { opacity: .75; }
+.tile--emo { padding-top: 14px; }
+.tile--emo .badge { position: static; }
+.tile--thumb .mini-cg { box-shadow: none; transform: none !important; border-radius: 4px; }
+
+/* Mini-Brett (Eröffnungen, Lektionen) */
+.mini-cg { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; width: 100%; border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.mini-cg span { position: relative; background: var(--ml, var(--board-light)); }
+.mini-cg span.d { background: var(--md, var(--board-dark)); }
+.mini-cg img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.opening-tile .row { width: 100%; }
+.opening-tile .row button { flex: 1; justify-content: center; }
+.tiles:has(.opening-tile) { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+/* Bereichskacheln: kräftige, flache Farbe, Figur ruhig */
+.area-tiles .zz-tile { background: var(--tile) !important; box-shadow: 0 4px 0 color-mix(in srgb, var(--tile) 60%, #000) !important; border-radius: 12px; }
+.area-tiles .zz-tile:hover:not(:disabled) { transform: translateY(-2px) !important; filter: brightness(1.06); }
+.area-tiles .zz-tile::after, .zz-tile__pattern { display: none !important; }
+.area-tiles .zz-tile:hover .zz-tile__art { transform: rotate(-12deg) !important; }
+.zz-tile__name { font-family: var(--font-sans) !important; letter-spacing: -.02em !important; }
+
+/* ---------- Seitenköpfe: schlicht ---------- */
+main .panel.hero { background: var(--surface-1) !important; box-shadow: none !important; padding: 16px 20px 16px 88px; }
+main .panel.hero::before { width: 52px; height: 52px; margin-top: -26px; left: 18px; border-radius: 10px; background: var(--hero-a) !important; box-shadow: none !important; }
+main .panel.hero::after { width: 46px; height: 46px; margin-top: -25px; left: 21px; transform: none !important; filter: none; }
+main .panel.hero h1 { font-size: 26px; letter-spacing: -.01em; }
+main .panel.hero .big { color: var(--text) !important; font-family: var(--font-sans); font-size: 30px; }
+
+/* Übersicht */
+.today-hero { background: var(--surface-1) !important; }
+.today-hero h1 { background: none !important; -webkit-text-fill-color: currentColor !important; color: var(--text) !important; font-size: 34px !important; max-width: none !important; letter-spacing: -.02em !important; }
+.today-ring svg { filter: none !important; }
+.zz-hero-glow { display: none !important; }
+.zz-level__badge { background: var(--brass) !important; }
+.zz-pips i.on { box-shadow: none !important; }
+
+/* Training-Hub */
+.hub-hero { background: var(--surface-1) !important; color: var(--text); box-shadow: none !important; border-radius: 12px; padding: 24px 28px; }
+.hub-hero::before, .hub-hero::after { display: none !important; }
+.hub-hero .eyebrow { color: var(--text-muted) !important; opacity: 1; }
+.hub-hero h1 { color: var(--text) !important; font-size: 30px !important; letter-spacing: -.02em !important; max-width: none; margin-bottom: 16px; }
+.hub-hero__go.primary { font-size: 17px; padding: 14px 22px; }
+.hub-rank { background: var(--surface-2) !important; box-shadow: none !important; border-radius: 10px; }
+.hub-rank:hover { transform: none; box-shadow: none !important; background: #46433f !important; }
+.hub-rank__badge { border-radius: 8px; box-shadow: none; }
+.hub-title { font: 700 20px/1.2 var(--font-sans); margin: 24px 0 12px; }
+.bento-card { --c: var(--surface-2); background: var(--surface-1) !important; color: var(--text) !important; box-shadow: none !important; border-radius: 12px; border-left: 6px solid var(--k, var(--green)); }
+.bento-card:hover { transform: none !important; background: var(--surface-2) !important; }
+.bento-card::after { display: none !important; }
+.bento-card__eyebrow, .bento-card__sub { color: var(--text-muted); opacity: 1; letter-spacing: 0; text-transform: none; font-size: 13px; }
+.bento-card strong { font-family: var(--font-sans); font-size: 20px; letter-spacing: -.01em; }
+.bento-card__big { font-family: var(--font-sans); font-size: 40px; }
+.bento-card__bar { color: var(--text); } .bento-card__bar i { background: var(--k, var(--green)) !important; }
+.bento-card--path { --k: var(--area-fehler); } .bento-card--sprint { --k: var(--area-taktik); } .bento-card--daily { --k: var(--area-eroeffnung); }
+.bento-card--lessons { --k: var(--area-endspiel); } .bento-card--bot { --k: var(--coral); } .bento-card--games { --k: var(--area-brettblick); } .bento-card--stats { --k: var(--brass); }
+.hub-rank__bar i, .ranks-hero__bar i { background: var(--brass) !important; }
+
+/* Rangleiter */
+.ranks-hero { background: var(--surface-1) !important; color: var(--text) !important; box-shadow: none !important; border-radius: 12px; border-left: 8px solid var(--tier); }
+.ranks-hero .eyebrow, .ranks-hero p { color: var(--text-muted) !important; opacity: 1; }
+.ranks-hero h1 { color: var(--text) !important; font-size: 48px !important; letter-spacing: -.02em !important; }
+.ranks-hero__bar { color: var(--text); }
+.rank-tier { background: var(--surface-1) !important; box-shadow: none !important; border-radius: 12px; }
+.rank-tier--now { box-shadow: inset 0 0 0 2px var(--tier) !important; }
+.rank-tier h2 { font-family: var(--font-sans); letter-spacing: -.01em; }
+.rank-tier--gm h2 { background: none !important; color: var(--brass) !important; -webkit-text-fill-color: currentColor; }
+.rank-step--now { box-shadow: 0 3px 0 color-mix(in srgb, var(--tier) 55%, #000) !important; transform: none; }
+.ranks-way { background: var(--surface-2); }
+.ranks-way:hover { transform: none; }
+
+/* Brett: schlichter Rahmen, kein Leuchten */
+.board-wrap { box-shadow: none !important; border-radius: 4px; }
+.cg-wrap { border-radius: 4px; }
+cg-board piece:hover { filter: none; }
+body .cg-wrap coords { font: 700 12px/1 var(--font-sans); }
+
+/* Review-Panel */
+.review-panel { background: var(--surface-1) !important; box-shadow: none !important; border-radius: 10px; }
+.rp-foot { background: var(--surface-1); }
+.coach-bubble > p, .coach-bubble__text { animation: none; border-radius: 4px 10px 10px 10px; background: var(--surface-2); box-shadow: none; }
+.rp-acc > div { border-radius: 8px; }
+.rp-acc b { font-family: var(--font-sans); font-size: 30px; }
+.review-panel .move { font-family: var(--font-sans); }
+.review-panel .move.current { background: var(--surface-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--green); }
+.review-panel .move.current .move-time { color: var(--text-muted); }
+.rp-tabs button.on { border-bottom-color: var(--green) !important; }
+.label-head .score, .engine-score { font-family: var(--font-sans); }
+
+/* Rückmeldung */
+.feedback::before { display: none; }
+.feedback { box-shadow: none; animation: none; border-radius: 8px; }
+.feedback.good, .feedback.success { background: color-mix(in srgb, var(--green) 22%, var(--surface-2)); box-shadow: inset 4px 0 0 var(--green); }
+.feedback.bad { background: color-mix(in srgb, var(--coral) 20%, var(--surface-2)); box-shadow: inset 4px 0 0 var(--coral); animation: zz-shake 280ms var(--ease-in-out); }
+.choice { box-shadow: none; }
+.choice:hover:not(:disabled) { transform: none; background: #46433f; }
+
+/* Fortschritt und Tabellen */
+.progress-bar, main[data-area] .progress-bar { background: var(--green) !important; }
+.steps-dots span.on, main[data-area] .steps-dots span.on { background: var(--green) !important; box-shadow: none !important; }
+table.games tbody tr:hover { background: var(--surface-2); transform: none; }
+.xp-toast { background: var(--brass); box-shadow: var(--shadow-pop); }
+.levelup { background: rgba(20, 19, 17, .88); }
+.sprint-rules > div { background: var(--surface-1); box-shadow: none; border-radius: 10px; }
+.sound-toggle input:checked + .sound-toggle__track { background: var(--green); }
+.sound-volume { display: flex; align-items: center; gap: 12px; padding: 4px 14px 10px; color: var(--text-muted); font-size: 13px; }
+.sound-volume input { flex: 1; accent-color: var(--green); padding: 0; border: 0; background: none; }
+.bento { grid-auto-rows: minmax(120px, auto); }
+.bento-card--path { grid-row: span 1 !important; }
+.zz-tile__eyebrow { letter-spacing: 0 !important; text-transform: none !important; font: 600 13px/1.3 var(--font-sans) !important; opacity: .8; }
+.zz-tile__count { font-family: var(--font-sans) !important; font-weight: 700; }
+main .panel.hero { --hero-a: var(--accent); position: relative; overflow: hidden; }
+main .panel.hero > * { position: relative; z-index: 2; }
+main .panel.hero::after { content: ""; position: absolute; z-index: 1; pointer-events: none; background: var(--hero-piece, url('../../public/pieces/celtic/wN.svg')) center / contain no-repeat; }
+main[data-area="fehler"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wP.svg'); }
+main[data-area="eroeffnung"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wB.svg'); }
+main[data-area="endspiel"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wK.svg'); }
+main[data-area="brettblick"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wR.svg'); }
+main:not([data-area]) .panel.hero { --hero-piece: url('../../public/pieces/celtic/wQ.svg'); }

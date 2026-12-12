@@ -46,7 +46,7 @@ export type BoardTheme = (typeof BOARDS)[number]['id']
 export interface Look { pieces: PieceSet; board: BoardTheme }
 
 const KEY = 'zugzwang-look-v2'
-const DEFAULT: Look = { pieces: 'celtic', board: 'schiefer' }
+const DEFAULT: Look = { pieces: 'celtic', board: 'gruen' }
 
 export function getLook(): Look {
   try {

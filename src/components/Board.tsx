@@ -152,7 +152,17 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
     if (!el.current) return
     api.current = Chessground(el.current, { coordinates, animation: { enabled: true, duration: 180 } })
     apply.current()
+    // Chessground merkt sich die Brettmaße. Nach Layout-Änderungen (Schriften geladen, Seitenwechsel,
+    // Raster passt sich an) neu messen, sonst sitzen Figuren und Markierungen neben den Feldern.
+    const remeasure = () => api.current?.redrawAll()
+    const raf = requestAnimationFrame(remeasure)
+    const t = setTimeout(remeasure, 400)
+    void document.fonts?.ready.then(remeasure)
+    window.addEventListener('load', remeasure)
     return () => {
+      cancelAnimationFrame(raf)
+      clearTimeout(t)
+      window.removeEventListener('load', remeasure)
       api.current?.destroy()
       api.current = null
     }

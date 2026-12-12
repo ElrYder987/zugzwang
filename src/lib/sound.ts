@@ -1,4 +1,4 @@
-// Klang ohne Audiodateien: kurze Geräusche, mit der Web Audio API erzeugt. Abschaltbar.
+// Klang: Zug-, Schlag- und Rückmeldegeräusche über die Web Audio API. Abschaltbar, mit Lautstärke.
 export type SoundName = 'move' | 'capture' | 'check' | 'good' | 'bad' | 'levelup'
 
 const KEY = 'zugzwang-sound'
@@ -62,11 +62,56 @@ function tone(a: AudioContext, t: number, freq: number, dur: number, gain = 0.12
   o.stop(t + dur + 0.02)
 }
 
+// Echte Aufnahmen (Lichess-Standardklänge, AGPLv3+, siehe public/sounds/README.md).
+const FILES: Partial<Record<SoundName, string>> = { move: 'move', capture: 'capture', check: 'move', good: 'confirm', bad: 'error', levelup: 'notify' }
+const buffers = new Map<string, Promise<AudioBuffer | null>>()
+
+function load(a: AudioContext, file: string): Promise<AudioBuffer | null> {
+  let p = buffers.get(file)
+  if (!p) {
+    p = fetch(`${import.meta.env.BASE_URL}sounds/${file}.mp3`)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => a.decodeAudioData(b))
+      .catch(() => null)
+    buffers.set(file, p)
+  }
+  return p
+}
+
+export function soundVolume(): number {
+  const v = Number(localStorage.getItem(KEY + '-vol') ?? '0.8')
+  return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8
+}
+export function setSoundVolume(v: number) {
+  localStorage.setItem(KEY + '-vol', String(v))
+}
+
 export function playSound(name: SoundName) {
   if (!soundOn()) return
   const a = audio()
   if (!a) return
+  const vol = soundVolume()
+  const file = FILES[name]
   const t = a.currentTime + 0.005
+  if (file) {
+    void load(a, file).then((buf) => {
+      if (!buf) return fallback(a, name, a.currentTime + 0.005)
+      const src = a.createBufferSource()
+      src.buffer = buf
+      const g = a.createGain()
+      g.gain.value = vol
+      src.connect(g).connect(a.destination)
+      src.start()
+      if (name === 'check') tone(a, a.currentTime + 0.04, 880, 0.16, 0.05 * vol, 'sine')
+      if (name === 'levelup') [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone(a, a.currentTime + 0.15 + i * 0.09, f, i === 3 ? 0.45 : 0.14, 0.09 * vol))
+    })
+    return
+  }
+  fallback(a, name, t)
+}
+
+/** Ersatz, falls eine Datei nicht lädt: synthetische Klänge. */
+function fallback(a: AudioContext, name: SoundName, t: number) {
   switch (name) {
     case 'move': knock(a, t, 0.55, 1300); break
     case 'capture': knock(a, t, 0.7, 900); knock(a, t + 0.045, 0.45, 1600); break
