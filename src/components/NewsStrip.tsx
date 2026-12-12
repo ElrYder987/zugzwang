@@ -37,11 +37,11 @@ export function NewsStrip({ onGuess }: { onGuess?: (item: NewsItem) => void }) {
       </div>
       <div className="news-strip">
         {items.map((i) => (
-          <article key={i.id} className={`news-card news-${i.kind}`}>
+          <article key={i.id} className={`news-card news-k-${i.kind}`}>
             <a href={i.url} target="_blank" rel="noreferrer" className="news-link">
               <div className="news-img">
-                {i.image ? <img src={i.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="news-emo">{FALLBACK_LABEL[i.kind]}</span>}
-                {i.kind === 'live' && <span className="news-live">LIVE</span>}
+                {i.image ? <img src={i.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none" }} /> : <span className="news-emo">{FALLBACK_LABEL[i.kind]}</span>}
+                {i.kind === 'live' && <span className="news-badge-live">LIVE</span>}
               </div>
               <div className="news-body">
                 <span className="news-date">{i.kind === 'blog' ? 'Blog · ' : ''}{newsDate(i.date)}</span>

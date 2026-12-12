@@ -447,7 +447,7 @@ main[data-area] .tile .badge { color: var(--accent); }
 .news-img { position: relative; aspect-ratio: 16 / 9; background: #3a3936; display: grid; place-items: center; overflow: hidden; }
 .news-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .news-emo { font: 700 14px/1 var(--font-sans); opacity: .6; text-transform: uppercase; letter-spacing: .08em; }
-.news-live { position: absolute; top: 8px; left: 8px; background: #e5484d; color: #fff; font: 800 11px/1 var(--font-sans); padding: 4px 7px; border-radius: 6px; letter-spacing: .05em; }
+.news-badge-live { position: absolute; top: 8px; left: 8px; background: #e5484d; color: #fff; font: 800 11px/1 var(--font-sans); padding: 4px 7px; border-radius: 6px; letter-spacing: .05em; }
 .news-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
 .news-date { font-size: 12px; opacity: .7; }
 .news-title { font-size: 15px; line-height: 1.25; }
