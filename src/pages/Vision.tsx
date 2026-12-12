@@ -66,6 +66,7 @@ export function Vision({ initial, onFinished, onAbort }: { initial?: Drill; onFi
         {drill === 'hanging' && <HangingScan {...props} />}
         {drill === 'memory' && <Memory {...props} />}
         {drill === 'eval' && <EvalGuess {...props} />}
+        <div className="row shell-actions" />
       </div>
     )
   }
