@@ -4,6 +4,7 @@ import { sanDe } from '../lib/explain'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { View } from '../App'
 import { Board } from '../components/Board'
+import { MiniBoard } from '../components/MiniBoard'
 import { PlayVsEngine } from '../components/PlayVsEngine'
 import { db, getSetting, setSetting, type StoredGame } from '../lib/db'
 import { findBlunderSpots, findScenarios, type BlunderSpot, type Scenario } from '../lib/fromgames'
@@ -48,46 +49,88 @@ export function OwnGames({ onOpen }: { onOpen: (v: View) => void }) {
     )
   }
   // Noch nicht gemeisterte zuerst
-  const order = (list: Scenario[]) => [...list].sort((a, b) => (results[a.id]?.solved ? 1 : 0) - (results[b.id]?.solved ? 1 : 0))
-  const convert = order(scenarios.filter((s) => s.kind === 'convert'))
-  const hold = order(scenarios.filter((s) => s.kind === 'hold'))
+  const order = (list: Scenario[]) => [...list].sort((x, y) => (results[x.id]?.solved ? 1 : 0) - (results[y.id]?.solved ? 1 : 0))
+  return <Overview convert={order(scenarios.filter((s) => s.kind === 'convert'))} hold={order(scenarios.filter((s) => s.kind === 'hold'))} spots={spots} results={results} onPlay={setActive} onSpot={() => setSpot(spots[0])} />
+}
 
-  const Card = ({ s }: { s: Scenario }) => {
-    const r = results[s.id]
-    return (
-      <button className={`tile ${r?.solved ? 'done' : ''}`} onClick={() => setActive(s)}>
-        <span className="badge">{r ? (r.solved ? 'geschafft' : `${r.tries} Versuch${r.tries > 1 ? 'e' : ''}`) : 'neu'}</span>
-        <strong>gegen {s.opponent}</strong>
-        <span className="muted">{fmtDate(s.date)} · Gewinnchance {Math.round(s.win)} %</span>
-      </button>
-    )
-  }
+const TAB_TEXT = {
+  convert: { title: 'Vorteil verwerten', goal: 'Du standst klar auf Gewinn und hast nicht gewonnen. Spiel gegen Stockfish weiter, bis der Vorteil entscheidend ist.', tip: 'Tausche Figuren, wenn du vorne liegst, und sichere deinen König.' },
+  hold: { title: 'Verteidigen', goal: 'Du standst schlechter, aber noch nicht verloren. Halte 15 Züge durch, ohne dass die Stellung kippt.', tip: 'Aktive Figuren und Ruhe sind wichtiger als Hoffnungsschachs.' },
+}
+
+function Overview({ convert, hold, spots, results, onPlay, onSpot }: {
+  convert: Scenario[]; hold: Scenario[]; spots: BlunderSpot[]; results: Results; onPlay: (s: Scenario) => void; onSpot: () => void
+}) {
+  const [tab, setTab] = useState<'convert' | 'hold' | 'spot'>(convert.length ? 'convert' : hold.length ? 'hold' : 'spot')
+  const [pick, setPick] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const list = tab === 'convert' ? convert : tab === 'hold' ? hold : []
+  const sel = list.find((s) => s.id === pick) ?? list[0]
+  const solved = list.filter((s) => results[s.id]?.solved).length
+  const side = (fen: string) => (fen.split(' ')[1] === 'w' ? 'white' : 'black') as 'white' | 'black'
+  const spot = spots[0]
+  const shown = all ? list : list.slice(0, 6)
+  const switchTab = (t: typeof tab) => { setTab(t); setPick(null); setAll(false) }
 
   return (
-    <div>
-      <section className="panel hero">
-        <div>
-          <span className="eyebrow">Partien</span>
-          <h1>Stellungen weiterspielen</h1>
-          <p className="muted">Puzzles kannst du schon gut. In der Partie gehen dir aber Vorteile verloren, und schlechtere Stellungen kippen. Hier übst du genau das, und zwar mit Stellungen aus deinen eigenen chess.com-Partien.</p>
+    <div className="train">
+      <div className="train-board">
+        {tab !== 'spot' && sel ? (
+          <Board fen={sel.fen} orientation={side(sel.fen)} />
+        ) : spot ? (
+          <Board fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" orientation={spot.color} />
+        ) : (
+          <Board fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" orientation="white" />
+        )}
+      </div>
+      <aside className="panel train-side og-side">
+        <h1 className="og-title">Stellungen weiterspielen</h1>
+        <div className="og-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === 'convert'} className={tab === 'convert' ? 'on' : ''} onClick={() => switchTab('convert')}>Verwerten <small>{convert.length}</small></button>
+          <button role="tab" aria-selected={tab === 'hold'} className={tab === 'hold' ? 'on' : ''} onClick={() => switchTab('hold')}>Verteidigen <small>{hold.length}</small></button>
+          <button role="tab" aria-selected={tab === 'spot'} className={tab === 'spot' ? 'on' : ''} onClick={() => switchTab('spot')}>Fehler finden</button>
         </div>
-      </section>
-      <section className="panel">
-        <h2>Vorteil verwerten <span className="muted">· {convert.length}</span></h2>
-        <p className="muted">Du standst klar auf Gewinn und hast nicht gewonnen. Spiel die Stellung gegen Stockfish so weiter, dass der Vorteil entscheidend wird. Tipp: Tausche Figuren, wenn du vorne liegst, sichere deinen König und mach vor jedem Zug den Blunder-Check.</p>
-        <div className="tiles">{convert.slice(0, 12).map((s) => <Card key={s.id} s={s} />)}</div>
-        {!convert.length && <p className="muted">Keine gefunden. Entweder verwertest du deine Vorteile schon, oder es sind noch zu wenige Partien analysiert.</p>}
-      </section>
-      <section className="panel">
-        <h2>Verteidigen <span className="muted">· {hold.length}</span></h2>
-        <p className="muted">Du standst schlechter, aber noch nicht verloren. Halte 15 Züge durch, ohne dass die Stellung kippt. Aktive Figuren und Ruhe sind wichtiger als Hoffnungsschachs.</p>
-        <div className="tiles">{hold.slice(0, 12).map((s) => <Card key={s.id} s={s} />)}</div>
-      </section>
-      <section className="panel">
-        <h2>Fehler finden <span className="muted">· {spots.length}</span></h2>
-        <p className="muted">Ein Ausschnitt deiner Partie läuft ab. Drück auf Stopp, sobald du den Patzer siehst. So lernst du, die gefährlichen Momente in Echtzeit zu spüren.</p>
-        <button className="primary" disabled={!spots.length} onClick={() => setSpot(spots[0])}>Starten</button>
-      </section>
+
+        {tab === 'spot' ? (
+          <div className="og-body">
+            <p>Ein Ausschnitt deiner Partie läuft ab. Drück auf Stopp, sobald du den Patzer siehst.</p>
+            <p className="muted">So lernst du, gefährliche Momente in Echtzeit zu spüren. {spots.length} Ausschnitte aus deinen Partien.</p>
+            <button className="primary big-btn og-go" disabled={!spots.length} onClick={onSpot}>Starten</button>
+          </div>
+        ) : !sel ? (
+          <div className="og-body"><p className="muted">Keine gefunden. Entweder klappt das schon, oder es sind noch zu wenige Partien analysiert.</p></div>
+        ) : (
+          <div className="og-body">
+            <div className="og-progress"><span><b>{solved}</b> von {list.length} geschafft</span><span className="og-bar"><i style={{ width: `${(100 * solved) / list.length}%` }} /></span></div>
+            <p>{TAB_TEXT[tab].goal}</p>
+            <div className="og-current">
+              <b>gegen {sel.opponent}</b>
+              <small>{fmtDate(sel.date)} · Gewinnchance {Math.round(sel.win)} % · du spielst {side(sel.fen) === 'white' ? 'Weiß' : 'Schwarz'}</small>
+            </div>
+            <button className="primary big-btn og-go" onClick={() => onPlay(sel)}>Starten</button>
+            <p className="muted og-tip">Tipp: {TAB_TEXT[tab].tip}</p>
+            <h3 className="og-sub">Weitere Stellungen</h3>
+            <ol className="og-list">
+              {shown.map((s) => {
+                const r = results[s.id]
+                return (
+                  <li key={s.id}>
+                    <button className={`og-row ${s.id === sel.id ? 'on' : ''} ${r?.solved ? 'done' : ''}`} onClick={() => setPick(s.id)}>
+                      <MiniBoard fen={s.fen} flip={side(s.fen) === 'black'} />
+                      <span>
+                        <b>gegen {s.opponent}</b>
+                        <small>{fmtDate(s.date)} · {Math.round(s.win)} %</small>
+                      </span>
+                      {r?.solved ? <em className="og-ok">✓</em> : r ? <em>{r.tries}×</em> : null}
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+            {list.length > 6 && <button className="link" onClick={() => setAll((x) => !x)}>{all ? 'Weniger anzeigen' : `Alle ${list.length} anzeigen`}</button>}
+          </div>
+        )}
+      </aside>
     </div>
   )
 }

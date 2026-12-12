@@ -257,6 +257,8 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
               </div>
             )}
 
+            {viewFen && <a className="link rp-board-link" href={`#/board/${encodeURIComponent(viewFen)}`}>Stellung im Analysebrett öffnen</a>}
+
             <div className="rp-chart"><WinChart moves={moves} start={50} current={ply} onSelect={openAnalysis} /></div>
 
             <div className="movelist" ref={listRef}>
