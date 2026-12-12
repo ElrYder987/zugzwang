@@ -2,7 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import type { View } from '../App'
-import { AreaTiles, useTrainingState, type Area } from '../components/AreaTiles'
+import { useTrainingState, type Area } from '../components/AreaTiles'
 import { Board } from '../components/Board'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { db, type StoredGame as Game } from '../lib/db'
@@ -66,7 +66,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
   return (
     <div className="home">
       <div className="home-top">
-        <HomePuzzle onOpen={() => onOpen({ name: 'daily' })} />
+        <HomePuzzle />
         <aside className="home-side">
           <section className="panel home-plan">
             <div className="home-plan__head">
@@ -108,9 +108,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
         </aside>
       </div>
 
-      <h2 className="home-section">Frei trainieren</h2>
-      <AreaTiles state={state} onPick={pick} />
-
+      <h2 className="home-section">Mehr</h2>
       <div className="home-extras">
         <button className="panel home-extra" onClick={() => onOpen({ name: 'sprint' })}>
           <img src={`${import.meta.env.BASE_URL}pieces/celtic/wQ.svg`} alt="" />
@@ -131,10 +129,10 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
   )
 }
 
-const AREA_NAME: Record<Area, string> = { fehler: 'Meine Fehler', taktik: 'Taktik', endspiel: 'Endspiel', brettblick: 'Brettblick', eroeffnung: 'Eröffnung' }
+const AREA_NAME: Record<Area, string> = { fehler: 'Meine Fehler', taktik: 'Taktik', endspiel: 'Matt & Endspiel', brettblick: 'Brettblick', eroeffnung: 'Eröffnungen' }
 
 /** Das Rätsel des Tages direkt auf der Übersicht spielbar. */
-function HomePuzzle({ onOpen }: { onOpen: () => void }) {
+function HomePuzzle() {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [daily, setDaily] = useState<DailyState | null>(null)
   const [result, setResult] = useState<LineResult | null>(null)
@@ -170,15 +168,14 @@ function HomePuzzle({ onOpen }: { onOpen: () => void }) {
           <small>
             {result
               ? result.clean ? `Gelöst! Motiv: ${motif ?? 'Taktik'}.` : `Das war die Lösung. Motiv: ${motif ?? 'Taktik'}.`
-              : daily?.done ? 'Heute schon erledigt. Morgen kommt ein neues.' : `${side === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Schwierigkeit ${puzzle?.rating ?? '…'}`}
+              : daily?.done ? 'Heute schon erledigt. Morgen kommt ein neues.' : `${side === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Wertung ${puzzle?.rating ?? '…'}`}
           </small>
         </span>
         {result || daily?.done ? (
           <button className="secondary" onClick={() => { setResult(null); setRound((n) => n + 1) }}>Nochmal</button>
         ) : (
-          <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung</button>
+          <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
         )}
-        <button className="link" onClick={onOpen} title="Groß öffnen">Groß</button>
       </div>
     </div>
   )

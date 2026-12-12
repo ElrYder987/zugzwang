@@ -55,7 +55,7 @@ export function Lessons({ initialId, filter, onExit }: { initialId?: string; fil
               <button key={l.id} className={`tile tile--thumb ${done.includes(l.id) ? 'done' : ''}`} onClick={() => setOpen(l.id)}>
                 {(() => { const t = thumbFen(l); return t ? <MiniBoard fen={t.fen} flip={t.flip} /> : <span className="tile-thumb-empty">♞</span> })()}
                 <span className="tile-thumb-text">
-                  <span className="badge">{done.includes(l.id) ? '✓ erledigt' : `ab ~${l.level}`}</span>
+                  <span className="badge">{done.includes(l.id) ? '✓ erledigt' : `ab Elo ${l.level}`}</span>
                   <strong>{l.title}</strong>
                   <span className="muted">{l.summary}</span>
                 </span>

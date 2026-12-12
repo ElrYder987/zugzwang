@@ -108,7 +108,7 @@ export function Sprint({ onBack }: { onBack?: () => void }) {
         {phase === 'end' && (
           <section className="panel center">
             <div className="big">{score}</div>
-            <p className="muted">{score > 0 && score >= best ? 'Neuer Rekord!' : 'gelöste Puzzles'} · zuletzt bei Schwierigkeit {sprintTarget(score)}</p>
+            <p className="muted">{score > 0 && score >= best ? 'Neuer Rekord!' : 'gelöste Puzzles'} · zuletzt bei Wertung {sprintTarget(score)}</p>
             {misses.length > 0 && (
               <p>Übersehen: {misses.map((p) => p.themes.filter((t) => THEME_NAMES[t]).map((t) => THEME_NAMES[t])[0] ?? 'Taktik').join(', ')}. Genau diese Motive lohnen sich im normalen Taktiktraining.</p>
             )}
@@ -166,7 +166,7 @@ export function DailyPuzzle({ compact, onOpen }: { compact?: boolean; onOpen?: (
     return (
       <button className="panel daily-card" onClick={onOpen}>
         <span className="eyebrow">Rätsel des Tages</span>
-        <strong>{state.done ? (state.clean ? 'Gelöst. Morgen gibt es ein neues.' : 'Erledigt. Morgen gibt es ein neues.') : `${sideOf(puzzle) === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Schwierigkeit ${puzzle.rating}`}</strong>
+        <strong>{state.done ? (state.clean ? 'Gelöst. Morgen gibt es ein neues.' : 'Erledigt. Morgen gibt es ein neues.') : `${sideOf(puzzle) === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Wertung ${puzzle.rating}`}</strong>
         <span className="muted">{state.done ? 'Du kannst es dir trotzdem nochmal ansehen.' : 'Ein Puzzle, jeden Tag ein anderes.'}</span>
       </button>
     )
@@ -189,7 +189,7 @@ export function DailyPuzzle({ compact, onOpen }: { compact?: boolean; onOpen?: (
       <aside className="panel train-side">
         <p className="eyebrow">Rätsel des Tages · {new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <h2>{sideOf(puzzle) === 'white' ? 'Weiß' : 'Schwarz'} am Zug</h2>
-        <p className="muted">Schwierigkeit {puzzle.rating}. Nimm dir Zeit: Hier zählt nur, dass du es ohne Fehlversuch schaffst.</p>
+        <p className="muted">Wertung {puzzle.rating}. Nimm dir Zeit: Hier zählt nur, dass du es ohne Fehlversuch schaffst.</p>
         {result ? (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
             <p>{result.clean ? 'Gelöst! +25 XP.' : 'Hier ist die Lösung.'} Motiv: {name ?? 'Taktik'}.</p>

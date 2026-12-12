@@ -57,13 +57,13 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
     <div className="dashboard">
       <section className="panel hero">
         <div>
-          <h1>Training für heute</h1>
-          <p>{dueCount ? `${dueCount} Fehlerkarten für heute.${queue.waiting ? ` ${queue.waiting} weitere kommen nach und nach dran, höchstens ${NEW_PER_DAY} neue pro Tag, die teuersten zuerst.` : ''}` : 'Keine Karten fällig. Importiere neue Partien oder spiel eine langsame Partie.'}</p>
+          <h1>Meine Partien</h1>
+          <p>{dueCount ? `Aus deinen Partien warten heute ${dueCount} Stellungen, in denen du einen Fehler gemacht hast.${queue.waiting ? ` ${queue.waiting} weitere kommen später dran (höchstens ${NEW_PER_DAY} neue am Tag).` : ''}` : 'Heute ist nichts zu wiederholen. Hol neue Partien von chess.com oder spiel eine Partie.'}</p>
         </div>
         <div className="row">
-          <button className="secondary" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
-          <button className="secondary" onClick={() => onOpen({ name: 'mine' })}>Stellungen weiterspielen</button>
-          <button className="primary big-btn" disabled={!dueCount} onClick={() => onOpen({ name: 'train' })}>Training starten</button>
+          <button className="primary big-btn" disabled={!dueCount} onClick={() => onOpen({ name: 'train' })}>Fehler üben</button>
+          <button className="link" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
+          <button className="link" onClick={() => onOpen({ name: 'mine' })}>Stellungen weiterspielen</button>
         </div>
       </section>
 
@@ -133,7 +133,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
                 <td className={g.result}>{g.result === 'win' ? 'Sieg' : g.result === 'loss' ? 'Niederlage' : 'Remis'}</td>
                 <td>{g.analysis ? g.analysis.accuracy.toFixed(1) : '…'}</td>
                 <td>{g.analysis ? g.analysis.counts.blunder : '…'}</td>
-                <td>{g.analysis && <button className="link" onClick={() => onOpen({ name: 'review', gameId: g.id })}>Review</button>}</td>
+                <td>{g.analysis && <button className="link" onClick={() => onOpen({ name: 'review', gameId: g.id })}>Analyse</button>}</td>
               </tr>
             ))}
           </tbody>

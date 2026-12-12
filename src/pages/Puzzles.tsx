@@ -63,7 +63,7 @@ export function Puzzles({ initialTheme, onFinished, limit, onOpen }: { initialTh
                   <button key={t} className="tile tile--emo" onClick={() => setTheme(t)}>
                     <span className="tile-emo" aria-hidden="true">{THEME_EMO[t] ?? '🧩'}</span>
                     <strong>{THEME_NAMES[t]}</strong>
-                    <span className="muted">{s ? `${Math.round((100 * s.solved) / s.tried)} % von ${s.tried}` : 'noch nicht geübt'}</span>
+                    <span className="muted">{s ? `${Math.round((100 * s.solved) / s.tried)} % von ${s.tried}` : ''}</span>
                   </button>
                 )
               })}

@@ -146,7 +146,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         )}
         <div className="row small">
           <button className="link" onClick={() => onOpen({ name: 'review', gameId: card.gameId, ply: card.ply })}>Ganze Partie ansehen</button>
-          <button className="link" onClick={async () => { await db.cards.update(card.id, { dismissed: true }); onDone() }}>Karte ausblenden</button>
+          <button className="link" onClick={async () => { await db.cards.update(card.id, { dismissed: true }); onDone() }}>Nicht mehr zeigen</button>
         </div>
       </aside>
     </div>

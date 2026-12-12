@@ -5,7 +5,7 @@ import { LESSONS } from '../lessons/content'
 import { db } from '../lib/db'
 import { getOpeningCards, LINES } from '../lib/openings'
 import { getProgress, type Progress } from '../lib/progress'
-import { getPuzzleStats, THEME_NAMES, THEMES_FOR_KIND, type PuzzleStats } from '../lib/puzzles'
+import { getPuzzleStats, THEMES_FOR_KIND, type PuzzleStats } from '../lib/puzzles'
 import { isDue } from '../lib/srs'
 import { cardQueue } from '../lib/cardqueue'
 
@@ -64,12 +64,12 @@ export type TrainingState = ReturnType<typeof useTrainingState>
 const ART: Record<Area, string> = { fehler: 'wP', taktik: 'wN', eroeffnung: 'wB', endspiel: 'wK', brettblick: 'wR' }
 
 export function AreaTiles({ state, onPick }: { state: TrainingState; onPick: (a: Area) => void }) {
-  const tiles: { area: Area; eyebrow: string; name: string; count: string }[] = [
-    { area: 'fehler', eyebrow: 'Aus deinen Partien', name: 'Meine Fehler', count: state.mistakesDue ? `${state.mistakesDue} für heute` : 'Nichts fällig' },
-    { area: 'taktik', eyebrow: 'Dein Schwerpunkt', name: 'Taktik', count: `${THEME_NAMES[state.theme] ?? 'Mix'} · ${Math.round(state.stats?.rating ?? 900)}` },
-    { area: 'eroeffnung', eyebrow: state.openingDue ? `${state.openingDue} Linien fällig` : `${state.openingNew} neue Linien`, name: 'Eröffnungen', count: state.openingDue ? 'Wiederholen' : 'Neue Linie' },
-    { area: 'endspiel', eyebrow: state.nextEndgame.title.split(/[:(]/)[0].trim(), name: 'Endspiel', count: `Lektion ${state.endgameIndex}/${state.endgameTotal}` },
-    { area: 'brettblick', eyebrow: state.visionName, name: 'Brettblick', count: '2 Minuten' },
+  const tiles: { area: Area; name: string; count: string }[] = [
+    { area: 'fehler', name: 'Meine Fehler', count: state.mistakesDue ? `${state.mistakesDue} für heute` : 'Nichts fällig' },
+    { area: 'taktik', name: 'Taktik', count: `Wertung ${Math.round(state.stats?.rating ?? 900)}` },
+    { area: 'eroeffnung', name: 'Eröffnungen', count: state.openingDue ? `${state.openingDue} wiederholen` : `${state.openingNew} zu lernen` },
+    { area: 'endspiel', name: 'Matt & Endspiel', count: `Lektion ${state.endgameIndex} von ${state.endgameTotal}` },
+    { area: 'brettblick', name: 'Brettblick', count: '2 Minuten' },
   ]
   return (
     <div className="area-tiles">
@@ -77,7 +77,6 @@ export function AreaTiles({ state, onPick }: { state: TrainingState; onPick: (a:
         <button key={t.area} className={`zz-tile zz-tile--${t.area}`} onClick={() => onPick(t.area)}>
           <span className="zz-tile__pattern" />
           <span>
-            <span className="zz-tile__eyebrow">{t.eyebrow}</span>
             <span className="zz-tile__name">{t.name}</span>
           </span>
           <span className="zz-tile__meta"><span className="zz-tile__count">{t.count}</span></span>

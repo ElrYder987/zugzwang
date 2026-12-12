@@ -78,7 +78,7 @@ export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: 
         {DRILLS.map((d) => (
           <button key={d.id} className="tile tile--emo" onClick={() => setDrill(d.id)}>
             <span className="tile-emo" aria-hidden="true">{DRILL_EMO[d.id] ?? '👁️'}</span>
-            <span className="badge">{best[d.id] ? `Rekord ${best[d.id]}` : 'neu'}</span>
+            <span className="badge">{best[d.id] ? `Rekord ${best[d.id]}` : ''}</span>
             <strong>{d.title}</strong>
             <span className="muted">{d.text}</span>
           </button>
