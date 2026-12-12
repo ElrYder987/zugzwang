@@ -1,109 +1,195 @@
-// Tagesplan: eine Einheit von etwa 30 Minuten, zusammengestellt aus deinen Schwächen.
+// Übersicht: die heutige Einheit als Angebot, Rang und Können, Bereichskacheln, Kennzahlen.
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { View } from '../App'
-import { LESSONS } from '../lessons/content'
+import { AreaTiles, useTrainingState, type Area } from '../components/AreaTiles'
+import { Board } from '../components/Board'
+import { Icon } from '../components/Icon'
 import { db } from '../lib/db'
-import { getOpeningCards, LINES } from '../lib/openings'
-import { getProgress, levelOf, markPlanBlock, today, type Progress } from '../lib/progress'
-import { THEME_NAMES, THEMES_FOR_KIND } from '../lib/puzzles'
-import { isDue, reviveCard } from '../lib/srs'
+import { addXp, levelOf, markPlanBlock, rankOf, today } from '../lib/progress'
+import { masteryOf, THEME_NAMES } from '../lib/puzzles'
 import { Lessons } from './Lessons'
 import { Openings } from './Openings'
 import { PuzzleSession } from './Puzzles'
 import { Train } from './Train'
 import { Vision } from './Vision'
 
-type Block = 'openings' | 'mistakes' | 'tactics' | 'vision' | 'lesson' | 'game'
+const BLOCKS: Area[] = ['fehler', 'taktik', 'endspiel', 'brettblick', 'eroeffnung']
+const fmt = (n: number) => n.toLocaleString('de-DE').replace(/\./g, ' ')
 
-const VISION_ROTATION = ['hanging', 'coords', 'knight', 'memory', 'colors', 'eval'] as const
-
-function dayNumber() {
-  return Math.floor(Date.now() / 86400000)
+function greeting(d = new Date()) {
+  const day = d.toLocaleDateString('de-DE', { weekday: 'long' })
+  const h = d.getHours()
+  const part = h < 11 ? 'morgen' : h < 14 ? 'mittag' : h < 18 ? 'nachmittag' : 'abend'
+  return `${day}${part}`
 }
 
 export function Today({ onOpen }: { onOpen: (v: View) => void }) {
-  const [progress, setProgress] = useState<Progress | null>(null)
-  const [active, setActive] = useState<Block | null>(null)
-  const [openingDue, setOpeningDue] = useState(0)
-  const cards = useLiveQuery(() => db.cards.toArray(), [])
+  const [active, setActive] = useState<Area | null>(null)
+  const state = useTrainingState(active)
+  const lastGame = useLiveQuery(() => db.games.orderBy('endTime').last(), [])
 
-  useEffect(() => {
-    getProgress().then(setProgress)
-    getOpeningCards().then((c) => setOpeningDue(LINES.filter((l) => c[l.id] && isDue(c[l.id])).length))
-  }, [active])
-
-  const mistakesDue = (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).length
-  const theme = useMemo(() => {
-    const counts = new Map<string, number>()
-    for (const c of cards ?? []) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1)
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-    const options = top ? THEMES_FOR_KIND[top] : ['hangingPiece', 'fork', 'mateIn1', 'pin', 'mateIn2', 'skewer']
-    return options[dayNumber() % options.length]
-  }, [cards])
-  const vision = VISION_ROTATION[dayNumber() % VISION_ROTATION.length]
-  const nextLesson = progress ? LESSONS.find((l) => !progress.lessonsDone.includes(l.id)) ?? LESSONS[dayNumber() % LESSONS.length] : null
-
-  if (!progress) return <p className="muted">Lade …</p>
-  const doneToday = progress.plan[today()] ?? []
-  const finish = async (b: Block) => {
+  if (!state.ready || !state.progress || !state.stats) return <p className="muted">Lade …</p>
+  const { progress, stats } = state
+  const doneToday = (progress.plan[today()] ?? []) as string[]
+  const finish = async (b: Area) => {
+    const before = BLOCKS.filter((x) => doneToday.includes(x)).length
     await markPlanBlock(b)
+    if (before === BLOCKS.length - 1 && !doneToday.includes(b)) await addXp(50)
     setActive(null)
   }
 
-  if (active === 'openings') return <Openings onlyDue onFinished={() => finish('openings')} />
-  if (active === 'mistakes') return <Train onOpen={onOpen} limit={5} onFinished={() => finish('mistakes')} />
-  if (active === 'tactics') return <PuzzleSession theme={theme} limit={6} onBack={() => setActive(null)} onFinished={() => finish('tactics')} />
-  if (active === 'vision') return <Vision initial={vision} onFinished={() => finish('vision')} />
-  if (active === 'lesson' && nextLesson) return <Lessons initialId={nextLesson.id} onExit={() => finish('lesson')} />
+  if (active === 'eroeffnung') return <Openings onlyDue={state.openingDue > 0} onFinished={() => finish('eroeffnung')} />
+  if (active === 'fehler') return <Train onOpen={onOpen} limit={5} onFinished={() => finish('fehler')} />
+  if (active === 'taktik') return <PuzzleSession theme={state.theme} limit={6} onBack={() => setActive(null)} onFinished={() => finish('taktik')} />
+  if (active === 'brettblick') return <Vision initial={state.vision} onFinished={() => finish('brettblick')} />
+  if (active === 'endspiel') return <Lessons initialId={state.nextEndgame.id} onExit={() => finish('endspiel')} />
 
-  const blocks: { id: Block; title: string; text: string; minutes: number; disabled?: boolean }[] = [
-    { id: 'openings', title: 'Eröffnungen wiederholen', text: openingDue ? `${openingDue} Linien fällig` : 'Nichts fällig: lerne eine neue Linie', minutes: 4 },
-    { id: 'mistakes', title: 'Deine Fehler', text: mistakesDue ? `${mistakesDue} Karten aus deinen Partien fällig` : 'Keine fälligen Karten', minutes: 6 },
-    { id: 'tactics', title: `Taktik: ${THEME_NAMES[theme]}`, text: '6 Puzzles zu deinem Schwerpunkt', minutes: 8 },
-    { id: 'vision', title: 'Brettblick', text: 'Eine kurze Übung für den Kopf', minutes: 3 },
-    { id: 'lesson', title: `Lektion: ${nextLesson?.title}`, text: nextLesson?.summary ?? '', minutes: 7 },
-    { id: 'game', title: 'Eine langsame Partie', text: 'Trainingspartie mit Coach oder 15+10 auf chess.com', minutes: 20 },
-  ]
+  const pick = (a: Area) => {
+    if (a === 'fehler' && !state.mistakesDue) return onOpen({ name: 'home' })
+    setActive(a)
+  }
+  const done = BLOCKS.filter((b) => doneToday.includes(b)).length
+  const next = BLOCKS.find((b) => !doneToday.includes(b) && (b !== 'fehler' || state.mistakesDue > 0))
   const lvl = levelOf(progress.xp)
+  const mastery = Object.entries(stats.themes)
+    .filter(([t]) => THEME_NAMES[t])
+    .sort((a, b) => b[1].tried - a[1].tried)
+    .slice(0, 4)
+  const summary = [
+    state.mistakesDue ? `${Math.min(5, state.mistakesDue)} eigene Fehler` : null,
+    `6 × ${THEME_NAMES[state.theme]}`,
+    `1 Endspiel`,
+    state.visionName,
+  ].filter(Boolean).join(', ')
   const xpToday = progress.days[today()] ?? 0
-  const doneCount = blocks.filter((b) => doneToday.includes(b.id)).length
 
   return (
-    <div>
-      <section className="panel hero">
-        <div>
-          <h1>Dein Training heute</h1>
-          <p className="muted">{doneCount === blocks.length ? 'Alles erledigt. Stark!' : `${doneCount} von ${blocks.length} Blöcken erledigt · etwa ${blocks.filter((b) => !doneToday.includes(b.id)).reduce((s, b) => s + b.minutes, 0)} Minuten übrig`}</p>
-        </div>
-        <div className="hero-stats">
-          <div className="stat"><span className="big">{xpToday}</span><span className="muted">XP heute</span></div>
-          <div className="stat">
-            <span className="big">Lv {lvl.level}</span>
-            <div className="xpbar"><div style={{ width: `${(100 * lvl.into) / lvl.needed}%` }} /></div>
-            <span className="muted">{lvl.into}/{lvl.needed} XP</span>
+    <div className="overview">
+      <div className="today">
+        <section className="panel today-hero">
+          <span className="zz-hero-glow" />
+          <div className="today-copy">
+            <span className="eyebrow">{greeting()}</span>
+            <h1 className="display-l">{done === BLOCKS.length ? 'Alles geschafft für heute.' : done ? 'Schön, weiter geht’s.' : 'Bereit für ein paar Züge?'}</h1>
+            <p className="muted hero-text">
+              {done === BLOCKS.length
+                ? `Du hast heute ${xpToday} XP gesammelt. Alles Weitere ist Bonus.`
+                : `Heute: ${summary}. Etwa 20 Minuten. Mach so viel, wie du Lust hast.`}
+            </p>
+            <div className="row hero-actions">
+              {next && (
+                <button className="primary big-btn" onClick={() => pick(next)}>
+                  <Icon name="training" /> {done ? 'Weiter' : 'Los geht’s'}
+                </button>
+              )}
+              <button className="link" onClick={() => onOpen({ name: 'training' })}>Selbst wählen</button>
+            </div>
           </div>
-        </div>
-      </section>
-      <div className="plan">
-        {blocks.map((b, i) => {
-          const done = doneToday.includes(b.id)
-          return (
-            <button
-              key={b.id}
-              className={`plan-block ${done ? 'done' : ''}`}
-              onClick={() => (b.id === 'game' ? (markPlanBlock('game'), onOpen({ name: 'play' })) : b.id === 'openings' && !openingDue ? onOpen({ name: 'openings' }) : setActive(b.id))}
-            >
-              <span className="plan-num">{done ? '✓' : i + 1}</span>
-              <span className="plan-body">
-                <strong>{b.title}</strong>
-                <span className="muted">{b.text}</span>
-              </span>
-              <span className="muted">{b.minutes} min</span>
-            </button>
-          )
-        })}
+          <div className="today-ring">
+            <Ring value={done} total={BLOCKS.length} />
+            <span className="zz-eyebrow">Heutige Einheit</span>
+          </div>
+        </section>
+
+        <section className="panel rank-card">
+          <div className="zz-level">
+            <div className="zz-level__badge">{lvl.level}</div>
+            <div>
+              <div className="zz-level__name">{rankOf(lvl.level)}</div>
+              <div className="zz-level__sub">{fmt(progress.xp)} XP · noch {lvl.needed - lvl.into} bis {rankOf(lvl.level + 1)}</div>
+            </div>
+          </div>
+          <div className="zz-xp__bar" style={{ marginTop: 'var(--space-4)' }}>
+            <div className="zz-xp__fill" style={{ width: `${(100 * lvl.into) / lvl.needed}%` }} />
+          </div>
+          <span className="zz-eyebrow" style={{ display: 'block', margin: 'var(--space-5) 0 var(--space-3)' }}>Dein Können</span>
+          {mastery.length ? (
+            <div className="zz-mastery">
+              {mastery.map(([t, st]) => {
+                const m = masteryOf(st)
+                return (
+                  <div key={t} style={{ display: 'contents' }}>
+                    <span className="zz-mastery__name">{THEME_NAMES[t]}</span>
+                    <span className="zz-pips" style={{ ['--pip' as string]: m >= 4 ? 'var(--area-fehler)' : 'var(--area-taktik)' }} title={`Stufe ${m} von 5`}>
+                      {[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < m ? 'on' : ''} />)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="muted">Löse ein paar Taktikaufgaben, dann siehst du hier, welche Motive du schon sicher kannst.</p>
+          )}
+        </section>
+      </div>
+
+      <AreaTiles state={state} onPick={pick} />
+
+      <div className="grid2 bottom-row">
+        <section className="panel stats-card">
+          <div className="zz-stat">
+            <span className="zz-eyebrow">Taktik</span>
+            <span className="zz-stat__v">{Math.round(stats.rating)}</span>
+            <span className="zz-stat__d">{stats.played} Aufgaben</span>
+          </div>
+          <div className="zz-stat">
+            <span className="zz-eyebrow">Heute</span>
+            <span className="zz-stat__v">{xpToday}</span>
+            <span className="zz-stat__d">XP gesammelt</span>
+          </div>
+          <div className="zz-stat">
+            <span className="zz-eyebrow">Lektionen</span>
+            <span className="zz-stat__v">{progress.lessonsDone.length}</span>
+            <span className="zz-stat__d">abgeschlossen</span>
+          </div>
+        </section>
+        <section className={`panel last-game ${lastGame ? 'has-game' : ''}`}>
+          {lastGame ? (
+            <>
+              <div className="mini-board"><Board fen={lastFen(lastGame.pgn)} orientation={lastGame.color} coordinates={false} /></div>
+              <div>
+                <span className="zz-eyebrow">Letzte Partie · {new Date(lastGame.endTime * 1000).toLocaleDateString('de-DE')}</span>
+                <h2 style={{ marginTop: 6 }}>{lastGame.result === 'win' ? 'Gewonnen' : lastGame.result === 'draw' ? 'Remis' : 'Verloren'} gegen {lastGame.opponent}</h2>
+                <p className="muted">
+                  {lastGame.analysis ? `${lastGame.analysis.counts.blunder} Blunder, ${lastGame.analysis.counts.mistake} Mistakes. Genauigkeit ${lastGame.analysis.accuracy.toFixed(1).replace('.', ',')}.` : 'Noch nicht analysiert.'}
+                </p>
+                <button className="secondary" onClick={() => onOpen({ name: 'review', gameId: lastGame.id })}><Icon name="review" /> Ansehen</button>
+              </div>
+            </>
+          ) : (
+            <div>
+              <span className="zz-eyebrow">Partien</span>
+              <h2 style={{ marginTop: 6 }}>Hol deine chess.com-Partien</h2>
+              <p className="muted">Aus deinen eigenen Fehlern entstehen die wertvollsten Trainingskarten.</p>
+              <button className="secondary" onClick={() => onOpen({ name: 'home' })}><Icon name="review" /> Partien importieren</button>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   )
+}
+
+function Ring({ value, total }: { value: number; total: number }) {
+  const r = 70
+  const c = 2 * Math.PI * r
+  const done = value >= total
+  return (
+    <div className="zz-ring">
+      <svg width="168" height="168" viewBox="0 0 168 168">
+        <circle className="zz-ring__track" cx="84" cy="84" r={r} strokeWidth="14" />
+        <circle className={`zz-ring__fill ${done ? 'zz-ring__fill--done' : ''}`} cx="84" cy="84" r={r} strokeWidth="14" strokeDasharray={c} strokeDashoffset={c * (1 - value / total)} />
+      </svg>
+      <div className="zz-ring__label">
+        <div className="zz-ring__value">{value}</div>
+        <div className="zz-ring__unit">von {total}</div>
+      </div>
+    </div>
+  )
+}
+
+function lastFen(pgn: string): string {
+  const m = pgn.match(/\[CurrentPosition "([^"]+)"\]/)
+  return m ? m[1] : 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 }

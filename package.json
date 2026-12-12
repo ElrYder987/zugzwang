@@ -12,6 +12,9 @@
     "puzzles:lichess": "curl -sfL https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | node scripts/build-puzzles.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/martian-mono": "^5.3.1",
     "@lichess-org/chessground": "^10.1.1",
     "chess.js": "^1.4.0",
     "dexie": "^4.4.7",

@@ -69,6 +69,8 @@ export interface GameAnalysis {
   moves: MoveReview[]
   mistakes: Mistake[]
   plies: number
+  /** 2 = chess.com-Schwellen */
+  labelsVersion?: number
 }
 
 export interface AnalyzeOptions {
@@ -258,6 +260,7 @@ export async function analyzeGame(
     moves,
     mistakes,
     plies: history.length,
+    labelsVersion: 2,
   }
 }
 

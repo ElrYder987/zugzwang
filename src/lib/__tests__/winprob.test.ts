@@ -14,10 +14,10 @@ describe('winPercent', () => {
 
 describe('classify', () => {
   it('nutzt die Lichess-Schwellen', () => {
-    expect(classify(5)).toBeNull()
-    expect(classify(12)).toBe('inaccuracy')
-    expect(classify(25)).toBe('mistake')
-    expect(classify(40)).toBe('blunder')
+    expect(classify(4)).toBeNull()
+    expect(classify(7)).toBe('inaccuracy')
+    expect(classify(12)).toBe('mistake')
+    expect(classify(25)).toBe('blunder')
   })
 })
 

@@ -142,6 +142,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     await db.games.update(id, { analysis, analyzedAt: Date.now() })
     for (const mk of analysis.mistakes) if (!(await db.cards.get(mk.id))) await db.cards.put({ ...mk, card: newCard(), reviews: 0, lapses: 0 })
     setSaving(false)
+    sessionStorage.setItem('zugzwang-summary', id)
     onOpen({ name: 'review', gameId: id })
   }
 

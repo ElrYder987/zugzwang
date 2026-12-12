@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Dashboard } from './pages/Dashboard'
+import { Icon, type IconName } from './components/Icon'
+import { Rewards } from './components/Rewards'
+import { TrainingHub } from './pages/TrainingHub'
 import { Lessons } from './pages/Lessons'
 import { Look } from './pages/Look'
 import { Openings } from './pages/Openings'
@@ -21,22 +24,28 @@ export type View =
   | { name: 'vision' }
   | { name: 'play' }
   | { name: 'look' }
+  | { name: 'training' }
 
-const NAV: { name: View['name']; label: string }[] = [
-  { name: 'today', label: 'Heute' },
-  { name: 'puzzles', label: 'Taktik' },
-  { name: 'lessons', label: 'Lektionen' },
-  { name: 'openings', label: 'Eröffnungen' },
-  { name: 'vision', label: 'Brettblick' },
-  { name: 'play', label: 'Spielen' },
-  { name: 'home', label: 'Partien' },
-  { name: 'train', label: 'Fehler' },
+// Alle Seiten, die über die Adresse erreichbar sind.
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training']
+
+// Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
+const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
+  { name: 'today', label: 'Übersicht', icon: 'uebersicht', covers: ['today'] },
+  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play'] },
+  { name: 'openings', label: 'Eröffnungen', icon: 'eroeffnung', covers: ['openings'] },
+  { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review'] },
 ]
+
+// Bereichsfarbe als Akzent innerhalb eines Bereichs.
+const AREA_OF: Partial<Record<View['name'], string>> = {
+  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', home: 'fehler', review: 'fehler',
+}
 
 function parseHash(): View {
   const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/')
   if (name === 'review' && rest[0]) return { name: 'review', gameId: decodeURIComponent(rest[0]), ply: rest[1] ? Number(rest[1]) : undefined }
-  if (NAV.some((n) => n.name === name) || name === 'look') return { name } as View
+  if (PAGES.includes(name as View['name'])) return { name } as View
   return { name: 'today' }
 }
 
@@ -65,15 +74,24 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <button className="brand" onClick={() => setView({ name: 'today' })}>♞ Zugzwang</button>
+        <button className="brand" onClick={() => setView({ name: 'today' })}>
+          <img src={`${import.meta.env.BASE_URL}mark-nacht.svg`} alt="" />
+          zugzwang
+        </button>
         <nav>
           {NAV.map((n) => (
-            <button key={n.name} className={view.name === n.name ? 'active' : ''} onClick={() => setView({ name: n.name } as View)}>{n.label}</button>
+            <button key={n.name} className={n.covers.includes(view.name) ? 'active' : ''} onClick={() => setView({ name: n.name } as View)}>
+              <Icon name={n.icon} />
+              <span className="nav-label">{n.label}</span>
+            </button>
           ))}
-          <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Brett und Figuren" aria-label="Brett und Figuren" onClick={() => setView({ name: 'look' })}>⚙</button>
         </nav>
+        <Rewards />
+        <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Brett und Figuren" aria-label="Brett und Figuren" onClick={() => setView({ name: 'look' })}>
+          <Icon name="einstellungen" />
+        </button>
       </header>
-      <main key={`${toHash(view)}-${navCount}`}>
+      <main key={`${toHash(view)}-${navCount}`} data-area={AREA_OF[view.name] ?? undefined}>
         {view.name === 'today' && <Today onOpen={setView} />}
         {view.name === 'home' && <Dashboard onOpen={setView} />}
         {view.name === 'review' && <Review gameId={view.gameId} initialPly={view.ply} onBack={() => setView({ name: 'home' })} />}
@@ -84,6 +102,7 @@ export default function App() {
         {view.name === 'vision' && <Vision />}
         {view.name === 'play' && <PlayBot onOpen={setView} />}
         {view.name === 'look' && <Look />}
+        {view.name === 'training' && <TrainingHub onOpen={setView} />}
       </main>
     </div>
   )

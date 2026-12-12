@@ -45,3 +45,29 @@ export async function analyzePending(onProgress?: (p: AnalyzeProgress) => void, 
   }
   return done
 }
+
+/**
+ * Ältere Analysen nutzten die Lichess-Schwellen (10/20/30). Auf die chess.com-Schwellen
+ * (Excellent < 2, Good < 5, Inaccuracy < 10, Mistake < 20, Blunder) umrechnen, ohne neu zu analysieren.
+ */
+export async function migrateLabels(): Promise<void> {
+  const KEEP = new Set(['brilliant', 'great', 'best', 'book', 'miss'])
+  const games = await db.games.toArray()
+  for (const g of games) {
+    const a = g.analysis
+    if (!a || a.labelsVersion === 2) continue
+    const labelCounts: typeof a.labelCounts = { white: {}, black: {} }
+    const counts = { inaccuracy: 0, mistake: 0, blunder: 0 }
+    for (const m of a.moves) {
+      if (!KEEP.has(m.label)) {
+        m.label = m.loss >= 20 ? 'blunder' : m.loss >= 10 ? 'mistake' : m.loss >= 5 ? 'inaccuracy' : m.loss < 2 ? 'excellent' : 'good'
+      }
+      labelCounts[m.color][m.label] = (labelCounts[m.color][m.label] ?? 0) + 1
+      if (m.color === g.color) {
+        const sev = m.loss >= 20 ? 'blunder' : m.loss >= 10 ? 'mistake' : m.loss >= 5 ? 'inaccuracy' : null
+        if (sev) counts[sev]++
+      }
+    }
+    await db.games.update(g.id, { analysis: { ...a, labelCounts, counts, labelsVersion: 2 } })
+  }
+}

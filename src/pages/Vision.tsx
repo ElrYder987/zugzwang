@@ -6,7 +6,7 @@ import { playUci } from '../lib/analyze'
 import { getSetting, setSetting } from '../lib/db'
 import { hangingPieces } from '../lib/hanging'
 import { getEngine } from '../lib/pipeline'
-import { addXp } from '../lib/progress'
+import { addXp, signalWrong } from '../lib/progress'
 import { loadTheme, type Puzzle } from '../lib/puzzles'
 import { isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
 import { winPercent } from '../lib/winprob'
@@ -176,7 +176,10 @@ function Colors({ onDone, onBack }: DrillProps) {
     if (isLight(sq) === light) {
       scoreRef.current++
       setScore(scoreRef.current)
-    } else setWrong((w) => w + 1)
+    } else {
+      setWrong((w) => w + 1)
+      signalWrong()
+    }
     setSq(randomSquare())
   }
   useEffect(() => {

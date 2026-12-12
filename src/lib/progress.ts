@@ -64,3 +64,18 @@ export function levelOf(xp: number): { level: number; into: number; needed: numb
   }
   return { level, into: rest, needed: need }
 }
+
+const RANKS = ['Bauer', 'Springer', 'Läufer', 'Turm', 'Dame', 'König']
+const ROMAN = ['I', 'II', 'III']
+
+/** Rang zum Level: Bauer I–III, Springer I–III … König III, danach Großmeister. */
+export function rankOf(level: number): string {
+  const i = level - 1
+  if (i >= RANKS.length * 3) return 'Großmeister'
+  return `${RANKS[Math.floor(i / 3)]} ${ROMAN[i % 3]}`
+}
+
+/** Falscher Zug: das Brett wackelt kurz (siehe Board). */
+export function signalWrong() {
+  window.dispatchEvent(new Event('zugzwang-wrong'))
+}
