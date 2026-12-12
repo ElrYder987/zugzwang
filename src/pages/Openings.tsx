@@ -45,7 +45,7 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
           <h1>Eröffnungen</h1>
           <p className="muted">Ein kleines Repertoire mit Ideen statt langer Theorie. Weiß: 1.e4 mit Italienisch oder 1.d4 mit dem London-System. Schwarz: 1...e5 oder Caro-Kann gegen 1.e4, 1...d5 gegen 1.d4. Lern zuerst eine Variante pro Farbe.</p>
         </div>
-        <button className="primary big-btn" disabled={!due.length} onClick={() => setQueue(due)}>{due.length ? `${due.length} Linien wiederholen` : 'Heute nichts zu wiederholen'}</button>
+        {due.length > 0 && <button className="primary big-btn" onClick={() => setQueue(due)}>{`${due.length} Linien wiederholen`}</button>}
       </section>
       <FromGames games={games ?? []} />
       {(['white', 'black'] as const).map((color) => (
