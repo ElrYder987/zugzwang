@@ -104,4 +104,44 @@ export const REPERTOIRE: OpeningLine[] = [
     moves: 'Nf3 d5 g3 Nf6 Bg2 c6 O-O Bg4',
     notes: { 1: 'Zentrum nehmen.', 5: 'Stützt d5 und öffnet die Dame.', 7: 'Aktiver Läufer vor ...e6.' },
   },
+  {
+    id: 'w-london-main', name: 'London: gegen ...d5 und ...Sf6', color: 'white', group: '1.d4: London-System',
+    moves: 'd4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2',
+    notes: { 0: 'Zentrum besetzen. Im London-System spielst du fast immer denselben Aufbau.', 2: 'Der Läufer kommt vor e3 heraus, sonst wäre er eingesperrt.', 4: 'Stützt d4 und öffnet den Läufer f1.', 6: 'Entwickeln, deckt d4 und h2.', 8: 'Läufer gegen Läufer: Auf g3 tauschst du nicht freiwillig ab und behältst die Struktur.', 10: 'Der Läufer zielt auf h7, den König von Schwarz.', 12: 'Das Dreieck c3, d4, e3 ist dein Fundament.', 14: 'Springer über d2, damit c3 frei bleibt. Danach Rochade und eventuell Se5.' },
+  },
+  {
+    id: 'w-london-kid', name: 'London: gegen Königsindisch (...g6)', color: 'white', group: '1.d4: London-System',
+    moves: 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5 c3',
+    notes: { 2: 'Gleicher Aufbau, egal was Schwarz macht.', 4: 'Stützt d4.', 6: 'Entwickeln.', 8: 'Gegen ...g6 steht der Läufer auf e2 besser: ...Sh5 kann ihn nicht jagen.', 10: 'Fluchtfeld für den Läufer f4, falls ...Sh5 kommt.', 12: 'Hält d4. Danach Rochade und Sbd2.' },
+  },
+  {
+    id: 'w-london-c5', name: 'London: gegen frühes ...c5', color: 'white', group: '1.d4: London-System',
+    moves: 'd4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2 e6 Ngf3 Bd6 Bg3 O-O Bd3',
+    notes: { 4: 'Ruhig bleiben: Nicht auf c5 schlagen, einfach den Aufbau spielen.', 6: 'Das Dreieck steht, d4 ist sicher.', 8: 'Springer über d2, damit c3 gedeckt bleibt und Db6 keinen Bauern gewinnt.', 10: 'Entwickeln.', 12: 'Den Läufer nicht gegen d6 tauschen lassen, das würde deine Struktur verbiegen.', 14: 'Alle Figuren entwickelt. Als Nächstes Rochade.' },
+  },
+  {
+    id: 'b-caro-advance', name: 'Caro-Kann: Vorstoß (3.e5)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
+    moves: 'e4 c6 d4 d5 e5 Bf5 Nf3 e6 Be2 Nd7 O-O Ne7',
+    notes: { 1: 'Bereitet ...d5 vor, ohne den Bauern einzustellen.', 3: 'Jetzt greift Schwarz e4 an.', 5: 'Das Wichtigste im Caro-Kann: Der helle Läufer kommt vor ...e6 heraus.', 7: 'Erst jetzt ...e6. Der Läufer steht schon draußen.', 9: 'Flexibel. Der Springer kann nach b6 oder f8 und deckt c5.', 11: 'Der Springer geht über e7 nach g6 oder c8, f6 ist durch den Bauern e5 blockiert.' },
+  },
+  {
+    id: 'b-caro-exchange', name: 'Caro-Kann: Abtausch', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
+    moves: 'e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 Qb3 Qd7',
+    notes: { 5: 'Mit dem c-Bauern zurückschlagen: Die Mitte bleibt bei dir.', 7: 'Entwickeln und d4 angreifen.', 9: 'Natürliche Entwicklung.', 11: 'Aktiv: Der Läufer kommt heraus, bevor ...e6 ihn einsperrt.', 13: 'Deckt b7 ohne Probleme. Danach ...e6 und Rochade.' },
+  },
+  {
+    id: 'b-caro-classical', name: 'Caro-Kann: Klassisch (3.Sc3)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
+    moves: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 Nf3 Nd7 Bd3 Bxd3 Qxd3 e6',
+    notes: { 5: 'Schlagen, sonst gerät dein d-Bauer unter Druck.', 7: 'Der Läufer kommt mit Tempo heraus.', 9: 'Rückzug, der Läufer bleibt aktiv.', 11: 'Verhindert Se5 und bereitet ...Sgf6 vor.', 13: 'Einfach tauschen: Weiß verliert seinen besten Angreifer.', 15: 'Solide. Danach ...Sgf6, ...Le7 und Rochade.' },
+  },
+  {
+    id: 'b-caro-panov', name: 'Caro-Kann: Panow-Angriff (4.c4)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
+    moves: 'e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Be7 cxd5 Nxd5',
+    notes: { 7: 'Greift d5 an und entwickelt.', 9: 'Stützt d5. Der Läufer f8 wird frei.', 11: 'Entwickeln und dann rochieren.', 13: 'Der Springer steht stark auf d5. Weiß hat einen isolierten d-Bauern: dein langfristiges Ziel.' },
+  },
+  {
+    id: 'b-caro-twoknights', name: 'Caro-Kann: Zwei Springer', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
+    moves: 'e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 e6 d4 Nf6',
+    notes: { 3: 'Wie immer: ...d5.', 5: 'Der Läufer fesselt den Springer.', 7: 'Tauschen. Das Läuferpaar ist hier weniger wichtig als eine gesunde Struktur.', 9: 'Solide Mitte.', 11: 'Entwickeln. Danach ...Sbd7, ...Le7 und Rochade.' },
+  },
 ]

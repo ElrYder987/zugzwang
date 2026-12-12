@@ -1,17 +1,20 @@
 // Taktik-Training mit Lichess-Puzzles nach Motiv und eigenem Puzzle-Rating.
 import { useEffect, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
+import type { View } from '../App'
 import { addXp } from '../lib/progress'
+import { DailyPuzzle } from './Sprint'
 import { getPuzzleStats, loadIndex, loadTheme, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
 
 const GROUPS: { title: string; themes: string[] }[] = [
-  { title: 'Grundmotive', themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece'] },
-  { title: 'Mattbilder', themes: ['mateIn1', 'mateIn2', 'backRankMate', 'doubleCheck'] },
-  { title: 'Fortgeschritten', themes: ['deflection', 'attraction', 'sacrifice', 'defensiveMove'] },
-  { title: 'Nach Phase', themes: ['opening', 'middlegame', 'endgame', 'pawnEndgame', 'rookEndgame', 'promotion'] },
+  { title: 'Grundmotive', themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'xRayAttack'] },
+  { title: 'Matt finden', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'doubleCheck', 'exposedKing', 'kingsideAttack'] },
+  { title: 'Mattmuster', themes: ['smotheredMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'hookMate', 'dovetailMate'] },
+  { title: 'Fortgeschritten', themes: ['deflection', 'attraction', 'sacrifice', 'capturingDefender', 'intermezzo', 'quietMove', 'clearance', 'defensiveMove', 'zugzwang'] },
+  { title: 'Nach Phase', themes: ['opening', 'middlegame', 'endgame', 'pawnEndgame', 'rookEndgame', 'queenEndgame', 'knightEndgame', 'bishopEndgame', 'advancedPawn', 'promotion'] },
 ]
 
-export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: string; onFinished?: (solved: number, total: number) => void; limit?: number }) {
+export function Puzzles({ initialTheme, onFinished, limit, onOpen }: { initialTheme?: string; onFinished?: (solved: number, total: number) => void; limit?: number; onOpen?: (v: View) => void }) {
   const [index, setIndex] = useState<Record<string, number>>({})
   const [theme, setTheme] = useState<string | null>(initialTheme ?? null)
   const [stats, setStats] = useState<PuzzleStats | null>(null)
@@ -31,6 +34,16 @@ export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: st
           </div>
           {stats && <div className="stat"><span className="big">{stats.rating}</span><span className="muted">Dein Puzzle-Rating · {stats.played} gelöst/versucht</span></div>}
         </section>
+        {onOpen && (
+          <div className="quick-tiles">
+            <DailyPuzzle compact onOpen={() => onOpen({ name: 'daily' })} />
+            <button className="panel daily-card" onClick={() => onOpen({ name: 'sprint' })}>
+              <span className="eyebrow">Puzzle-Sprint</span>
+              <strong>3 Minuten, 3 Fehler</strong>
+              <span className="muted">Wie viele schaffst du, bevor die Zeit abläuft?</span>
+            </button>
+          </div>
+        )}
         {GROUPS.map((g) => (
           <section className="panel" key={g.title}>
             <h2>{g.title}</h2>
