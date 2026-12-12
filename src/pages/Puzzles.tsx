@@ -57,7 +57,7 @@ function Overview({ index, stats, onStart }: { index: Record<string, number>; st
   const s = stats?.themes[sel]
   const toMove = preview && preview.fen.split(' ')[1] === 'w' ? 'black' : 'white'
   return (
-    <div className="train">
+    <div className="train train--preview">
       <div className="train-board">
         <Board fen={preview?.fen ?? '8/8/8/8/8/8/8/8 w - - 0 1'} orientation={toMove} />
       </div>

@@ -73,7 +73,7 @@ function Overview({ convert, hold, spots, results, onPlay, onSpot }: {
   const switchTab = (t: typeof tab) => { setTab(t); setPick(null); setAll(false) }
 
   return (
-    <div className="train">
+    <div className="train train--preview">
       <div className="train-board">
         {tab !== 'spot' && sel ? (
           <Board fen={sel.fen} orientation={side(sel.fen)} />

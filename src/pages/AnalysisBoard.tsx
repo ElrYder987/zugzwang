@@ -65,19 +65,33 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
   }
 
   return (
-    <div className="train-shell">
-      <div className="panel shell-head">
-        <h2>Analysebrett</h2>
-        <p className="muted">Zieh beliebige Züge für beide Seiten. Stockfish zeigt die Bewertung und die drei besten Fortsetzungen (blauer Pfeil: bester Zug).</p>
+    <div className="train">
+      <div className="train-board">
+        <div className="board-row">
+          <EvalBar winWhite={whiteScore ? winPercent(whiteScore) : 50} score={whiteScore ?? { cp: 0 }} orientation={orientation} />
+          <Board fen={fen} orientation={orientation} interactive onMove={onMove} lastMove={cursor > 0 ? [moves[cursor - 1].slice(0, 2), moves[cursor - 1].slice(2, 4)] : null} arrows={arrows} />
+        </div>
       </div>
-      <div className="train">
-        <div className="train-board">
-          <div className="board-row">
-            <EvalBar winWhite={whiteScore ? winPercent(whiteScore) : 50} score={whiteScore ?? { cp: 0 }} orientation={orientation} />
-            <Board fen={fen} orientation={orientation} interactive onMove={onMove} lastMove={cursor > 0 ? [moves[cursor - 1].slice(0, 2), moves[cursor - 1].slice(2, 4)] : null} arrows={arrows} />
+      <aside className="panel train-side og-side ab-side">
+        <div className="ab-head">
+          <h1 className="og-title">Analysebrett</h1>
+          <div className="ab-tools">
+            <button className="link" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title="Brett drehen">Drehen</button>
+            <button className="link" onClick={() => setLoadOpen((x) => !x)} title="Stellung als FEN oder Partie als PGN laden">Laden</button>
+            <button className="link" onClick={() => { setStart(START_FEN); setMoves([]); setCursor(0) }}>Neu</button>
           </div>
         </div>
-        <aside className="panel train-side">
+        {loadOpen && (
+          <div className="pgn-paste">
+            <textarea rows={4} value={loadText} onChange={(e) => setLoadText(e.target.value)} placeholder="FEN oder PGN einfügen" aria-label="FEN oder PGN" autoFocus />
+            <div className="row">
+              <button className="secondary" onClick={load} disabled={!loadText.trim()}>Übernehmen</button>
+              <button className="link" onClick={() => { setLoadOpen(false); setLoadError(null) }}>Schließen</button>
+            </div>
+            {loadError && <p className="feedback bad">{loadError}</p>}
+          </div>
+        )}
+        <div className="ab-engine">
           {current?.lines?.length ? (
             <ol className="engine-lines">
               {current.lines.map((l, i) => (
@@ -88,33 +102,22 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
               ))}
             </ol>
           ) : <p className="muted">{overText(fen) ?? 'Stockfish rechnet …'}</p>}
-          <div className="board-moves">
-            {line.length > 1 ? line.slice(1).map((p, i) => (
-              <button key={i} className={`board-move ${cursor === i + 1 ? 'on' : ''}`} onClick={() => setCursor(i + 1)}>
-                {((start.split(' ')[1] === 'w' ? i : i + 1) % 2 === 0) && <span className="move-no">{Math.floor((start.split(' ')[1] === 'w' ? i : i + 1) / 2) + Number(start.split(' ')[5] ?? 1)}.</span>}
-                {sanDe(p.san ?? '')}
-              </button>
-            )) : <p className="muted">Noch keine Züge.</p>}
-          </div>
-          {loadOpen && (
-            <div className="pgn-paste">
-              <textarea rows={4} value={loadText} onChange={(e) => setLoadText(e.target.value)} placeholder="FEN oder PGN" aria-label="FEN oder PGN" />
-              <div className="row">
-                <button className="secondary" onClick={load} disabled={!loadText.trim()}>Übernehmen</button>
-                <button className="link" onClick={() => { setLoadOpen(false); setLoadError(null) }}>Schließen</button>
-              </div>
-              {loadError && <p className="feedback bad">{loadError}</p>}
-            </div>
-          )}
-        </aside>
-      </div>
-      <div className="row shell-actions">
-        <button className="secondary" aria-label="Zug zurück" onClick={() => setCursor((c) => Math.max(0, c - 1))} disabled={cursor === 0}>◀</button>
-        <button className="secondary" aria-label="Zug vor" onClick={() => setCursor((c) => Math.min(line.length - 1, c + 1))} disabled={cursor >= line.length - 1}>▶</button>
-        <button className="link" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title="Brett drehen">Drehen</button>
-        <button className="link" onClick={() => setLoadOpen(true)} title="Stellung als FEN oder Partie als PGN laden">Laden</button>
-        <button className="link" onClick={() => { setStart(START_FEN); setMoves([]); setCursor(0) }}>Neu</button>
-      </div>
+        </div>
+        <div className="board-moves ab-moves">
+          {line.length > 1 ? line.slice(1).map((p, i) => (
+            <button key={i} className={`board-move ${cursor === i + 1 ? 'on' : ''}`} onClick={() => setCursor(i + 1)}>
+              {((start.split(' ')[1] === 'w' ? i : i + 1) % 2 === 0) && <span className="move-no">{Math.floor((start.split(' ')[1] === 'w' ? i : i + 1) / 2) + Number(start.split(' ')[5] ?? 1)}.</span>}
+              {sanDe(p.san ?? '')}
+            </button>
+          )) : <p className="muted">Zieh beliebige Züge für beide Seiten. Stockfish zeigt die Bewertung und die drei besten Fortsetzungen, der blaue Pfeil den besten Zug.</p>}
+        </div>
+        <div className="ab-nav">
+          <button className="secondary" aria-label="Zum Anfang" onClick={() => setCursor(0)} disabled={cursor === 0}>⏮</button>
+          <button className="secondary" aria-label="Zug zurück" onClick={() => setCursor((c) => Math.max(0, c - 1))} disabled={cursor === 0}>◀</button>
+          <button className="secondary" aria-label="Zug vor" onClick={() => setCursor((c) => Math.min(line.length - 1, c + 1))} disabled={cursor >= line.length - 1}>▶</button>
+          <button className="secondary" aria-label="Zum Ende" onClick={() => setCursor(line.length - 1)} disabled={cursor >= line.length - 1}>⏭</button>
+        </div>
+      </aside>
     </div>
   )
 }

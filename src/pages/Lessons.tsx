@@ -55,7 +55,7 @@ function Overview({ cats, done, title, onOpen }: { cats: Category[]; done: strin
   const isDone = done.includes(sel.id)
   const nDone = all.filter((l) => done.includes(l.id)).length
   return (
-    <div className="train">
+    <div className="train train--preview">
       <div className="train-board">
         <Board fen={t?.fen ?? START} orientation={t?.flip ? 'black' : 'white'} />
       </div>

@@ -66,7 +66,7 @@ function Overview({ cards, due, games, onOpen, onDue }: { cards: Record<string, 
   }
 
   return (
-    <div className="train">
+    <div className="train train--preview">
       <div className="train-board">
         <Board fen={sel.fens[sel.fens.length - 1]} orientation={color} />
       </div>
