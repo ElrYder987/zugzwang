@@ -14,7 +14,8 @@ type Load = { state: 'loading' } | { state: 'ready'; games: GuessGame[]; source:
 export function GuessMove({ roundId }: { roundId?: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [game, setGame] = useState<GuessGame | null>(null)
-  const [side, setSide] = useState<'white' | 'black'>('white')
+  const [side, setSide] = useState<'white' | 'black' | null>(null)
+  const [pick, setPick] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -36,36 +37,54 @@ export function GuessMove({ roundId }: { roundId?: string }) {
     }
   }, [roundId])
 
-  if (game) return <GuessPlay game={game} side={side} onBack={() => setGame(null)} />
+  if (game) return <GuessPlay game={game} side={side ?? (game.result === '0-1' ? 'black' : 'white')} onBack={() => setGame(null)} />
 
+  const games = load.state === 'ready' ? load.games : []
+  const sel = games.find((g) => g.id === pick) ?? games[0]
+  const winner = sel?.result === '0-1' ? 'black' : 'white'
+  const mySide = side ?? winner
+  const preview = sel ? sel.moves[Math.min(sel.startPly, sel.moves.length - 1)]?.fen : undefined
   return (
-    <div className="page guess-page">
-      <span className="eyebrow">Zug raten</span>
-      <h1>Zug raten</h1>
-      <p className="muted">
-        Du spielst eine echte Profipartie nach und findest selbst die Züge einer Seite. Stockfish vergleicht jeden deiner Züge mit dem Partiezug: Genau getroffen gibt 5 Punkte, ein gleich starker Zug 4.
-      </p>
-      {load.state === 'loading' && <p className="muted">Lade Partien …</p>}
-      {load.state === 'ready' && (
-        <>
-          {load.source === 'classic' && <p className="muted">{load.note} Hier ein Klassiker zum Raten.</p>}
-          <div className="row" style={{ gap: 8, margin: '12px 0' }}>
-            <span className="muted">Ich rate die Züge von</span>
-            <button className={side === 'white' ? 'secondary' : 'link'} aria-pressed={side === 'white'} onClick={() => setSide('white')}>Weiß</button>
-            <button className={side === 'black' ? 'secondary' : 'link'} aria-pressed={side === 'black'} onClick={() => setSide('black')}>Schwarz</button>
-          </div>
-          <div className="guess-list">
-            {load.games.map((g) => (
-              <button key={g.id} className="panel guess-game" onClick={() => setGame(g)}>
-                <strong>{g.white}{g.whiteElo ? ` (${g.whiteElo})` : ''}</strong>
-                <span className="muted">gegen</span>
-                <strong>{g.black}{g.blackElo ? ` (${g.blackElo})` : ''}</strong>
-                <span className="muted">{g.event ?? ''} · {Math.ceil(g.moves.length / 2)} Züge · {g.result === '*' ? 'läuft noch' : g.result}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+    <div className="train train--preview">
+      <div className="train-board">
+        <Board fen={preview ?? 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'} orientation={mySide} />
+      </div>
+      <aside className="panel train-side og-side">
+        <h1 className="og-title">Zug raten</h1>
+        <p className="op-idea">Spiel eine Meisterpartie nach und finde selbst die Züge einer Seite. Genau getroffen gibt 5 Punkte, ein gleich starker Zug 4.</p>
+        {load.state === 'loading' && <p className="muted">Lade Partien …</p>}
+        {sel && (
+          <>
+            <div className="og-current">
+              <small>{load.state === 'ready' && load.source === 'live' ? 'Aktuelles Turnier' : 'Klassiker'}</small>
+              <b>{sel.white} – {sel.black}</b>
+              <small>{sel.event ? `${sel.event} · ` : ''}{Math.ceil(sel.moves.length / 2)} Züge · {sel.result === '*' ? 'läuft noch' : sel.result}</small>
+            </div>
+            <div className="pb-opts">
+              <span className="muted gm-label">Ich spiele</span>
+              <div className="pb-seg" role="radiogroup" aria-label="Seite">
+                <button role="radio" aria-checked={mySide === 'white'} className={mySide === 'white' ? 'on' : ''} onClick={() => setSide('white')}>Weiß</button>
+                <button role="radio" aria-checked={mySide === 'black'} className={mySide === 'black' ? 'on' : ''} onClick={() => setSide('black')}>Schwarz</button>
+              </div>
+            </div>
+            <button className="primary big-btn og-go" onClick={() => { setSide(mySide); setGame(sel) }}>Starten</button>
+            {load.state === 'ready' && load.source === 'classic' && load.note && <p className="muted og-tip">{load.note} Deshalb gibt es Klassiker zum Raten.</p>}
+            <h3 className="og-sub">Partien</h3>
+            <ol className="og-list">
+              {games.map((g) => (
+                <li key={g.id}>
+                  <button className={`og-row pz-row ${g.id === sel.id ? 'on' : ''}`} onClick={() => { setPick(g.id); setSide(null) }}>
+                    <span>
+                      <b>{g.white} – {g.black}</b>
+                      <small>{g.event ?? ''} · {Math.ceil(g.moves.length / 2)} Züge · {g.result === '*' ? 'läuft' : g.result}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </aside>
     </div>
   )
 }
