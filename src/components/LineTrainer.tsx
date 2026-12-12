@@ -25,7 +25,7 @@ interface Props {
   alternatives?: Record<number, string[]>
   onResult: (r: LineResult) => void
   /** Wird nach einem falschen Zug aufgerufen, z. B. um einen Hinweis zu zeigen */
-  onWrong?: (uci: string, expected: string, ply: number) => void
+  onWrong?: (uci: string, expected: string, ply: number, fen: string) => void
   onProgress?: (ply: number) => void
   revealSignal?: number
   /** Lernmodus: der erwartete Zug wird immer als Pfeil gezeigt */
@@ -96,7 +96,7 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
     }
     mistakes.current++
     signalWrong()
-    onWrong?.(uci, expected, ply)
+    onWrong?.(uci, expected, ply, pos)
     const after = playUci(pos, uci)?.after
     if (after) setPos(after)
     setWrongArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: 'red' })

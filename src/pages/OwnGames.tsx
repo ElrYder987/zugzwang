@@ -1,4 +1,4 @@
-// Aus deinen Partien: Gewinnstellungen verwerten, schlechtere Stellungen halten, Patzer erkennen.
+// Stellungen weiterspielen: Gewinnstellungen verwerten, schlechtere Stellungen halten, Patzer erkennen.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { View } from '../App'
@@ -66,8 +66,8 @@ export function OwnGames({ onOpen }: { onOpen: (v: View) => void }) {
     <div>
       <section className="panel hero">
         <div>
-          <span className="eyebrow">Aus deinen Partien</span>
-          <h1>Deine Stellungen, deine Lektionen</h1>
+          <span className="eyebrow">Partien</span>
+          <h1>Stellungen weiterspielen</h1>
           <p className="muted">Puzzles kannst du schon gut. In der Partie gehen dir aber Vorteile verloren, und schlechtere Stellungen kippen. Hier übst du genau das, und zwar mit Stellungen aus deinen eigenen chess.com-Partien.</p>
         </div>
       </section>
@@ -105,7 +105,7 @@ function ScenarioPlay({ s, onBack }: { s: Scenario; onBack: () => void }) {
         }} />
       </div>
       <aside className="panel train-side">
-        <button className="link" onClick={onBack}>← Aus deinen Partien</button>
+        <button className="link" onClick={onBack}>← Stellungen weiterspielen</button>
         <p className="muted">gegen {s.opponent} · {fmtDate(s.date)}</p>
         <h2>{s.kind === 'convert' ? 'Verwerte deinen Vorteil' : 'Halte die Stellung'}</h2>
         <p>{s.story} {s.kind === 'convert' ? `Ziel: in höchstens ${maxMoves} Zügen einen entscheidenden Vorteil (etwa eine Figur mehr) herausholen, ohne dass Stockfish zurückkommt.` : `Ziel: ${maxMoves} Züge überstehen, ohne dass die Stellung verloren ist.`}</p>
@@ -149,7 +149,7 @@ function SpotTheBlunder({ spot, game, onBack }: { spot: BlunderSpot; game: Store
         <Board fen={finished ? blunder.fenBefore : fen} orientation={spot.color} lastMove={finished ? null : lastMove} arrows={arrows} />
       </div>
       <aside className="panel train-side">
-        <button className="link" onClick={onBack}>← Aus deinen Partien</button>
+        <button className="link" onClick={onBack}>← Stellungen weiterspielen</button>
         <p className="muted">gegen {spot.opponent}</p>
         <h2>Drück Stopp beim Patzer</h2>
         <p className="blind-moves">{list || '…'}</p>

@@ -62,7 +62,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
         </div>
         <div className="row">
           <button className="secondary" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
-          <button className="secondary" onClick={() => onOpen({ name: 'mine' })}>Aus deinen Partien üben</button>
+          <button className="secondary" onClick={() => onOpen({ name: 'mine' })}>Stellungen weiterspielen</button>
           <button className="primary big-btn" disabled={!dueCount} onClick={() => onOpen({ name: 'train' })}>Training starten</button>
         </div>
       </section>
