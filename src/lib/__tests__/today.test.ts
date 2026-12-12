@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { planSession, type SessionInput } from '../today'
+
+const base: SessionInput = { hasGames: true, mistakesDue: 0, weakest: null, path: null, openingsDue: 0, doneIds: [] }
+
+describe('planSession', () => {
+  it('ohne Partien: zuerst importieren', () => {
+    const s = planSession({ ...base, hasGames: false, mistakesDue: 9 })
+    expect(s[0].id).toBe('import')
+    expect(s.some((x) => x.id === 'fehler')).toBe(false)
+  })
+  it('Reihenfolge Fehler, Schwäche, Pfad, Wiederholung', () => {
+    const s = planSession({
+      ...base,
+      mistakesDue: 12,
+      weakest: { id: 'endspiel', name: 'Endspiel', score: 40, train: { name: 'lessons' }, trainLabel: 'Lektionen' },
+      path: { title: 'Die Gabel', chapter: 'Sicher spielen' },
+      openingsDue: 3,
+    })
+    expect(s.map((x) => x.id)).toEqual(['fehler', 'schwaeche', 'pfad', 'wiederholung'])
+    expect(s[0].title).toBe('6 eigene Fehler')
+    expect(s[1].area).toBe('endspiel')
+    expect(s.length).toBeLessThanOrEqual(5)
+    const total = s.reduce((a, x) => a + x.minutes, 0)
+    expect(total).toBeGreaterThanOrEqual(15)
+    expect(total).toBeLessThanOrEqual(25)
+  })
+  it('Patzer als Schwäche führt zum Brettblick statt doppelt zu den Fehlerkarten', () => {
+    const s = planSession({ ...base, mistakesDue: 2, weakest: { id: 'blunder', name: 'Blunder-Check', score: 30, train: { name: 'train' }, trainLabel: 'Fehler üben' } })
+    expect(s.find((x) => x.id === 'schwaeche')?.view).toEqual({ name: 'vision' })
+  })
+  it('füllt mit Taktik auf und markiert Erledigtes', () => {
+    const s = planSession({ ...base, mistakesDue: 3, doneIds: ['fehler'] })
+    expect(s.map((x) => x.id)).toEqual(['fehler', 'taktik'])
+    expect(s[0].done).toBe(true)
+    expect(s[1].done).toBe(false)
+  })
+})
