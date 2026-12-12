@@ -65,6 +65,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
           {dueCount > 0 && <button className="primary big-btn" onClick={() => onOpen({ name: 'train' })}>Fehler üben</button>}
           <button className="link" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
           <button className="link" onClick={() => onOpen({ name: 'mine' })}>Stellungen weiterspielen</button>
+          <button className="link" onClick={() => onOpen({ name: 'board' })}>Analysebrett</button>
         </div>
       </section>
 
