@@ -143,6 +143,7 @@ function HomePuzzle() {
   const [reveal, setReveal] = useState(0)
   const [hintN, setHintN] = useState(0)
   const [hint, setHint] = useState<string | null>(null)
+  const [hintLevel, setHintLevel] = useState(0)
   const [round, setRound] = useState(0)
   useEffect(() => {
     loadMixed().then((l) => setPuzzle(pickDaily(l, today())))
@@ -162,7 +163,7 @@ function HomePuzzle() {
     <div className="home-board">
       <div className="home-board__frame">
         {puzzle ? (
-          <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={side} acceptAnyMate revealSignal={reveal} hintSignal={hintN} onHint={(h) => setHint(h?.text ?? null)} onResult={onResult} />
+          <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={side} acceptAnyMate revealSignal={reveal} hintSignal={hintN} onHint={(h) => { setHint(h?.text ?? null); setHintLevel(h?.level ?? 0) }} onResult={onResult} />
         ) : (
           <div className="home-board__ph" />
         )}
@@ -178,10 +179,10 @@ function HomePuzzle() {
           </small>
         </span>
         {result || daily?.done ? (
-          <button className="secondary" onClick={() => { setResult(null); setHint(null); setHintN(0); setRound((n) => n + 1) }}>Nochmal</button>
+          <button className="secondary" onClick={() => { setResult(null); setHint(null); setHintLevel(0); setHintN(0); setRound((n) => n + 1) }}>Nochmal</button>
         ) : (
-          hintN === 0 ? (
-            <button className="secondary" onClick={() => setHintN(1)}>Tipp</button>
+          hintN === 0 || (hint && hintLevel < 2) ? (
+            <button className="secondary" onClick={() => setHintN((n) => n + 1)}>{hintN === 0 ? 'Tipp' : 'Noch ein Tipp'}</button>
           ) : (
             <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
           )
