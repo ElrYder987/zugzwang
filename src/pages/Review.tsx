@@ -138,7 +138,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
         />
       )}
       <div className="arena-board review-board" onWheel={onWheel}>
-        <div className="player-line"><span className="player-avatar">{game.opponent.slice(0, 1).toUpperCase()}</span>{game.opponent} <span className="muted">({game.opponentRating})</span></div>
+        <div className="player-line"><span className="player-avatar">{game.opponent.slice(0, 1).toUpperCase()}</span>{game.opponent} {game.opponentRating > 0 && <span className="muted">({game.opponentRating})</span>}</div>
         <div className="board-row">
           <EvalBar winWhite={winWhite} score={score} orientation={me} />
           <Board
@@ -151,7 +151,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
             onMove={tryMove}
           />
         </div>
-        <div className="player-line"><span className="player-avatar me">Du</span>Du <span className="muted">({game.rating})</span></div>
+        <div className="player-line"><span className="player-avatar me">Du</span>Du {game.rating > 0 && <span className="muted">({game.rating})</span>}</div>
       </div>
 
       <aside className="arena-side review-panel">

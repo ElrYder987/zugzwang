@@ -1,0 +1,53 @@
+// Analysebrett: Stellung aus FEN oder PGN laden, Varianten als UCI-Liste.
+import { Chess } from 'chess.js'
+import { playUci } from './analyze'
+import { sanDe } from './explain'
+
+export const START_FEN = new Chess().fen()
+
+/** Liest FEN oder PGN. Gibt Startstellung und Züge (UCI) zurück, oder null. */
+export function loadPosition(text: string): { fen: string; moves: string[] } | null {
+  const t = text.trim()
+  if (!t) return null
+  try {
+    const c = new Chess(t)
+    return { fen: c.fen(), moves: [] }
+  } catch { /* keine FEN */ }
+  const c = new Chess()
+  try { c.loadPgn(t) } catch { return null }
+  const hist = c.history({ verbose: true })
+  if (!hist.length) return null
+  const start = hist[0].before
+  return { fen: start, moves: hist.map((m) => m.from + m.to + (m.promotion ?? '')) }
+}
+
+/** Stellungen nach jedem Zug (Index 0 = Start). Bricht bei einem ungültigen Zug ab. */
+export function positions(fen: string, moves: string[]): { fen: string; san: string | null }[] {
+  const out: { fen: string; san: string | null }[] = [{ fen, san: null }]
+  let pos = fen
+  for (const u of moves) {
+    const mv = playUci(pos, u)
+    if (!mv) break
+    pos = mv.after
+    out.push({ fen: pos, san: mv.san })
+  }
+  return out
+}
+
+/** Engine-Variante als Text mit Zugnummern und deutschen Figurenbuchstaben. */
+export function pvText(fen: string, pv: string[], max = 8): string {
+  let pos = fen
+  const out: string[] = []
+  let num = Number(fen.split(' ')[5] ?? 1)
+  let white = fen.split(' ')[1] === 'w'
+  for (const [i, u] of pv.slice(0, max).entries()) {
+    const mv = playUci(pos, u)
+    if (!mv) break
+    const san = sanDe(mv.san)
+    out.push(white ? `${num}. ${san}` : i === 0 ? `${num}… ${san}` : san)
+    if (!white) num++
+    white = !white
+    pos = mv.after
+  }
+  return out.join(' ')
+}
