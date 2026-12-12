@@ -250,3 +250,20 @@
 .hub2-item__text small { font-size: 12.5px; color: var(--green, #81b64c); font-weight: 600; margin-top: 2px; }
 .hub2-bar { display: block; height: 5px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
 .hub2-bar i { display: block; height: 100%; background: var(--green, #81b64c); border-radius: inherit; }
+
+/* ---------- Einheitliche Seitenköpfe: schlank, ohne Kasten und Figur (wie Training) ---------- */
+main .panel.hero { background: transparent !important; padding: 4px 0 6px !important; margin-bottom: 12px; box-shadow: none !important; border-radius: 0; }
+main .panel.hero::after, main .panel.hero::before { display: none !important; }
+main .panel.hero h1 { font-size: 28px !important; margin: 0 0 4px; }
+main .panel.hero > div > p, main .panel.hero > div > .muted { max-width: 760px; }
+main .panel.hero .eyebrow:not(a):not(button), main .hub-hero .eyebrow:not(a):not(button) { display: none; }
+main .panel.hero .big { font-size: 28px !important; }
+main .panel.hero .stat { text-align: right; }
+main > div > span.eyebrow:first-child, main > div > div > span.eyebrow:first-child { display: none; }
+.tile-thumb-empty img { width: 64px; height: 64px; opacity: .8; }
+.opening-tile .row { align-items: center; gap: 10px; }
+
+/* Tabellen auf dem Handy seitlich scrollbar statt Seite zu breit */
+.panel:has(> table), .panel:has(table) { overflow-x: auto; }
+th { white-space: nowrap; }
+@media (max-width: 600px) { main .panel.hero h1 { font-size: 24px !important; } main .panel.hero { flex-wrap: wrap; } main .panel.hero .stat { text-align: left; } }

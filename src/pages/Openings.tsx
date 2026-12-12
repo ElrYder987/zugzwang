@@ -57,16 +57,22 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
               <div className="tiles">
                 {LINES.filter((l) => l.color === color && l.group === g).map((l) => {
                   const c = cards[l.id]
-                  const status = !c ? 'neu' : isDue(c) ? 'fällig' : `wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`
+                  const status = !c ? '' : isDue(c) ? 'fällig' : `wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`
                   return (
                     <div key={l.id} className={`tile opening-tile ${c && !isDue(c) ? 'done' : ''}`}>
                       <MiniBoard san={l.san.slice(0, 8)} flip={l.color === 'black'} />
-                      <span className="badge">{status}</span>
+                      {status && <span className="badge">{status}</span>}
                       <strong>{l.name}</strong>
                       <span className="muted">{l.san.slice(0, 6).join(' ')} …</span>
                       <div className="row">
-                        <button className="primary" onClick={() => setOpen({ line: l, mode: 'learn' })}><span className="emo">📖</span>Lernen</button>
-                        <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}><span className="emo">🎯</span>Wiederholen</button>
+                        {c ? (
+                          <>
+                            <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}>Wiederholen</button>
+                            <button className="link" onClick={() => setOpen({ line: l, mode: 'learn' })}>Nochmal ansehen</button>
+                          </>
+                        ) : (
+                          <button className="secondary" onClick={() => setOpen({ line: l, mode: 'learn' })}>Lernen</button>
+                        )}
                       </div>
                     </div>
                   )

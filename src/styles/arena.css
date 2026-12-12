@@ -126,3 +126,18 @@
 .review-panel .san, .coach-bubble .san { display: inline-flex; align-items: center; }
 .review-panel .san-piece, .coach-bubble .san-piece { vertical-align: 0; }
 @media (max-height: 800px) { .rp-chart .winchart { height: 40px; } .coach-bubble__text { padding: 10px 12px; } }
+
+/* Brettseiten mit Kopfzeile (Lektion, Brettblick): Kopf und Knöpfe rechts neben das Brett, nichts unter dem Brett */
+@media (min-width: 901px) {
+  .train-shell:has(> .train) {
+    --side: clamp(320px, 30vw, 460px); --top: 96px; --gutter: 20px;
+    --board: min(calc(100dvh - var(--top) - 16px), calc(min(100vw, 1520px) - var(--side) - 3 * var(--gutter) - 40px), 920px);
+    display: grid; grid-template-columns: var(--board) var(--side); grid-template-rows: auto auto 1fr; column-gap: var(--gutter); row-gap: 12px; justify-content: center; align-items: start;
+  }
+  .train-shell:has(> .train) > .train { display: contents; }
+  .train-shell:has(> .train) > .shell-head { grid-column: 2; grid-row: 1; margin: 0; }
+  .train-shell:has(> .train) > .train > .train-board { grid-column: 1; grid-row: 1 / span 3; }
+  .train-shell:has(> .train) > .train > aside { grid-column: 2; grid-row: 2; position: static; max-height: calc(100dvh - var(--top) - 200px); margin: 0; }
+  .train-shell:has(> .train) > .shell-actions { grid-column: 2; grid-row: 3; margin: 0; justify-content: flex-start !important; }
+  .app:has(main .train-shell) { max-width: 1520px; }
+}

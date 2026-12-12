@@ -21,14 +21,14 @@ export function LessonPlayer({ lesson, onDone, onBack }: { lesson: Lesson; onDon
     }
   }
   return (
-    <div>
-      <div className="panel">
+    <div className="train-shell">
+      <div className="panel shell-head">
         <button className="link" onClick={onBack}>← Alle Lektionen</button>
         <h2 style={{ marginTop: 8 }}>{lesson.title}</h2>
         <div className="steps-dots">{lesson.steps.map((_, i) => <span key={i} className={i <= index ? 'on' : ''} />)}</div>
       </div>
       <StepView key={`${lesson.id}-${index}`} step={step} onPassed={() => setPassed(true)} />
-      <div className="row" style={{ justifyContent: 'flex-end' }}>
+      <div className="row shell-actions" style={{ justifyContent: 'flex-end' }}>
         {(passed || step.kind === 'info') && (
           <button className="primary" onClick={next}>{last ? 'Lektion abschließen' : 'Weiter'}</button>
         )}

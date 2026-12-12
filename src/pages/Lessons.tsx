@@ -53,7 +53,7 @@ export function Lessons({ initialId, filter, onExit }: { initialId?: string; fil
           <div className="tiles">
             {LESSONS.filter((l) => l.category === c).map((l) => (
               <button key={l.id} className={`tile tile--thumb ${done.includes(l.id) ? 'done' : ''}`} onClick={() => setOpen(l.id)}>
-                {(() => { const t = thumbFen(l); return t ? <MiniBoard fen={t.fen} flip={t.flip} /> : <span className="tile-thumb-empty">♞</span> })()}
+                {(() => { const t = thumbFen(l); return t ? <MiniBoard fen={t.fen} flip={t.flip} /> : <span className="tile-thumb-empty"><img src={`${import.meta.env.BASE_URL}pieces/celtic/wN.svg`} alt="" /></span> })()}
                 <span className="tile-thumb-text">
                   <span className="badge">{done.includes(l.id) ? '✓ erledigt' : `ab Elo ${l.level}`}</span>
                   <strong>{l.title}</strong>

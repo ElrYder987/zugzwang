@@ -4,7 +4,6 @@ import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import type { View } from '../App'
 import { addXp } from '../lib/progress'
 import { explainMove } from '../lib/explainEngine'
-import { DailyPuzzle } from './Sprint'
 import { getPuzzleStats, loadIndex, loadTheme, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
 
 const GROUPS: { title: string; themes: string[] }[] = [
@@ -23,7 +22,7 @@ const THEME_EMO: Record<string, string> = {
   opening: '🚪', middlegame: '⚔️', endgame: '🏁', pawnEndgame: '♟️', rookEndgame: '🏯', queenEndgame: '👸', knightEndgame: '🐎', bishopEndgame: '⛪', advancedPawn: '🚀', promotion: '⬆️',
 }
 
-export function Puzzles({ initialTheme, onFinished, limit, onOpen }: { initialTheme?: string; onFinished?: (solved: number, total: number) => void; limit?: number; onOpen?: (v: View) => void }) {
+export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: string; onFinished?: (solved: number, total: number) => void; limit?: number; onOpen?: (v: View) => void }) {
   const [index, setIndex] = useState<Record<string, number>>({})
   const [theme, setTheme] = useState<string | null>(initialTheme ?? null)
   const [stats, setStats] = useState<PuzzleStats | null>(null)
@@ -39,21 +38,11 @@ export function Puzzles({ initialTheme, onFinished, limit, onOpen }: { initialTh
         <section className="panel hero">
           <div>
             <h1>Taktik</h1>
-            <p className="muted">Echte Stellungen aus Lichess-Partien. Erst der Zug des Gegners, dann bist du dran.</p>
+            <p className="muted">Wähle ein Motiv. Erst zieht der Gegner, dann bist du dran.</p>
           </div>
-          {stats && <div className="stat"><span className="big">{stats.rating}</span><span className="muted">Dein Puzzle-Rating · {stats.played} gelöst/versucht</span></div>}
+          {stats && <div className="stat"><span className="big">{stats.rating}</span><span className="muted">Deine Taktik-Wertung · {stats.played} Aufgaben</span></div>}
         </section>
-        {onOpen && (
-          <div className="quick-tiles">
-            <DailyPuzzle compact onOpen={() => onOpen({ name: 'daily' })} />
-            <button className="panel daily-card" onClick={() => onOpen({ name: 'sprint' })}>
-              <span className="eyebrow">Puzzle-Sprint</span>
-              <strong>3 Minuten, 3 Fehler</strong>
-              <span className="muted">Wie viele schaffst du, bevor die Zeit abläuft?</span>
-            </button>
-          </div>
-        )}
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => g.themes.some((t) => index[t])).map((g) => (
           <section className="panel" key={g.title}>
             <h2>{g.title}</h2>
             <div className="tiles">
