@@ -7,7 +7,7 @@ import { addXp, completeLesson, getProgress, type Progress } from '../lib/progre
 import { getPuzzleStats, loadTheme, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle } from '../lib/puzzles'
 import { LessonPlayer } from './LessonPlayer'
 import { PuzzleSession } from './Puzzles'
-import { Vision } from './Vision'
+import { DRILLS, Vision } from './Vision'
 
 const KIND_LABEL: Record<PathNode['kind'], string> = { lesson: 'Lektion', puzzles: 'Übung', drill: 'Brettblick', test: 'Test' }
 
@@ -28,69 +28,175 @@ export function Path() {
   if (active) return <NodeRunner node={active} onClose={close} />
 
   const next = nextStep(state, progress)
+  const total = PATH.reduce((n, ch) => n + ch.nodes.length, 0)
+  const doneAll = PATH.reduce((n, ch) => n + ch.nodes.filter((x) => nodeDone(x, state, progress)).length, 0)
+  const jump = (id: string) => document.getElementById(`ch-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
   return (
     <div className="pathmap">
-      <section className="panel hero">
-        <div>
-          <span className="eyebrow">Roter Faden</span>
-          <h1>Dein Lernpfad</h1>
-          <p className="muted">Vier Kapitel, vom sicheren Spiel bis zur Strategie. Am Ende jedes Kapitels wartet ein Test. Bestehst du ihn, geht der Weg weiter.</p>
-        </div>
-        {next ? (
-          <button className="primary big-btn" onClick={() => setActive(next.node)}>Weiter: {nodeTitle(next.node)}</button>
-        ) : (
-          <p className="feedback good">Alle Kapitel bestanden. Stark!</p>
-        )}
-      </section>
-      {PATH.map((ch, i) => {
-        const unlocked = chapterUnlocked(i, state)
-        const done = chapterDone(ch, state)
-        const pct = Math.round(100 * chapterProgress(ch, state, progress))
-        const test = ch.nodes[ch.nodes.length - 1]
-        return (
-          <section key={ch.id} className={`pm-chapter pm-chapter--${i % 4} ${unlocked ? '' : 'locked'} ${done ? 'done' : ''}`}>
-            <header className="pm-head">
-              <div>
-                <span className="pm-head__eyebrow">Kapitel {i + 1} · {ch.elo}</span>
-                <h2>{ch.title}{done && ' ✓'}</h2>
-                <p>{ch.goal}</p>
-              </div>
-              <div className="pm-head__side">
-                <span className="pm-head__pct">{pct}%</span>
-                {!unlocked && !done && <button className="secondary" onClick={() => setActive(test)}>Kann ich schon: zum Test</button>}
-              </div>
-            </header>
-            <ol className="pm-nodes">
-              {ch.nodes.map((n, k) => {
-                const d = nodeDone(n, state, progress)
-                const r = state[n.id]
-                const current = next?.node.id === n.id
-                const off = PATH_OFFSETS[k % PATH_OFFSETS.length]
-                const disabled = !unlocked && n.kind !== 'test'
-                return (
-                  <li key={n.id} className={`pm-node pm-node--${n.kind} ${d ? 'done' : ''} ${current ? 'current' : ''} ${disabled ? 'locked' : ''}`} style={{ ['--off' as string]: `${off}px` }}>
-                    {current && <span className="pm-bubble">Start</span>}
-                    <button disabled={disabled} onClick={() => setActive(n)} aria-label={`${nodeTitle(n)} (${KIND_LABEL[n.kind]})`}>
-                      <span className="pm-node__icon">{d && n.kind !== 'test' ? '✓' : <img src={`${import.meta.env.BASE_URL}pieces/celtic/${KIND_ICON[n.kind]}.svg`} alt="" />}</span>
-                    </button>
-                    <span className="pm-node__label">
-                      <b>{nodeTitle(n)}</b>
-                      <small>{KIND_LABEL[n.kind]}{r?.total ? ` · ${r.score}/${r.total}` : ''}</small>
+      <aside className="pm-rail">
+        <div className="pm-rail__card">
+          <h1>Lernpfad</h1>
+          <div className="pm-rail__total"><b>{doneAll}</b> von {total} Stationen</div>
+          <div className="pm-bar"><i style={{ width: `${(100 * doneAll) / total}%` }} /></div>
+          <ol className="pm-rail__list">
+            {PATH.map((ch, i) => {
+              const unlocked = chapterUnlocked(i, state)
+              const done = chapterDone(ch, state)
+              const pct = Math.round(100 * chapterProgress(ch, state, progress))
+              const here = next?.chapter.id === ch.id
+              return (
+                <li key={ch.id}>
+                  <button className={`pm-rail__ch pm-c${i % 4} ${here ? 'is-here' : ''} ${unlocked ? '' : 'is-locked'}`} onClick={() => jump(ch.id)}>
+                    <span className="pm-rail__num">{done ? '✓' : unlocked ? i + 1 : <LockIcon />}</span>
+                    <span className="pm-rail__text">
+                      <b>{ch.title}</b>
+                      <small>{ch.elo} · {pct}%</small>
+                      <span className="pm-bar pm-bar--thin"><i style={{ width: `${pct}%` }} /></span>
                     </span>
-                  </li>
-                )
-              })}
-            </ol>
-          </section>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          {next ? (
+            <>
+              <p className="pm-rail__next">Als Nächstes<b>{nodeTitle(next.node)}</b></p>
+              <button className="primary big-btn pm-rail__go" onClick={() => setActive(next.node)}>Starten</button>
+            </>
+          ) : (
+            <p className="feedback good">Alle Kapitel bestanden. Stark!</p>
+          )}
+          <p className="pm-rail__hint">Jedes Kapitel endet mit einem Test. Bestehst du ihn, öffnet sich das nächste. Kannst du ein Thema schon, mach direkt den Test.</p>
+        </div>
+      </aside>
+
+      <div className="pm-worlds">
+        {PATH.map((ch, i) => {
+          const unlocked = chapterUnlocked(i, state)
+          const done = chapterDone(ch, state)
+          const pct = Math.round(100 * chapterProgress(ch, state, progress))
+          const test = ch.nodes[ch.nodes.length - 1]
+          const doneN = ch.nodes.filter((x) => nodeDone(x, state, progress)).length
+          return (
+            <section key={ch.id} id={`ch-${ch.id}`} className={`pm-world pm-c${i % 4} ${unlocked ? '' : 'is-locked'} ${done ? 'is-done' : ''}`}>
+              <header className="pm-world__head">
+                <img className="pm-world__art" src={`${import.meta.env.BASE_URL}pieces/celtic/${CHAPTER_ART[i % 4]}.svg`} alt="" />
+                <div className="pm-world__title">
+                  <span className="pm-world__eyebrow">Kapitel {i + 1} · {ch.elo}</span>
+                  <h2>{ch.title}</h2>
+                  <p>{ch.goal}</p>
+                </div>
+                <div className="pm-world__side">
+                  <span className="pm-world__pct">{pct}%</span>
+                  <small>{doneN} von {ch.nodes.length}</small>
+                  {!unlocked && !done && <button className="pm-skip" onClick={() => setActive(test)}>Test direkt machen</button>}
+                </div>
+              </header>
+              {unlocked || done ? (
+                <Track nodes={ch.nodes} state={state} progress={progress} unlocked={unlocked} currentId={next?.node.id} onStart={setActive} />
+              ) : (
+                <div className="pm-locked">
+                  <ol className="pm-locked__list">
+                    {ch.nodes.map((n) => (
+                      <li key={n.id} className={n.kind === 'test' ? 'is-test' : ''}>
+                        <img src={`${import.meta.env.BASE_URL}pieces/celtic/${KIND_ICON[n.kind]}.svg`} alt="" />
+                        <span>{n.kind === 'test' ? 'Kapiteltest' : nodeTitle(n)}</span>
+                      </li>
+                    ))}
+                    <li className="pm-locked__more">+{ch.nodes.length - 5} weitere</li>
+                  </ol>
+                  <p className="pm-locked__note"><LockIcon /> Öffnet sich, sobald du den Test von Kapitel {i} bestehst. Kannst du das schon? Dann mach direkt den Test.</p>
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+const CHAPTER_ART = ['wP', 'wN', 'wR', 'wQ']
+const KIND_ICON: Record<PathNode['kind'], string> = { lesson: 'wN', puzzles: 'wP', drill: 'wR', test: 'wK' }
+const ROW = 108
+const TEST_ROW = 150
+
+/** Waagerechte Lage der Station i zwischen -1 und 1: ein ruhiger, geschwungener Weg. */
+const sway = (i: number) => Math.sin(i * 0.95 + 0.7)
+
+function nodeInfo(n: PathNode): { text: string; minutes: number } {
+  if (n.kind === 'lesson') {
+    const l = LESSONS.find((x) => x.id === n.lesson)
+    return { text: l?.summary ?? '', minutes: Math.max(3, Math.round((l?.steps.length ?? 4) * 0.8)) }
+  }
+  if (n.kind === 'puzzles') return { text: `${n.count} Aufgaben zum Motiv ${THEME_NAMES[n.theme] ?? n.title}. Bestanden ab ${n.pass} richtigen.`, minutes: n.count }
+  if (n.kind === 'drill') return { text: DRILLS.find((d) => d.id === n.drill)?.text ?? 'Brettblick-Übung.', minutes: 3 }
+  return { text: `${n.count} gemischte Aufgaben aus diesem Kapitel${n.review.length ? ' und Wiederholung' : ''}. Bestanden ab ${n.pass} richtigen.`, minutes: Math.round(n.count * 1.5) }
+}
+
+function Track({ nodes, state, progress, unlocked, currentId, onStart }: {
+  nodes: PathNode[]; state: PathState; progress: Progress; unlocked: boolean; currentId?: string; onStart: (n: PathNode) => void
+}) {
+  // Punkte in Prozent der Breite (x) und Pixeln (y); der Test sitzt mittig am Ende.
+  const pts = nodes.map((_, k) => {
+    const last = k === nodes.length - 1
+    return { x: last ? 50 : 50 + sway(k) * 24, y: 104 + k * ROW + (last ? TEST_ROW - ROW : 0) }
+  })
+  const height = pts[pts.length - 1].y + 150
+  const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const my = (a.y + b.y) / 2
+    return `M ${a.x} ${a.y} C ${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`
+  }
+  const doneFlags = nodes.map((n) => nodeDone(n, state, progress))
+  return (
+    <div className="pm-track" style={{ height }}>
+      <svg className="pm-road" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden>
+        {pts.slice(1).map((p, k) => (
+          <g key={k}>
+            <path d={seg(pts[k], p)} className="pm-road__base" vectorEffect="non-scaling-stroke" />
+            <path d={seg(pts[k], p)} className={`pm-road__line ${doneFlags[k] ? 'is-done' : ''}`} vectorEffect="non-scaling-stroke" />
+          </g>
+        ))}
+      </svg>
+      {nodes.map((n, k) => {
+        const d = doneFlags[k]
+        const r = state[n.id]
+        const current = currentId === n.id
+        const locked = !unlocked && n.kind !== 'test'
+        const isTest = n.kind === 'test'
+        const side = isTest ? 'below' : pts[k].x >= 50 ? 'left' : 'right'
+        const info = nodeInfo(n)
+        return (
+          <div
+            key={n.id}
+            className={`pm-stop pm-stop--${n.kind} ${d ? 'is-done' : ''} ${current ? 'is-current' : ''} ${locked ? 'is-locked' : ''} pm-stop--${side}`}
+            style={{ left: `${pts[k].x}%`, top: pts[k].y }}
+          >
+            {current && <span className="pm-bubble">Start</span>}
+            <button className="pm-stop__btn" disabled={locked} onClick={() => onStart(n)} aria-label={`${nodeTitle(n)} starten`}>
+              {d && !isTest ? <span className="pm-stop__check">✓</span> : <img src={`${import.meta.env.BASE_URL}pieces/celtic/${KIND_ICON[n.kind]}.svg`} alt="" />}
+              {locked && <span className="pm-stop__lock"><LockIcon /></span>}
+            </button>
+            <div className="pm-card" onClick={() => !locked && onStart(n)}>
+              <span className="pm-card__kind">{isTest ? `${n.count} Aufgaben, ${n.pass} richtig nötig` : KIND_LABEL[n.kind]} · {info.minutes} Min{r?.total ? ` · ${r.score}/${r.total}` : ''}</span>
+              <b>{nodeTitle(n)}</b>
+              <span className="pm-card__more">{info.text}</span>
+            </div>
+          </div>
         )
       })}
     </div>
   )
 }
 
-/** Seitlicher Versatz der Stationen: ergibt einen geschwungenen Weg wie bei Duolingo. */
-const PATH_OFFSETS = [0, 70, 118, 70, 0, -70, -118, -70]
-const KIND_ICON: Record<PathNode['kind'], string> = { lesson: 'wN', puzzles: 'wP', drill: 'wR', test: 'wK' }
+function LockIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+      <path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1Zm2 0h6V7a3 3 0 0 0-6 0v3Z" />
+    </svg>
+  )
+}
 
 function NodeRunner({ node, onClose }: { node: PathNode; onClose: () => void }) {
   if (node.kind === 'lesson') {
