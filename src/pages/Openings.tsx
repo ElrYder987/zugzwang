@@ -45,7 +45,7 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
           <h1>Eröffnungen</h1>
           <p className="muted">Ein kleines Repertoire mit Ideen statt langer Theorie. Weiß: 1.e4 mit Italienisch oder 1.d4 mit dem London-System. Schwarz: 1...e5 oder Caro-Kann gegen 1.e4, 1...d5 gegen 1.d4. Lern zuerst eine Variante pro Farbe.</p>
         </div>
-        <button className="primary big-btn" disabled={!due.length} onClick={() => setQueue(due)}>{due.length ? `${due.length} wiederholen` : 'Nichts fällig'}</button>
+        <button className="primary big-btn" disabled={!due.length} onClick={() => setQueue(due)}>{due.length ? `${due.length} Linien wiederholen` : 'Heute nichts zu wiederholen'}</button>
       </section>
       <FromGames games={games ?? []} />
       {(['white', 'black'] as const).map((color) => (
@@ -66,7 +66,7 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
                       <span className="muted">{l.san.slice(0, 6).join(' ')} …</span>
                       <div className="row">
                         <button className="primary" onClick={() => setOpen({ line: l, mode: 'learn' })}><span className="emo">📖</span>Lernen</button>
-                        <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}><span className="emo">🎯</span>Abfragen</button>
+                        <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}><span className="emo">🎯</span>Wiederholen</button>
                       </div>
                     </div>
                   )
@@ -181,7 +181,7 @@ function LineStudy({ line, mode, onDone, onBack, remaining }: { line: PreparedLi
       </div>
       <aside className="panel train-side">
         <button className="link" onClick={onBack}>← Eröffnungen</button>
-        <p className="muted">{m === 'learn' ? 'Lernen: Der blaue Pfeil zeigt deinen Zug.' : 'Abfragen: Spiel deine Züge aus dem Gedächtnis.'}{remaining ? ` · noch ${remaining}` : ''}</p>
+        <p className="muted">{m === 'learn' ? 'Lernen: Der blaue Pfeil zeigt deinen Zug.' : 'Wiederholen: Spiel deine Züge aus dem Gedächtnis.'}{remaining ? ` · noch ${remaining}` : ''}</p>
         <h2>{line.name}</h2>
         <p className="moves-line">
           {line.san.slice(0, ply).map((s, i) => (

@@ -16,7 +16,7 @@ type Drill = 'threat' | 'cct' | 'blind' | 'calc' | 'coords' | 'colors' | 'knight
 
 const DRILL_EMO: Record<string, string> = { threat: '👀', blind: '🙈', calc: '🧠', cct: '⚔️', coords: '🎯', colors: '🌗', knight: '🐴', hanging: '🚨', memory: '📸', eval: '⚖️' }
 
-const DRILLS: { id: Drill; title: string; text: string }[] = [
+export const DRILLS: { id: Drill; title: string; text: string }[] = [
   { id: 'threat', title: 'Was droht?', text: 'Du hast gerade gezogen. Finde die stärkste Antwort deines Gegners, bevor er sie spielt.' },
   { id: 'blind', title: 'Blindpartie', text: 'Nur Züge als Text, das Brett bleibt in der Grundstellung. Wo steht die Figur jetzt?' },
   { id: 'calc', title: 'Vorausrechnen', text: 'Matt in 2: Das Brett bewegt sich nicht mit. Spiel die ganze Lösung im Kopf.' },
@@ -78,7 +78,7 @@ export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: 
         {DRILLS.map((d) => (
           <button key={d.id} className="tile tile--emo" onClick={() => setDrill(d.id)}>
             <span className="tile-emo" aria-hidden="true">{DRILL_EMO[d.id] ?? '👁️'}</span>
-            <span className="badge">{best[d.id] ? `Rekord ${best[d.id]}` : 'neu'}</span>
+            <span className="badge">{best[d.id] ? `Rekord ${best[d.id]}` : ''}</span>
             <strong>{d.title}</strong>
             <span className="muted">{d.text}</span>
           </button>

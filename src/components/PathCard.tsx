@@ -16,7 +16,7 @@ export function PathCard({ onOpen }: { onOpen: () => void }) {
   return (
     <button className="panel path-card" onClick={onOpen}>
       <div>
-        <span className="eyebrow">Roter Faden{next ? ` · Kapitel ${next.index + 1} von ${PATH.length}` : ''}</span>
+        <span className="eyebrow">Lernpfad{next ? ` · Kapitel ${next.index + 1} von ${PATH.length}` : ''}</span>
         <strong>{next ? next.chapter.title : 'Alle Kapitel bestanden'}</strong>
         <span className="muted">{next ? `Als Nächstes: ${nodeTitle(next.node)}` : 'Wiederhole Tests, damit die Muster frisch bleiben.'}</span>
       </div>
