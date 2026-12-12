@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StoredGame } from '../db'
-import { weekFocus, weekReview } from '../week'
+import { blundersByWeek, blunderTrendText, weekFocus, weekReview } from '../week'
 
 const NOW = Date.parse('2026-12-12T20:00:00Z') / 1000
 const g = (daysAgo: number, result: StoredGame['result'], rating: number, blunders: number): StoredGame => ({
@@ -35,4 +35,17 @@ describe('Fokus der Woche', () => {
     expect(weekFocus(games, Array(9).fill({ gameId: games[1].id, kind: 'hanging' }), NOW)).toBeNull()
     expect(weekFocus(games, Array(4).fill({ gameId: id, kind: 'hanging' }), NOW)).toBeNull()
   })
+})
+
+describe('Blunder-Kurve', () => {
+  it('teilt in Kalenderwochen und vergleicht Hälften', () => {
+    const now = new Date('2026-12-12T20:00:00')
+    const games = [g(1, 'win', 570, 1), g(2, 'loss', 570, 3), g(20, 'loss', 560, 4), g(30, 'loss', 560, 4)]
+    const w = blundersByWeek(games, 8, now)
+    expect(w).toHaveLength(8)
+    expect(w[7]).toMatchObject({ label: '7.12.', games: 2, perGame: 2 })
+    expect(w.reduce((a, x) => a + x.games, 0)).toBe(4)
+    expect(blunderTrendText(w)).toContain('Weniger grobe Fehler: 2,7 pro Partie in den letzten 4 Wochen, davor 4,0')
+  })
+  it('ohne Partien', () => { expect(blunderTrendText(blundersByWeek([], 8))).toBeNull() })
 })
