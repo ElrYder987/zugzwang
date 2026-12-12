@@ -20,13 +20,14 @@ import { Review } from './pages/Review'
 import { Today } from './pages/Today'
 import { AnalysisBoard } from './pages/AnalysisBoard'
 import { Train } from './pages/Train'
+import type { MistakeKind } from './lib/analyze'
 import { Vision } from './pages/Vision'
 
 export type View =
   | { name: 'today' }
   | { name: 'home' }
   | { name: 'review'; gameId: string; ply?: number }
-  | { name: 'train' }
+  | { name: 'train'; kind?: MistakeKind }
   | { name: 'puzzles' }
   | { name: 'lessons' }
   | { name: 'openings' }
