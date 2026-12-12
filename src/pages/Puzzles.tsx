@@ -1,8 +1,9 @@
 // Taktik-Training mit Lichess-Puzzles nach Motiv und eigenem Puzzle-Rating.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import type { View } from '../App'
 import { addXp } from '../lib/progress'
+import { explainMove } from '../lib/explainEngine'
 import { DailyPuzzle } from './Sprint'
 import { getPuzzleStats, loadIndex, loadTheme, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
 
@@ -100,6 +101,9 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
     next()
   }, [theme]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Aktuelle Puzzle-ID, damit eine späte Erklärung nicht beim nächsten Puzzle landet.
+  const current = useRef<string | null>(null)
+  current.current = puzzle?.id ?? null
   if (error) return <p className="muted">{error}</p>
   if (!puzzle || !stats) return <p className="muted">Lade Puzzle …</p>
   const color = puzzle.fen.split(' ')[1] === 'w' ? 'black' : 'white'
@@ -124,7 +128,11 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
           acceptAnyMate
           revealSignal={reveal}
           onResult={onResult}
-          onWrong={() => setFeedback('Nicht ganz. Schau nach Schachs, Schlägen und Drohungen.')}
+          onWrong={(uci, expected, _ply, fen) => {
+            const id = puzzle.id
+            setFeedback('Nicht ganz. Stockfish schaut, was der Gegner darauf hätte …')
+            void explainMove(fen, uci, expected).then((t) => { if (current.current === id) setFeedback(t) })
+          }}
         />
       </div>
       <aside className="panel train-side">

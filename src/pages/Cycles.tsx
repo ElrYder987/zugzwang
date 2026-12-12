@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { advice, buildSet, fmtTime, getCycleSet, nextPuzzle, record, saveCycleSet, SET_SIZES, startCycle, summarize, type CycleSet } from '../lib/cycles'
 import { loadMixed } from '../lib/daily'
+import { explainMove } from '../lib/explainEngine'
 import { addXp, signalWrong, today } from '../lib/progress'
 import { getPuzzleStats, recordPuzzle, THEME_NAMES } from '../lib/puzzles'
 
@@ -105,6 +106,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
   const result = res && res.id === p?.id ? res.r : null
   const startedAt = useRef(Date.now())
   const failMs = useRef(0)
+  const [why, setWhy] = useState<{ id: string; text: string } | null>(null)
   const cycleNo = set.cycles.length
   const c = summarize(set, cycleNo - 1)
 
@@ -141,7 +143,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
   return (
     <div className="train">
       <div className="train-board">
-        <LineTrainer key={p.id} fen={p.fen} line={p.moves} color={color} acceptAnyMate onResult={(r: LineResult) => void finish(r.clean)} onWrong={() => void finish(false)} revealSignal={result === 'fail' ? 1 : 0} />
+        <LineTrainer key={p.id} fen={p.fen} line={p.moves} color={color} acceptAnyMate onResult={(r: LineResult) => void finish(r.clean)} onWrong={(uci, expected, _ply, fen) => { const id = p.id; void finish(false); void explainMove(fen, uci, expected, false).then((text) => setWhy({ id, text })) }} revealSignal={result === 'fail' ? 1 : 0} />
       </div>
       <aside className="panel train-side">
         <button className="link" onClick={onStop}>← Pause</button>
@@ -153,6 +155,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
         {result === 'ok' && <div className="feedback good"><p>Richtig.</p></div>}
         {result === 'fail' && (
           <div className="feedback bad">
+            {why?.id === p.id && <p>{why.text}</p>}
             <p>Der grüne Pfeil zeigt die Lösung. Motiv: {THEME_NAMES[p.themes[0]] ?? 'Taktik'}. Im nächsten Zyklus kommt diese Stellung wieder.</p>
             <button className="primary" onClick={() => void onChange(record(set, p.id, false, failMs.current, today()))}>Weiter</button>
           </div>
