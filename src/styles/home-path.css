@@ -496,3 +496,14 @@ th { white-space: nowrap; }
 .og-side > .kbd-hint { margin-top: auto; }
 .pz-count ~ .kbd-hint, .pz-actions ~ .kbd-hint { margin-top: 0; }
 @media (hover: none) { .kbd-hint { display: none; } }
+
+/* Lektion/Brettblick: Kopf, Inhalt und Knöpfe als eine durchgehende Seitenleiste */
+@media (min-width: 901px) {
+  .train-shell:has(> .train) { row-gap: 0 !important; align-items: stretch !important; }
+  .train-shell:has(> .train) > .shell-head { border-radius: 12px 12px 0 0 !important; padding-bottom: 6px !important; box-shadow: none !important; }
+  .train-shell:has(> .train) > .train > aside { border-radius: 0 !important; box-shadow: none !important; padding-top: 10px !important; align-self: start; }
+  .train-shell:has(> .train) > .train > aside.panel { align-self: stretch; }
+  .train-shell:has(> .train) > .shell-actions { align-self: stretch; align-items: flex-end; background: var(--surface-1); border-radius: 0 0 12px 12px; padding: 0 24px 20px; min-height: 76px; }
+  .train-shell:has(> .train) > .shell-actions:empty { min-height: 20px; }
+  .train-shell:has(> .train) > .train > .train-board { align-self: start; }
+}
