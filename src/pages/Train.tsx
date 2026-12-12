@@ -12,6 +12,7 @@ import { cardQueue } from '../lib/cardqueue'
 import { review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
 import { hintFor, type Hint } from '../lib/hint'
+import { sanDe } from '../lib/explain'
 
 type State =
   | { step: 'solve' }
@@ -126,7 +127,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         <p className="muted">{remaining} fällig · {PHASE_TEXT[card.phase]} · {KIND_TEXT[card.kind]}</p>
         <h2>Finde den besseren Zug</h2>
         <p>
-          In deiner Partie hast du hier <strong>{card.playedSan}</strong> gespielt. Das hat deine Gewinnchance von{' '}
+          In deiner Partie hast du hier <strong>{sanDe(card.playedSan)}</strong> gespielt. Das hat deine Gewinnchance von{' '}
           {card.winBefore.toFixed(0)} % auf {card.winAfter.toFixed(0)} % gesenkt.
         </p>
         <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. Prüfe zuerst: Was droht der Gegner? Hängt etwas?</p>
@@ -137,7 +138,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
         {state.step === 'wrong' && (
           <div className="feedback bad">
-            <p><strong>{state.tried}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply}</strong> (roter Pfeil).</>}</p>
+            <p><strong>{sanDe(state.tried)}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{sanDe(uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply)}</strong> (roter Pfeil).</>}</p>
             <div className="row">
               <button onClick={retry}>Nochmal versuchen</button>
               {!hint && <button className="secondary" onClick={showHint}>Tipp</button>}
@@ -147,13 +148,13 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         )}
         {state.step === 'solved' && (
           <div className="feedback good">
-            <p><strong>{state.tried}</strong> {state.exact ? 'ist der beste Zug!' : `ist auch stark. Die Engine bevorzugt ${card.bestSan}.`}</p>
+            <p><strong>{sanDe(state.tried)}</strong> {state.exact ? 'ist der beste Zug!' : `ist auch stark. Die Engine bevorzugt ${sanDe(card.bestSan)}.`}</p>
             <button onClick={onDone}>Weiter</button>
           </div>
         )}
         {state.step === 'shown' && (
           <div className="feedback">
-            <p>Besser war <strong>{card.bestSan}</strong> (grüner Pfeil). Die Karte kommt bald wieder.</p>
+            <p>Besser war <strong>{sanDe(card.bestSan)}</strong> (grüner Pfeil). Die Karte kommt bald wieder.</p>
             <button onClick={onDone}>Weiter</button>
           </div>
         )}

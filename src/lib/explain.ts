@@ -7,6 +7,12 @@ import { winPercent } from './winprob'
 
 const NAME_ACC: Record<PieceSymbol, string> = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer', r: 'deinen Turm', q: 'deine Dame', k: 'deinen König' }
 const NAME: Record<PieceSymbol, string> = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' }
+const DE: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D', K: 'K' }
+
+/** SAN mit deutschen Figurenbuchstaben (S, L, T, D, K), wie in den Lektionen. */
+export function sanDe(san: string): string {
+  return san.replace(/^[NBRQK]/, (c) => DE[c]).replace(/=([NBRQ])/, (_, c: string) => `=${DE[c]}`)
+}
 
 export interface WrongExplanation {
   text: string
@@ -27,28 +33,33 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
   const after = new Chess(mine.after)
   const them = after.turn() === 'w' ? 'Weiß' : 'Schwarz'
   const solHint = sol && withHint ? solutionHint(!!sol.captured, sol.san.includes('+') || sol.san.includes('#')) : ''
-  if (after.isStalemate()) return { text: `${mine.san} ist Patt, damit verschenkst du den Sieg. ${solHint}`, reply: null, win: 50 }
-  if (after.isCheckmate()) return { text: `${mine.san} setzt sogar matt. Die Aufgabe wollte trotzdem ${sol?.san ?? 'einen anderen Zug'}.`, reply: null, win: 100 }
-  if (!evalAfter) return { text: `${mine.san} ist nicht die Lösung. ${solHint}`, reply: null, win: 0 }
+  const my = sanDe(mine.san)
+  const solSan = sol ? sanDe(sol.san) : null
+  if (after.isStalemate()) return { text: `${my} ist Patt, damit verschenkst du den Sieg. ${solHint}`, reply: null, win: 50 }
+  if (after.isCheckmate()) return { text: `${my} setzt sogar matt. Die Aufgabe wollte trotzdem ${solSan ?? 'einen anderen Zug'}.`, reply: null, win: 100 }
+  if (!evalAfter) return { text: `${my} ist nicht die Lösung. ${solHint}`, reply: null, win: 0 }
 
   const win = 100 - winPercent(evalAfter.score)
   const reply = evalAfter.bestMove
   const r = reply ? playUci(mine.after, reply) : null
+  const rs = r ? sanDe(r.san) : null
   const parts: string[] = []
-  if ('mate' in evalAfter.score && evalAfter.score.mate > 0) {
-    const n = evalAfter.score.mate
-    parts.push(`Nach ${mine.san} setzt ${them} ${n === 1 ? 'sofort matt' : `in ${n} Zügen matt`}${r ? `, los geht es mit ${r.san}` : ''}.`)
+  const mated = 'mate' in evalAfter.score && evalAfter.score.mate > 0
+  if (mated) {
+    const n = (evalAfter.score as { mate: number }).mate
+    parts.push(n === 1 && rs ? `Nach ${my} setzt ${them} mit ${rs} sofort matt.` : `Nach ${my} setzt ${them} in ${n} Zügen matt${rs ? `, los geht es mit ${rs}` : ''}.`)
   } else if (r?.captured) {
-    parts.push(`Nach ${mine.san} schlägt ${them} mit ${r.san} ${NAME_ACC[r.captured]}.`)
+    parts.push(`Nach ${my} schlägt ${them} mit ${rs} ${NAME_ACC[r.captured]}.`)
   } else if (r && (r.san.includes('+'))) {
-    parts.push(`Nach ${mine.san} kommt ${r.san} mit Schach, und du verlierst die Initiative.`)
+    parts.push(`Nach ${my} kommt ${rs} mit Schach, und du verlierst die Initiative.`)
   } else if (r) {
-    parts.push(`Nach ${mine.san} antwortet ${them} mit ${r.san}.`)
+    parts.push(`Nach ${my} antwortet ${them} mit ${rs}.`)
   }
-  if (win >= 70) parts.push(`Dein Zug ist nicht schlecht (Gewinnchance ${Math.round(win)} %), aber es gibt etwas Stärkeres.`)
-  else if (win >= 40) parts.push('Damit ist dein Vorteil weg, die Stellung ist wieder offen.')
+  if (mated) { /* Matt sagt schon alles */ }
+  else if (win >= 70) parts.push(`Dein Zug ist nicht schlecht (Gewinnchance ${Math.round(win)} %), aber es gibt etwas Stärkeres.`)
+  else if (win >= 40) parts.push('Damit ist dein Vorteil weg, die Stellung ist wieder ausgeglichen.')
   else parts.push(`Danach stehst du schlechter (Gewinnchance ${Math.round(win)} %).`)
-  if (mine.captured && r?.captured && r.to === mine.to) parts.push(`Der geschlagene ${NAME[mine.captured]} war gedeckt.`)
+  if (mine.captured && r?.captured && r.to === mine.to) parts.push(`${mine.captured === 'q' ? 'Die geschlagene' : 'Der geschlagene'} ${NAME[mine.captured]} war gedeckt.`)
   parts.push(solHint)
   return { text: parts.filter(Boolean).join(' '), reply, win }
 }
@@ -56,5 +67,5 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
 function solutionHint(capture: boolean, check: boolean): string {
   if (check) return 'Tipp: Die Lösung beginnt mit einem Schach.'
   if (capture) return 'Tipp: Die Lösung beginnt mit einem Schlagzug.'
-  return 'Tipp: Die Lösung ist ein ruhiger Zug, der etwas droht.'
+  return 'Tipp: Die Lösung ist ein ruhiger Zug ohne Schlag und ohne Schach.'
 }
