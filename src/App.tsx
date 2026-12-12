@@ -8,6 +8,7 @@ import { Look } from './pages/Look'
 import { Openings } from './pages/Openings'
 import { PlayBot } from './pages/PlayBot'
 import { DailyPuzzle, Sprint } from './pages/Sprint'
+import { Path } from './pages/Path'
 import { Puzzles } from './pages/Puzzles'
 import { Review } from './pages/Review'
 import { Today } from './pages/Today'
@@ -28,14 +29,15 @@ export type View =
   | { name: 'training' }
   | { name: 'sprint' }
   | { name: 'daily' }
+  | { name: 'path' }
 
 // Alle Seiten, die über die Adresse erreichbar sind.
-const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily']
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path']
 
 // Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
 const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
   { name: 'today', label: 'Übersicht', icon: 'uebersicht', covers: ['today'] },
-  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play', 'sprint', 'daily'] },
+  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play', 'sprint', 'daily', 'path'] },
   { name: 'openings', label: 'Eröffnungen', icon: 'eroeffnung', covers: ['openings'] },
   { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review'] },
 ]
@@ -102,6 +104,7 @@ export default function App() {
         {view.name === 'puzzles' && <Puzzles onOpen={setView} />}
         {view.name === 'sprint' && <Sprint onBack={() => setView({ name: 'puzzles' })} />}
         {view.name === 'daily' && <DailyPuzzle />}
+        {view.name === 'path' && <Path />}
         {view.name === 'lessons' && <Lessons />}
         {view.name === 'openings' && <Openings />}
         {view.name === 'vision' && <Vision />}

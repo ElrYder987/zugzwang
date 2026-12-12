@@ -29,7 +29,7 @@ export type Step =
   | { kind: 'play'; text: string; fen: string; goal: Goal; maxMoves: number; success: string; depth?: number }
   | { kind: 'puzzles'; text: string; theme: string; count: number }
 
-export type Category = 'denken' | 'taktik' | 'matt' | 'endspiel' | 'eroeffnung'
+export type Category = 'denken' | 'taktik' | 'matt' | 'endspiel' | 'strategie' | 'eroeffnung'
 
 export interface Lesson {
   id: string
@@ -46,5 +46,6 @@ export const CATEGORY_NAMES: Record<Category, string> = {
   taktik: 'Taktik',
   matt: 'Mattführung',
   endspiel: 'Endspiel',
+  strategie: 'Strategie',
   eroeffnung: 'Eröffnung',
 }
