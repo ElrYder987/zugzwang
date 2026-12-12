@@ -326,3 +326,35 @@ th { white-space: nowrap; }
 .op-dev:hover { background: var(--surface-2) !important; }
 .op-dev b { font-size: 13.5px; }
 .op-dev small { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+.og-thumb-empty { width: 44px; height: 44px; border-radius: 4px; background: var(--surface-2); display: grid; place-items: center; }
+.og-thumb-empty img { width: 30px; height: 30px; }
+.train > .og-side { align-self: stretch; }
+
+/* v0.22 Brettblick: Gruppen mit Brett-Illustrationen */
+.vis-group { margin: 0 0 22px; }
+.vis-group h2 { font-size: 18px; margin: 0 0 2px; }
+.vis-group > p { margin: 0 0 10px; font-size: 13.5px; }
+.vis-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.vis-tile { display: grid !important; grid-template-columns: 84px 1fr; gap: 14px; align-items: center; text-align: left; padding: 12px !important; border-radius: 10px; background: var(--surface-1) !important; border: 0 !important; box-shadow: 0 3px 0 rgba(0,0,0,.3) !important; color: var(--text); transform: none !important; }
+.vis-tile:hover { background: var(--surface-2) !important; }
+.vis-tile .drill-art { width: 84px; height: 84px; border-radius: 6px; overflow: hidden; display: block; }
+.vis-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.vis-text strong { font-size: 15.5px; }
+.vis-text .muted { font-size: 13px; line-height: 1.4; font-weight: 500; }
+.vis-best { font-size: 12px; font-weight: 700; color: var(--green, #81b64c); }
+.drill-art-label { font: 800 11px var(--font-sans); fill: #262522; }
+.drill-art-q { font: 800 20px var(--font-sans); fill: #262522; }
+.drill-art-q.light { fill: #fff; }
+
+/* v0.22 Taktik: Brett mit Vorschau + Motivliste */
+.pz-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.pz-rating { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.pz-rating b { font-size: 24px; font-weight: 800; }
+.pz-rating small { font-size: 12px; color: var(--text-muted); }
+.pz-row { grid-template-columns: 1fr auto !important; padding: 8px 10px !important; }
+.pz-pips { display: inline-flex; gap: 3px; }
+.pz-pips i { width: 14px; height: 5px; border-radius: 3px; background: var(--surface-2); }
+.og-current .pz-pips { margin-top: 4px; }
+.og-current .pz-pips i { background: rgba(255,255,255,.12); }
+.pz-pips i.on { background: var(--green, #81b64c) !important; }
+.og-row .pz-pips { flex-direction: row !important; }

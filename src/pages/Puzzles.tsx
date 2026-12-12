@@ -5,7 +5,8 @@ import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import type { View } from '../App'
 import { addXp } from '../lib/progress'
 import { explainMove } from '../lib/explainEngine'
-import { getPuzzleStats, loadIndex, loadTheme, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
+import { getPuzzleStats, loadIndex, loadTheme, masteryOf, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
+import { Board } from '../components/Board'
 
 const GROUPS: { title: string; themes: string[] }[] = [
   { title: 'Grundmotive', themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'xRayAttack'] },
@@ -15,12 +16,106 @@ const GROUPS: { title: string; themes: string[] }[] = [
   { title: 'Nach Phase', themes: ['opening', 'middlegame', 'endgame', 'pawnEndgame', 'rookEndgame', 'queenEndgame', 'knightEndgame', 'bishopEndgame', 'advancedPawn', 'promotion'] },
 ]
 
-const THEME_EMO: Record<string, string> = {
-  hangingPiece: '🎁', fork: '🍴', pin: '📌', skewer: '🍢', discoveredAttack: '💥', trappedPiece: '🪤', xRayAttack: '🩻',
-  mateIn1: '1️⃣', mateIn2: '2️⃣', mateIn3: '3️⃣', backRankMate: '🧱', doubleCheck: '⚡', exposedKing: '👑', kingsideAttack: '🗡️',
-  smotheredMate: '🐴', anastasiaMate: '👸', arabianMate: '🐪', bodenMate: '✂️', hookMate: '🪝', dovetailMate: '🕊️',
-  deflection: '↪️', attraction: '🧲', sacrifice: '🎲', capturingDefender: '🛡️', intermezzo: '⏸️', quietMove: '🤫', clearance: '🧹', defensiveMove: '🏰', zugzwang: '🔒',
-  opening: '🚪', middlegame: '⚔️', endgame: '🏁', pawnEndgame: '♟️', rookEndgame: '🏯', queenEndgame: '👸', knightEndgame: '🐎', bishopEndgame: '⛪', advancedPawn: '🚀', promotion: '⬆️',
+const THEME_TEXT: Record<string, string> = {
+  hangingPiece: 'Eine Figur ist ungedeckt. Nimm sie.',
+  fork: 'Eine Figur greift zwei Ziele gleichzeitig an.',
+  pin: 'Die vordere Figur kann nicht weg, ohne Wertvolleres freizugeben.',
+  skewer: 'Die wertvolle Figur muss weg, dahinter fällt eine andere.',
+  discoveredAttack: 'Eine Figur zieht weg und öffnet die Linie für eine andere.',
+  trappedPiece: 'Eine Figur hat kein sicheres Feld mehr.',
+  mateIn1: 'Ein Zug, und der König ist matt.',
+  mateIn2: 'Zwei Züge bis Matt. Schach zuerst prüfen.',
+  mateIn3: 'Drei Züge bis Matt. Rechne alle Antworten durch.',
+  backRankMate: 'Der König steckt hinter seinen eigenen Bauern fest.',
+  doubleCheck: 'Zwei Figuren geben gleichzeitig Schach. Nur der König kann ziehen.',
+  deflection: 'Lenk den Verteidiger von seiner Aufgabe ab.',
+  attraction: 'Lock den König oder eine Figur auf ein schlechtes Feld.',
+  sacrifice: 'Gib Material, um mehr zu bekommen.',
+  defensiveMove: 'Finde den Zug, der die Drohung des Gegners stoppt.',
+  endgame: 'Wenig Material, jeder Zug zählt.',
+  promotion: 'Bring einen Bauern durch zur Dame.',
+}
+
+function Overview({ index, stats, onStart }: { index: Record<string, number>; stats: PuzzleStats | null; onStart: (t: string) => void }) {
+  const [pick, setPick] = useState<string | null>(null)
+  const [openGroup, setOpenGroup] = useState<string | null>(null)
+  const [preview, setPreview] = useState<Puzzle | null>(null)
+  const groups = GROUPS.map((g) => ({ ...g, themes: g.themes.filter((t) => index[t]) })).filter((g) => g.themes.length)
+  const all = groups.flatMap((g) => g.themes)
+  const rate = (t: string) => { const s = stats?.themes[t]; return s && s.tried ? s.solved / s.tried : null }
+  // Empfehlung: Grundmotiv mit den wenigsten Versuchen, bei Gleichstand das schwächste.
+  const recommended = groups[0]?.themes.slice().sort((a, b) => (stats?.themes[a]?.tried ?? 0) - (stats?.themes[b]?.tried ?? 0) || (rate(a) ?? 0) - (rate(b) ?? 0))[0]
+  const sel = pick ?? recommended ?? all[0]
+  useEffect(() => {
+    if (!sel) return
+    let alive = true
+    loadTheme(sel).then((list) => { if (alive) setPreview(list[0] ?? null) })
+    return () => { alive = false }
+  }, [sel])
+  if (!sel) return <section className="panel hero"><h1>Taktik</h1><p className="muted">Puzzles werden geladen …</p></section>
+  const shownGroup = openGroup ?? groups.find((g) => g.themes.includes(sel))?.title
+  const s = stats?.themes[sel]
+  const toMove = preview && preview.fen.split(' ')[1] === 'w' ? 'black' : 'white'
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board fen={preview?.fen ?? '8/8/8/8/8/8/8/8 w - - 0 1'} orientation={toMove} />
+      </div>
+      <aside className="panel train-side og-side">
+        <div className="pz-head">
+          <h1 className="og-title">Taktik</h1>
+          {stats && <span className="pz-rating"><b>{stats.rating}</b><small>Taktik-Wertung</small></span>}
+        </div>
+        <div className="og-body">
+          <div className="og-current">
+            <small>{sel === recommended && !pick ? 'Empfohlen für dich' : groups.find((g) => g.themes.includes(sel))?.title}</small>
+            <b>{THEME_NAMES[sel]}</b>
+            {THEME_TEXT[sel] && <p className="op-idea">{THEME_TEXT[sel]}</p>}
+            <small>{index[sel]} Aufgaben{s?.tried ? ` · ${s.solved} von ${s.tried} gelöst` : ' · noch nicht geübt'}</small>
+            <Pips level={masteryOf(s)} />
+          </div>
+          <button className="primary big-btn og-go" onClick={() => onStart(sel)}>Starten</button>
+          <p className="muted og-tip">Erst zieht der Gegner, dann bist du dran. Die Aufgaben passen sich deiner Wertung an.</p>
+          <div className="op-groups">
+            {groups.map((g) => {
+              const open = g.title === shownGroup
+              return (
+                <div key={g.title} className={`op-group ${open ? 'open' : ''}`}>
+                  <button className="op-group-head" aria-expanded={open} onClick={() => setOpenGroup(open ? '' : g.title)}>
+                    <span>{g.title}</span>
+                    <small>{g.themes.length}</small>
+                    <i aria-hidden>›</i>
+                  </button>
+                  {open && (
+                    <ol className="og-list pz-list">
+                      {g.themes.map((t) => {
+                        const r = rate(t)
+                        return (
+                          <li key={t}>
+                            <button className={`og-row pz-row ${t === sel ? 'on' : ''}`} onClick={() => setPick(t)} onDoubleClick={() => onStart(t)}>
+                              <span>
+                                <b>{THEME_NAMES[t]}</b>
+                                <small>{stats?.themes[t]?.tried ? `${Math.round(100 * (r ?? 0))} % von ${stats.themes[t].tried}` : `${index[t]} Aufgaben`}</small>
+                              </span>
+                              <Pips level={masteryOf(stats?.themes[t])} />
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+function Pips({ level }: { level: number }) {
+  return <span className="pz-pips" title={`Beherrschung ${level} von 5`}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < level ? 'on' : ''} />)}</span>
 }
 
 export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: string; onFinished?: (solved: number, total: number) => void; limit?: number; onOpen?: (v: View) => void }) {
@@ -33,37 +128,7 @@ export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: st
     getPuzzleStats().then(setStats)
   }, [])
 
-  if (!theme) {
-    return (
-      <div>
-        <section className="panel hero">
-          <div>
-            <h1>Taktik</h1>
-            <p className="muted">Wähle ein Motiv. Erst zieht der Gegner, dann bist du dran.</p>
-          </div>
-          {stats && <div className="stat"><span className="big">{stats.rating}</span><span className="muted">Deine Taktik-Wertung · {stats.played} Aufgaben</span></div>}
-        </section>
-        {GROUPS.filter((g) => g.themes.some((t) => index[t])).map((g) => (
-          <section className="panel" key={g.title}>
-            <h2>{g.title}</h2>
-            <div className="tiles">
-              {g.themes.filter((t) => index[t]).map((t) => {
-                const s = stats?.themes[t]
-                return (
-                  <button key={t} className="tile tile--emo" onClick={() => setTheme(t)}>
-                    <span className="tile-emo" aria-hidden="true">{THEME_EMO[t] ?? '🧩'}</span>
-                    <strong>{THEME_NAMES[t]}</strong>
-                    <span className="muted">{s ? `${Math.round((100 * s.solved) / s.tried)} % von ${s.tried}` : ''}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-        ))}
-        {!Object.keys(index).length && <p className="muted">Puzzles werden geladen …</p>}
-      </div>
-    )
-  }
+  if (!theme) return <Overview index={index} stats={stats} onStart={setTheme} />
   return <PuzzleSession theme={theme} onBack={() => setTheme(null)} limit={limit} onFinished={onFinished} />
 }
 
