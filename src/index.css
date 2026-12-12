@@ -516,3 +516,11 @@ main[data-area] .tile .badge { color: var(--accent); }
 .goal-track i { display: block; height: 100%; background: var(--green); }
 .goal-edit { display: flex; gap: 8px; font-size: 13px; }
 @media (max-width: 560px) { .skill-row { grid-template-columns: 110px 1fr 32px; } }
+
+/* Bot-Partie: Spielerzeilen über und unter dem Brett, Uhr rechts (wie in der Analyse) */
+.train-board > .player-line .clock { margin-left: auto; padding: 6px 10px; }
+.train-board > .player-line .clock strong { font-size: 20px; }
+.player-avatar.bot-avatar { width: 30px; height: 30px; font-size: 13px; border-radius: 8px; color: #fff; background: linear-gradient(135deg, hsl(var(--hue) 70% 55%), hsl(calc(var(--hue) + 40) 70% 38%)); }
+/* Brett plus zwei Spielerzeilen passen ohne Scrollen auf den Bildschirm */
+@media (min-width: 900px) { .train-board.play-board { max-width: calc(100svh - 150px); } }
+.bot-bubble strong { font-weight: 700; }
