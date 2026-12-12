@@ -38,8 +38,8 @@ export function Rewards() {
   return (
     <>
       <div className="chips">
-        <span className="zz-chip zz-chip--xp rank-chip" title={`Level ${lvl.level}`}><Icon name="level" />{rankOf(lvl.level)}</span>
-        <span className="zz-chip zz-chip--xp" title="Erfahrungspunkte"><Icon name="xp" />{fmt(xp)}</span>
+        <a className="zz-chip zz-chip--xp rank-chip" href="#/ranks" title={`Level ${lvl.level} · alle Ränge ansehen`}><Icon name="level" />{rankOf(lvl.level)}</a>
+        <a className="zz-chip zz-chip--xp" href="#/ranks" title="Erfahrungspunkte · so sammelst du XP"><Icon name="xp" />{fmt(xp)}</a>
       </div>
       {pops.map((p) => <div key={p.id} className="xp-toast">+{p.amount} XP</div>)}
       {levelUp !== null && <LevelUp level={levelUp} onClose={() => setLevelUp(null)} />}
@@ -63,6 +63,7 @@ function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
         <div className="zz-level__badge">{level}</div>
         <div className="display-l">{rankOf(level)}</div>
         <p className="muted">Weiter so. Klick irgendwo, um weiterzumachen.</p>
+        <a className="levelup-link" href="#/ranks">🪜 Alle Ränge ansehen</a>
       </div>
     </div>, document.body)
   )

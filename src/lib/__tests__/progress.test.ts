@@ -22,3 +22,17 @@ describe('Ränge und Können', () => {
     expect(masteryOf({ solved: 40, days: ['a', 'b', 'c', 'd', 'e'] })).toBe(5)
   })
 })
+
+import { GM_LEVEL, xpForLevel } from '../progress'
+
+describe('xpForLevel', () => {
+  it('passt zu levelOf', () => {
+    expect(xpForLevel(1)).toBe(0)
+    expect(xpForLevel(2)).toBe(100)
+    for (const l of [3, 7, 12, GM_LEVEL]) {
+      expect(levelOf(xpForLevel(l)).level).toBe(l)
+      expect(levelOf(xpForLevel(l) - 1).level).toBe(l - 1)
+    }
+  })
+  it('Großmeister ab Level 19', () => expect(rankOf(GM_LEVEL)).toBe('Großmeister'))
+})

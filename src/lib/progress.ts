@@ -65,7 +65,20 @@ export function levelOf(xp: number): { level: number; into: number; needed: numb
   return { level, into: rest, needed: need }
 }
 
-const RANKS = ['Bauer', 'Springer', 'Läufer', 'Turm', 'Dame', 'König']
+/** Gesamt-XP, ab denen ein Level erreicht ist (Level 1 = 0 XP). */
+export function xpForLevel(level: number): number {
+  let total = 0
+  let need = 100
+  for (let l = 1; l < level; l++) {
+    total += need
+    need = Math.round(need * 1.15)
+  }
+  return total
+}
+
+export const RANKS = ['Bauer', 'Springer', 'Läufer', 'Turm', 'Dame', 'König']
+/** Level, ab dem man Großmeister ist. */
+export const GM_LEVEL = RANKS.length * 3 + 1
 const ROMAN = ['I', 'II', 'III']
 
 /** Rang zum Level: Bauer I–III, Springer I–III … König III, danach Großmeister. */

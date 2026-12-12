@@ -11,6 +11,7 @@ import { DailyPuzzle, Sprint } from './pages/Sprint'
 import { Path } from './pages/Path'
 import { Stats } from './pages/Stats'
 import { Puzzles } from './pages/Puzzles'
+import { Ranks } from './pages/Ranks'
 import { Review } from './pages/Review'
 import { Today } from './pages/Today'
 import { Train } from './pages/Train'
@@ -32,9 +33,10 @@ export type View =
   | { name: 'daily' }
   | { name: 'path' }
   | { name: 'stats' }
+  | { name: 'ranks' }
 
 // Alle Seiten, die über die Adresse erreichbar sind.
-const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path', 'stats']
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path', 'stats', 'ranks']
 
 // Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
 const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
@@ -132,6 +134,7 @@ export default function App() {
         {view.name === 'play' && <PlayBot onOpen={setView} />}
         {view.name === 'look' && <Look />}
         {view.name === 'training' && <TrainingHub onOpen={setView} />}
+        {view.name === 'ranks' && <Ranks />}
       </main>
     </div>
   )
