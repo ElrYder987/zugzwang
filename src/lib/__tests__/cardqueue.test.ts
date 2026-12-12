@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardQueue, NEW_PER_DAY } from '../cardqueue'
+import { cardQueue, NEW_PER_DAY, punishQueue, punishShare, PUNISH_PER_DAY } from '../cardqueue'
 import type { TrainingCard } from '../db'
 import { today } from '../progress'
 import { newCard } from '../srs'
@@ -21,5 +21,23 @@ describe('cardQueue', () => {
   it('Wiederholungen sind immer dabei', () => {
     const cards = [...Array.from({ length: 30 }, (_, i) => mk(i, { reviews: 2 })), mk(99, { dismissed: true })]
     expect(cardQueue(cards).due).toHaveLength(30)
+  })
+})
+
+describe('punishQueue', () => {
+  it('nimmt nur verpasste Gegnerfehler außerhalb der normalen Reihe', () => {
+    const cards = [
+      ...Array.from({ length: 20 }, (_, i) => mk(100 + i)),
+      ...Array.from({ length: 8 }, (_, i) => mk(i, { kind: 'missed_punish' })),
+    ]
+    const main = new Set(cardQueue(cards).due.map((c) => c.id))
+    const q = punishQueue(cards)
+    expect(q).toHaveLength(PUNISH_PER_DAY)
+    expect(q.every((c) => c.kind === 'missed_punish' && !main.has(c.id))).toBe(true)
+    expect(q[0].lossPct).toBe(7)
+  })
+  it('Anteil', () => {
+    expect(punishShare([mk(1, { kind: 'missed_punish' }), mk(2), mk(3), mk(4)])).toBe(0.25)
+    expect(punishShare([])).toBe(0)
   })
 })

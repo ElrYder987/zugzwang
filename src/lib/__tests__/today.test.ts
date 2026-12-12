@@ -36,3 +36,17 @@ describe('planSession', () => {
     expect(s[1].done).toBe(false)
   })
 })
+
+describe('Gegnerfehler bestrafen', () => {
+  it('eigener Schritt ab einem Fünftel verpasster Gegnerfehler', () => {
+    const s = planSession({ ...base, mistakesDue: 6, punish: { available: 5, share: 0.25 } })
+    const p = s.find((x) => x.id === 'bestrafen')
+    expect(p?.view).toEqual({ name: 'train', kind: 'missed_punish' })
+    expect(p?.reason).toContain('25 %')
+    expect(s.findIndex((x) => x.id === 'bestrafen')).toBe(1)
+  })
+  it('kein Schritt bei kleinem Anteil oder zu wenigen Karten', () => {
+    expect(planSession({ ...base, mistakesDue: 6, punish: { available: 5, share: 0.1 } }).some((x) => x.id === 'bestrafen')).toBe(false)
+    expect(planSession({ ...base, mistakesDue: 6, punish: { available: 2, share: 0.5 } }).some((x) => x.id === 'bestrafen')).toBe(false)
+  })
+})

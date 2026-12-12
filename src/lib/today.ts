@@ -2,7 +2,7 @@
 // Reihenfolge: fällige eigene Fehler, dann die schwächste Fähigkeit, dann die nächste Lernpfad-Station,
 // dann Wiederholung (Eröffnungen) oder kurze Taktik. planSession ist rein und getestet, buildSession holt die Daten.
 import type { View } from '../App'
-import { cardQueue } from './cardqueue'
+import { cardQueue, punishQueue, punishShare } from './cardqueue'
 import { db } from './db'
 import { getOpeningCards } from './openings'
 import { getPathState, nextStep, nodeTitle } from './path'
@@ -15,7 +15,7 @@ export type SessionArea = 'fehler' | 'taktik' | 'eroeffnung' | 'endspiel' | 'bre
 
 export interface SessionStep {
   /** Stabil pro Tag, damit "erledigt" über Neuladen hinweg bleibt */
-  id: 'fehler' | 'import' | 'schwaeche' | 'pfad' | 'wiederholung' | 'taktik'
+  id: 'fehler' | 'bestrafen' | 'import' | 'schwaeche' | 'pfad' | 'wiederholung' | 'taktik'
   area: SessionArea
   title: string
   /** Ein Satz: warum genau das heute dran ist */
@@ -31,6 +31,8 @@ export interface SessionInput {
   weakest: Pick<Skill, 'id' | 'name' | 'score' | 'train' | 'trainLabel'> | null
   path: { title: string; chapter: string } | null
   openingsDue: number
+  /** Verpasste Gegnerfehler außerhalb der heutigen Reihe und ihr Anteil an allen Karten */
+  punish?: { available: number; share: number }
   doneIds: string[]
 }
 
@@ -60,6 +62,11 @@ export function planSession(input: SessionInput): SessionStep[] {
     const n = Math.min(input.mistakesDue, 6)
     steps.push({ id: 'fehler', area: 'fehler', title: `${n} eigene Fehler`, reason: 'Stellungen aus deinen Partien, in denen es einen besseren Zug gab. Die teuersten zuerst.', minutes: n, view: { name: 'train' } })
   }
+  // Ab etwa jedem fünften Fehler ein eigener Block: der Gegner hat etwas eingestellt, du hast es nicht genommen.
+  if (input.hasGames && input.punish && input.punish.available >= 3 && input.punish.share >= 0.2) {
+    const n = input.punish.available
+    steps.push({ id: 'bestrafen', area: 'fehler', title: 'Gegnerfehler bestrafen', reason: `${Math.round(input.punish.share * 100)} % deiner Fehler sind verpasste Chancen: Der Gegner hat etwas eingestellt, und du hast es nicht genommen. Hier suchst du den Zug, der das bestraft.`, minutes: n, view: { name: 'train', kind: 'missed_punish' } })
+  }
   if (input.weakest && input.weakest.score !== null) steps.push(weaknessStep(input.weakest))
   if (input.path) steps.push({ id: 'pfad', area: 'pfad', title: input.path.title, reason: `Nächste Station im Lernpfad, Kapitel „${input.path.chapter}“.`, minutes: 6, view: { name: 'path' } })
   if (input.openingsDue > 0) {
@@ -82,6 +89,7 @@ export async function buildSession(now = new Date()): Promise<SessionStep[]> {
     mistakesDue: cardQueue(cards, now).due.length,
     weakest: weakest(computeSkills(games, puzzles.rating, puzzles.played)),
     path: next ? { title: nodeTitle(next.node), chapter: next.chapter.title } : null,
+    punish: { available: punishQueue(cards, now).length, share: punishShare(cards) },
     openingsDue: Object.values(openingCards).filter((c) => isDue(reviveCard(c), now)).length,
     doneIds: progress.plan[today(now)] ?? [],
   })

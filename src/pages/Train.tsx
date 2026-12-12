@@ -4,11 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
-import { KIND_TEXT, PHASE_TEXT, uciToSan } from '../lib/analyze'
+import { KIND_TEXT, PHASE_TEXT, uciToSan, type MistakeKind } from '../lib/analyze'
 import { db, type TrainingCard } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
 import { addXp, signalWrong, today } from '../lib/progress'
-import { cardQueue } from '../lib/cardqueue'
+import { cardQueue, punishQueue } from '../lib/cardqueue'
 import { review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
 import { hintFor, type Hint } from '../lib/hint'
@@ -23,11 +23,11 @@ type State =
 
 const ACCEPT_LOSS = 5
 
-export function Train({ onOpen, limit, onFinished }: { onOpen: (v: View) => void; limit?: number; onFinished?: () => void }) {
+export function Train({ onOpen, limit, onFinished, kind }: { onOpen: (v: View) => void; limit?: number; onFinished?: () => void; kind?: MistakeKind }) {
   const cards = useLiveQuery(() => db.cards.toArray(), [])
   const due = useMemo(
-    () => cardQueue(cards ?? []).due,
-    [cards],
+    () => (kind === 'missed_punish' ? punishQueue(cards ?? []) : cardQueue(cards ?? []).due),
+    [cards, kind],
   )
   // Eine angefangene Karte bleibt stehen, auch wenn sie nach dem Bewerten nicht mehr fällig ist.
   const [pinned, setPinned] = useState<string | null>(null)
@@ -125,12 +125,12 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       </div>
       <aside className="panel train-side">
         <p className="muted">{remaining} fällig · {PHASE_TEXT[card.phase]} · {KIND_TEXT[card.kind]}</p>
-        <h2>Finde den besseren Zug</h2>
+        <h2>{card.kind === 'missed_punish' ? 'Bestrafe den Gegnerfehler' : 'Finde den besseren Zug'}</h2>
         <p>
           In deiner Partie hast du hier <strong>{sanDe(card.playedSan)}</strong> gespielt. Das hat deine Gewinnchance von{' '}
           {card.winBefore.toFixed(0)} % auf {card.winAfter.toFixed(0)} % gesenkt.
         </p>
-        <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. Prüfe zuerst: Was droht der Gegner? Hängt etwas?</p>
+        <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. {card.kind === 'missed_punish' ? 'Der letzte Zug des Gegners war ein Fehler. Was hat er ungedeckt gelassen oder übersehen?' : 'Prüfe zuerst: Was droht der Gegner? Hängt etwas?'}</p>
 
         {state.step === 'solve' && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
         {state.step === 'solve' && (hint?.level ?? 0) < 2 && <div className="row"><button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button></div>}
