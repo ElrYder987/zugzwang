@@ -11,6 +11,15 @@ export function getEngine(): ChessEngine {
   return engine
 }
 
+// Eigene Engine für die Analyse im Hintergrund, damit Bot-Partien und Puzzles nicht warten müssen.
+let bgEngine: ChessEngine | null = null
+export function getBackgroundEngine(): ChessEngine {
+  bgEngine ??= createBrowserEngine()
+  return bgEngine
+}
+
+let analyzing: Promise<number> | null = null
+
 /** Lädt neue Partien und gibt zurück, wie viele neu waren. */
 export async function importGames(username: string, months: number, onProgress?: (done: number, total: number) => void): Promise<number> {
   const games = await fetchRecentGames(username, months, onProgress)
@@ -28,12 +37,18 @@ export interface AnalyzeProgress {
 }
 
 /** Analysiert alle noch nicht analysierten Partien (neueste zuerst) und legt Fehlerkarten an. */
-export async function analyzePending(onProgress?: (p: AnalyzeProgress) => void, shouldStop?: () => boolean): Promise<number> {
+export function analyzePending(onProgress?: (p: AnalyzeProgress) => void, shouldStop?: () => boolean): Promise<number> {
+  // Nie zwei Analysen gleichzeitig: Ein zweiter Aufruf hängt sich an die laufende an.
+  analyzing ??= runAnalysis(onProgress, shouldStop).finally(() => { analyzing = null })
+  return analyzing
+}
+
+async function runAnalysis(onProgress?: (p: AnalyzeProgress) => void, shouldStop?: () => boolean): Promise<number> {
   const pending = (await db.games.orderBy('endTime').reverse().toArray()).filter((g) => !g.analysis)
   let done = 0
   for (const g of pending) {
     if (shouldStop?.()) break
-    const analysis = await analyzeGame(g, getEngine(), {
+    const analysis = await analyzeGame(g, getBackgroundEngine(), {
       onProgress: (position, positions) => onProgress?.({ game: done + 1, games: pending.length, position, positions }),
     })
     const cards: TrainingCard[] = analysis.mistakes.map((m) => ({ ...m, card: newCard(), reviews: 0, lapses: 0 }))

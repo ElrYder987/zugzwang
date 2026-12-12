@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Dashboard } from './pages/Dashboard'
 import { Icon, type IconName } from './components/Icon'
 import { Rewards } from './components/Rewards'
+import { SyncStatus } from './components/SyncStatus'
 import { TrainingHub } from './pages/TrainingHub'
 import { Lessons } from './pages/Lessons'
 import { Look } from './pages/Look'
@@ -113,6 +114,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <SyncStatus />
         <Rewards />
         <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Brett und Figuren" aria-label="Brett und Figuren" onClick={() => setView({ name: 'look' })}>
           <Icon name="einstellungen" />
