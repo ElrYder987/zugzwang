@@ -6,17 +6,19 @@ import { Board } from '../components/Board'
 import { MiniBoard } from '../components/MiniBoard'
 import { sanDe } from '../lib/explain'
 import { db } from '../lib/db'
-import { findDeviation, getOpeningCards, gradeLine, LINES, type PreparedLine } from '../lib/openings'
+import { findDeviation, getOpeningCards, getSlips, gradeLine, LINES, type Slip, type PreparedLine } from '../lib/openings'
 import { addXp } from '../lib/progress'
 import { isDue, type Card } from '../lib/srs'
 
 export function Openings({ onlyDue, onFinished, onAbort }: { onlyDue?: boolean; onFinished?: () => void; onAbort?: () => void }) {
   const [cards, setCards] = useState<Record<string, Card>>({})
+  const [slips, setSlips] = useState<Record<string, Slip>>({})
   const [open, setOpen] = useState<{ line: PreparedLine; mode: 'learn' | 'drill' } | null>(null)
   const [queue, setQueue] = useState<PreparedLine[] | null>(null)
   const games = useLiveQuery(() => db.games.orderBy('endTime').reverse().limit(60).toArray(), [])
   useEffect(() => {
     getOpeningCards().then(setCards)
+    getSlips().then(setSlips)
   }, [open, queue])
 
   const due = LINES.filter((l) => cards[l.id] && isDue(cards[l.id]))
@@ -36,21 +38,21 @@ export function Openings({ onlyDue, onFinished, onAbort }: { onlyDue?: boolean; 
       )
     }
     const [line, ...rest] = queue
-    return <LineStudy key={line.id + rest.length} line={line} mode="drill" remaining={queue.length} onDone={() => (rest.length ? setQueue(rest) : onFinished ? onFinished() : setQueue(null))} onBack={() => (onAbort ? onAbort() : onFinished ? onFinished() : setQueue(null))} />
+    return <LineStudy key={line.id + rest.length} line={line} slip={slips[line.id]} mode="drill" remaining={queue.length} onDone={() => (rest.length ? setQueue(rest) : onFinished ? onFinished() : setQueue(null))} onBack={() => (onAbort ? onAbort() : onFinished ? onFinished() : setQueue(null))} />
   }
-  if (open) return <LineStudy line={open.line} mode={open.mode} onDone={() => setOpen(null)} onBack={() => setOpen(null)} />
+  if (open) return <LineStudy line={open.line} slip={slips[open.line.id]} mode={open.mode} onDone={() => setOpen(null)} onBack={() => setOpen(null)} />
 
-  return <Overview cards={cards} due={due} games={games ?? []} onOpen={(line, mode) => setOpen({ line, mode })} onDue={() => setQueue(due)} />
+  return <Overview cards={cards} slips={slips} due={due} games={games ?? []} onOpen={(line, mode) => setOpen({ line, mode })} onDue={() => setQueue(due)} />
 }
 
 type Games = { id: string; pgn: string; color: 'white' | 'black'; result: string; url: string; opponent: string; endTime: number }[]
 
-function Overview({ cards, due, games, onOpen, onDue }: { cards: Record<string, Card>; due: PreparedLine[]; games: Games; onOpen: (l: PreparedLine, m: 'learn' | 'drill') => void; onDue: () => void }) {
+function Overview({ cards, slips, due, games, onOpen, onDue }: { cards: Record<string, Card>; slips: Record<string, Slip>; due: PreparedLine[]; games: Games; onOpen: (l: PreparedLine, m: 'learn' | 'drill') => void; onDue: () => void }) {
   const [color, setColor] = useState<'white' | 'black'>('white')
   const [pick, setPick] = useState<string | null>(null)
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const lines = LINES.filter((l) => l.color === color)
-  const sel = lines.find((l) => l.id === pick) ?? lines.find((l) => cards[l.id] && isDue(cards[l.id])) ?? lines.find((l) => !cards[l.id]) ?? lines[0]
+  const sel = lines.find((l) => l.id === pick) ?? lines.find((l) => slips[l.id] && cards[l.id] && isDue(cards[l.id])) ?? lines.find((l) => cards[l.id] && isDue(cards[l.id])) ?? lines.find((l) => !cards[l.id]) ?? lines[0]
   const rank = (g: string) => (/e4/.test(g) ? 0 : /d4/.test(g) ? 1 : 2)
   const groups = [...new Set(lines.map((l) => l.group))].sort((a, b) => rank(a) - rank(b))
   const shownGroup = openGroup ?? sel.group
@@ -62,7 +64,7 @@ function Overview({ cards, due, games, onOpen, onDue }: { cards: Record<string, 
   const status = (l: PreparedLine) => {
     const k = cards[l.id]
     if (!k) return null
-    return isDue(k) ? <em className="op-due">fällig</em> : <em className="og-ok">✓</em>
+    return isDue(k) ? <em className="op-due">{slips[l.id] ? 'abgewichen' : 'fällig'}</em> : <em className="og-ok">✓</em>
   }
 
   return (
@@ -90,6 +92,7 @@ function Overview({ cards, due, games, onOpen, onDue }: { cards: Record<string, 
             <small>{sel.group}</small>
             <b>{sel.name}</b>
             <p className="op-moves">{sel.san.map((m, i) => `${i % 2 === 0 ? `${i / 2 + 1}.` : ''}${sanDe(m)}`).join(' ')}</p>
+            {slips[sel.id] && <SlipNote slip={slips[sel.id]} />}
             {idea && <p className="op-idea">{idea}</p>}
             <small>{!c ? `${sel.san.length} Halbzüge, etwa 3 Minuten` : selDue ? 'Heute fällig' : `Gelernt · wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`}</small>
           </div>
@@ -158,7 +161,7 @@ function FromGames({ games, onPick }: { games: Games; onPick: (lineName: string)
   )
 }
 
-function LineStudy({ line, mode, onDone, onBack, remaining }: { line: PreparedLine; mode: 'learn' | 'drill'; onDone: () => void; onBack: () => void; remaining?: number }) {
+function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: PreparedLine; slip?: Slip; mode: 'learn' | 'drill'; onDone: () => void; onBack: () => void; remaining?: number }) {
   const [ply, setPly] = useState(0)
   const [result, setResult] = useState<LineResult | null>(null)
   const [reveal, setReveal] = useState(0)
@@ -203,6 +206,7 @@ function LineStudy({ line, mode, onDone, onBack, remaining }: { line: PreparedLi
           <img src={`${import.meta.env.BASE_URL}pieces/celtic/${line.color === 'white' ? 'wN' : 'bN'}.svg`} alt="" />
           <span><b>{line.name}</b><small>{m === 'learn' ? 'Lernen: Der blaue Pfeil zeigt deinen Zug' : 'Abfragen: Spiel deine Züge aus dem Gedächtnis'}{remaining ? ` · noch ${remaining}` : ''}</small></span>
         </div>
+        {slip && <SlipNote slip={slip} />}
         <div className="og-progress"><span><b>{Math.min(ply, line.san.length)}</b> von {line.san.length} Halbzügen</span><span className="og-bar"><i style={{ width: `${(100 * Math.min(ply, line.san.length)) / line.san.length}%` }} /></span></div>
         <p className="moves-line">
           {line.san.slice(0, ply).map((s, i) => (
@@ -222,5 +226,16 @@ function LineStudy({ line, mode, onDone, onBack, remaining }: { line: PreparedLi
         )}
       </aside>
     </div>
+  )
+}
+
+/** Abweichung aus einer echten Partie: „In deiner Partie: 4.0-0 statt 4.c3“. */
+function SlipNote({ slip }: { slip: Slip }) {
+  const no = Math.floor(slip.ply / 2) + 1
+  const pre = slip.ply % 2 === 0 ? `${no}.` : `${no}...`
+  return (
+    <p className="op-slip">
+      In deiner Partie vom {new Date(slip.at * 1000).toLocaleDateString('de-DE')}: <b>{pre}{sanDe(slip.played)}</b> statt <b>{pre}{sanDe(slip.expected)}</b>
+    </p>
   )
 }
