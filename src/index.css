@@ -153,7 +153,7 @@ cg-board square.move-dest { background: radial-gradient(rgba(11, 17, 32, 0.30) 2
 cg-board square.move-dest:hover { background: rgba(245, 184, 61, 0.35); }
 cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 78%, rgba(11, 17, 32, 0.32) 80%); }
 cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 84, 104, 1) 0%, rgba(255, 84, 104, 0.6) 30%, rgba(255, 84, 104, 0) 75%); }
-.cg-wrap coords { font: 700 10px/1 var(--font-sans); }
+.cg-wrap coords { font: 700 10px/1 var(--font-sans); z-index: 3; pointer-events: none; }
 cg-board piece { transition: filter var(--dur-quick); }
 cg-board piece.dragging { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35)); }
 .board-row { display: flex; gap: 10px; }

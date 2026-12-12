@@ -1,3 +1,4 @@
+import { Chess } from 'chess.js'
 // Hilfsfunktionen für Brettblick-Übungen.
 export const FILES = 'abcdefgh'
 
@@ -61,3 +62,17 @@ export function knightDistance(from: string, to: string, forbidden: Set<string> 
   }
   return -1
 }
+
+/** Alle Schachgebote und Schlagzüge der Seite am Zug. */
+export function forcingMoves(fen: string): { uci: string; san: string; kind: 'check' | 'capture' | 'both' }[] {
+  const c = new Chess(fen)
+  return c.moves({ verbose: true })
+    .filter((m) => m.san.includes('+') || m.san.includes('#') || m.isCapture() || m.isEnPassant())
+    .filter((m) => !m.promotion || m.promotion === 'q')
+    .map((m) => {
+      const check = m.san.includes('+') || m.san.includes('#')
+      const cap = m.isCapture() || m.isEnPassant()
+      return { uci: m.from + m.to, san: m.san, kind: check && cap ? 'both' : check ? 'check' : 'capture' }
+    })
+}
+

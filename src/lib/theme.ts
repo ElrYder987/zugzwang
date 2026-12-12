@@ -71,9 +71,12 @@ export function boardSvg(light: string, dark: string): string {
 export function lookCss(look: Look, base = import.meta.env.BASE_URL): string {
   const board = BOARDS.find((b) => b.id === look.board) ?? BOARDS[0]
   let css = `cg-board { background-image: ${boardSvg(board.light, board.dark)} !important; background-size: 100% 100%; }\n`
-  // Die erste Koordinate liegt auf a1 (dunkles Feld), also hell beschriften und dann abwechseln.
+  // Weiß unten: die erste Beschriftung liegt auf a1 (dunkel), also hell beschriften und abwechseln.
   css += `.cg-wrap coords coord { color: ${board.light} !important; text-shadow: none !important; font-weight: 700; }\n`
   css += `.cg-wrap coords coord:nth-child(2n) { color: ${board.dark} !important; }\n`
+  // Schwarz unten: die Beschriftungen liegen auf Feldern der anderen Farbe.
+  css += `.cg-wrap.orientation-black coords coord { color: ${board.dark} !important; }\n`
+  css += `.cg-wrap.orientation-black coords coord:nth-child(2n) { color: ${board.light} !important; }\n`
   if (look.pieces !== 'cburnett') {
     for (const [role, letter] of Object.entries(ROLES))
       for (const [color, c] of [['white', 'w'], ['black', 'b']])
