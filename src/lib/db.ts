@@ -15,6 +15,8 @@ export interface TrainingCard extends Mistake {
   lapses: number
   lastOutcome?: string
   dismissed?: boolean
+  /** Tag (JJJJ-MM-TT), an dem die Karte zum ersten Mal geübt wurde */
+  introduced?: string
 }
 
 export interface Setting {

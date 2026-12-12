@@ -7,8 +7,9 @@ import { Board, type Arrow } from '../components/Board'
 import { KIND_TEXT, PHASE_TEXT, uciToSan } from '../lib/analyze'
 import { db, type TrainingCard } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
-import { addXp, signalWrong } from '../lib/progress'
-import { isDue, review, reviveCard, type Outcome } from '../lib/srs'
+import { addXp, signalWrong, today } from '../lib/progress'
+import { cardQueue } from '../lib/cardqueue'
+import { review, reviveCard, type Outcome } from '../lib/srs'
 import { winForMover } from '../lib/winprob'
 
 type State =
@@ -23,7 +24,7 @@ const ACCEPT_LOSS = 5
 export function Train({ onOpen, limit, onFinished }: { onOpen: (v: View) => void; limit?: number; onFinished?: () => void }) {
   const cards = useLiveQuery(() => db.cards.toArray(), [])
   const due = useMemo(
-    () => (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).sort((a, b) => +new Date(a.card.due) - +new Date(b.card.due)),
+    () => cardQueue(cards ?? []).due,
     [cards],
   )
   // Eine angefangene Karte bleibt stehen, auch wenn sie nach dem Bewerten nicht mehr fällig ist.
@@ -64,6 +65,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       reviews: card.reviews + 1,
       lapses: card.lapses + (outcome === 'failed' ? 1 : 0),
       lastOutcome: outcome,
+      ...(card.reviews === 0 ? { introduced: today() } : {}),
     })
     await addXp(outcome === 'solved_first_try' ? 15 : 5)
   }

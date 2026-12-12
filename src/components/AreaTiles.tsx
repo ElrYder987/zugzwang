@@ -6,7 +6,8 @@ import { db } from '../lib/db'
 import { getOpeningCards, LINES } from '../lib/openings'
 import { getProgress, type Progress } from '../lib/progress'
 import { getPuzzleStats, THEME_NAMES, THEMES_FOR_KIND, type PuzzleStats } from '../lib/puzzles'
-import { isDue, reviveCard } from '../lib/srs'
+import { isDue } from '../lib/srs'
+import { cardQueue } from '../lib/cardqueue'
 
 export type Area = 'fehler' | 'taktik' | 'eroeffnung' | 'endspiel' | 'brettblick'
 
@@ -36,7 +37,7 @@ export function useTrainingState(refresh: unknown = null) {
     })
   }, [refresh])
 
-  const mistakesDue = (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).length
+  const mistakesDue = cardQueue(cards ?? []).due.length
   const theme = useMemo(() => {
     const counts = new Map<string, number>()
     for (const c of cards ?? []) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1)
