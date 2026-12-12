@@ -84,11 +84,6 @@ export function TrainingHub({ onOpen }: { onOpen: (v: View) => void }) {
           <strong>Taktik-Zyklen</strong>
           <span className="bento-card__sub">Ein festes Set, mehrmals durch, bis du die Muster sofort siehst.</span>
         </button>
-        <button className="bento-card bento-card--mine" onClick={() => onOpen({ name: 'mine' })}>
-          <span className="bento-card__emo">♟️</span>
-          <strong>Aus deinen Partien</strong>
-          <span className="bento-card__sub">Vorteil verwerten, verteidigen, den Patzer erkennen.</span>
-        </button>
         <button className="bento-card bento-card--guess" onClick={() => onOpen({ name: 'guess' })}>
           <span className="bento-card__emo">🎯</span>
           <strong>Zug raten</strong>
