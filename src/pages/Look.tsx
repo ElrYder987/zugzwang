@@ -2,11 +2,13 @@
 import { useState } from 'react'
 import { Board } from '../components/Board'
 import { BOARDS, getLook, PIECE_SETS, setLook, type Look as LookT } from '../lib/theme'
+import { setSoundOn, soundOn } from '../lib/sound'
 
 const PREVIEW = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5'
 
 export function Look() {
   const [look, setState] = useState<LookT>(getLook)
+  const [sound, setSound] = useState(soundOn)
   const change = (l: LookT) => {
     setLook(l)
     setState(l)
@@ -17,7 +19,12 @@ export function Look() {
         <Board fen={PREVIEW} orientation="white" lastMove={['d2', 'd3']} />
       </div>
       <aside className="panel train-side">
-        <h2>Brett und Figuren</h2>
+        <h2>Brett, Figuren und Klang</h2>
+        <label className="sound-toggle">
+          <input type="checkbox" checked={sound} onChange={(e) => { setSoundOn(e.target.checked); setSound(e.target.checked) }} />
+          <span className="sound-toggle__track"><i /></span>
+          <span><b>{sound ? '🔊 Klang an' : '🔇 Klang aus'}</b><small>Zuggeräusche, Ton bei richtiger Lösung und beim Rangaufstieg</small></span>
+        </label>
         <h3 style={{ marginTop: 16 }}>Figuren</h3>
         <div className="piece-grid">
           {PIECE_SETS.map((p) => (

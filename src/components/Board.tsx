@@ -5,6 +5,7 @@ import type { Api } from '@lichess-org/chessground/api'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Key } from '@lichess-org/chessground/types'
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { playSound, soundForFen } from '../lib/sound'
 import '@lichess-org/chessground/assets/chessground.base.css'
 import '@lichess-org/chessground/assets/chessground.brown.css'
 import '@lichess-org/chessground/assets/chessground.cburnett.css'
@@ -121,6 +122,17 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
     onSquareRef.current = onSquare
     apply.current = update
   })
+
+  // Zuggeräusch, wenn sich die Stellung um einen Zug ändert.
+  const prevFen = useRef<string | null>(null)
+  useEffect(() => {
+    const snd = soundForFen(prevFen.current, fen)
+    prevFen.current = fen
+    if (!snd) return
+    let check = false
+    try { check = new Chess(fen).inCheck() } catch { /* ungültige Stellung */ }
+    playSound(check ? 'check' : snd)
+  }, [fen])
 
   // Falscher Zug irgendwo im Training: Brett kurz wackeln lassen.
   useEffect(() => {
