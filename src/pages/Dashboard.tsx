@@ -55,7 +55,10 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
           <h1>Training für heute</h1>
           <p>{dueCount ? `${dueCount} Fehlerkarten aus deinen Partien sind fällig.` : 'Keine Karten fällig. Importiere neue Partien oder spiel eine langsame Partie.'}</p>
         </div>
-        <button className="primary big-btn" disabled={!dueCount} onClick={() => onOpen({ name: 'train' })}>Training starten</button>
+        <div className="row">
+          <button className="secondary" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
+          <button className="primary big-btn" disabled={!dueCount} onClick={() => onOpen({ name: 'train' })}>Training starten</button>
+        </div>
       </section>
 
       <section className="panel">
