@@ -12,6 +12,7 @@ import { Lessons } from './Lessons'
 import { Openings } from './Openings'
 import { PuzzleSession } from './Puzzles'
 import { Train } from './Train'
+import { DailyPuzzle } from './Sprint'
 import { Vision } from './Vision'
 
 const BLOCKS: Area[] = ['fehler', 'taktik', 'endspiel', 'brettblick', 'eroeffnung']
@@ -125,6 +126,15 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
       </div>
 
       <AreaTiles state={state} onPick={pick} />
+
+      <div className="quick-tiles" style={{ marginTop: 'var(--space-5)' }}>
+        <DailyPuzzle compact onOpen={() => onOpen({ name: 'daily' })} />
+        <button className="panel daily-card" onClick={() => onOpen({ name: 'sprint' })}>
+          <span className="eyebrow">Puzzle-Sprint</span>
+          <strong>3 Minuten, 3 Fehler</strong>
+          <span className="muted">Schnelle Muster für deine Rapid-Partien.</span>
+        </button>
+      </div>
 
       <div className="grid2 bottom-row">
         <section className="panel stats-card">

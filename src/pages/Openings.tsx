@@ -42,7 +42,7 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
       <section className="panel hero">
         <div>
           <h1>Eröffnungen</h1>
-          <p className="muted">Ein kleines Repertoire mit Ideen statt langer Theorie. Weiß: 1.e4 und Italienisch. Schwarz: 1...e5 und 1...d5.</p>
+          <p className="muted">Ein kleines Repertoire mit Ideen statt langer Theorie. Weiß: 1.e4 mit Italienisch oder 1.d4 mit dem London-System. Schwarz: 1...e5 oder Caro-Kann gegen 1.e4, 1...d5 gegen 1.d4. Lern zuerst eine Variante pro Farbe.</p>
         </div>
         <button className="primary big-btn" disabled={!due.length} onClick={() => setQueue(due)}>{due.length ? `${due.length} wiederholen` : 'Nichts fällig'}</button>
       </section>

@@ -7,6 +7,7 @@ import { Lessons } from './pages/Lessons'
 import { Look } from './pages/Look'
 import { Openings } from './pages/Openings'
 import { PlayBot } from './pages/PlayBot'
+import { DailyPuzzle, Sprint } from './pages/Sprint'
 import { Puzzles } from './pages/Puzzles'
 import { Review } from './pages/Review'
 import { Today } from './pages/Today'
@@ -25,21 +26,23 @@ export type View =
   | { name: 'play' }
   | { name: 'look' }
   | { name: 'training' }
+  | { name: 'sprint' }
+  | { name: 'daily' }
 
 // Alle Seiten, die über die Adresse erreichbar sind.
-const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training']
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily']
 
 // Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
 const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
   { name: 'today', label: 'Übersicht', icon: 'uebersicht', covers: ['today'] },
-  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play'] },
+  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play', 'sprint', 'daily'] },
   { name: 'openings', label: 'Eröffnungen', icon: 'eroeffnung', covers: ['openings'] },
   { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review'] },
 ]
 
 // Bereichsfarbe als Akzent innerhalb eines Bereichs.
 const AREA_OF: Partial<Record<View['name'], string>> = {
-  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', home: 'fehler', review: 'fehler',
+  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', sprint: 'taktik', daily: 'taktik', home: 'fehler', review: 'fehler',
 }
 
 function parseHash(): View {
@@ -96,7 +99,9 @@ export default function App() {
         {view.name === 'home' && <Dashboard onOpen={setView} />}
         {view.name === 'review' && <Review gameId={view.gameId} initialPly={view.ply} onBack={() => setView({ name: 'home' })} />}
         {view.name === 'train' && <Train onOpen={setView} />}
-        {view.name === 'puzzles' && <Puzzles />}
+        {view.name === 'puzzles' && <Puzzles onOpen={setView} />}
+        {view.name === 'sprint' && <Sprint onBack={() => setView({ name: 'puzzles' })} />}
+        {view.name === 'daily' && <DailyPuzzle />}
         {view.name === 'lessons' && <Lessons />}
         {view.name === 'openings' && <Openings />}
         {view.name === 'vision' && <Vision />}

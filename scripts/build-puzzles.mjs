@@ -9,6 +9,9 @@ export const THEMES = [
   'mateIn1', 'mateIn2', 'backRankMate', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece',
   'trappedPiece', 'deflection', 'attraction', 'doubleCheck', 'sacrifice', 'defensiveMove',
   'pawnEndgame', 'rookEndgame', 'promotion', 'opening', 'middlegame', 'endgame',
+  'mateIn3', 'smotheredMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'hookMate', 'dovetailMate',
+  'quietMove', 'intermezzo', 'xRayAttack', 'clearance', 'capturingDefender', 'zugzwang', 'exposedKing', 'kingsideAttack',
+  'queenEndgame', 'knightEndgame', 'bishopEndgame', 'advancedPawn',
 ]
 const MIN_RATING = 400
 const MAX_RATING = 2000

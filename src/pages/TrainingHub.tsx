@@ -18,6 +18,16 @@ export function TrainingHub({ onOpen }: { onOpen: (v: View) => void }) {
       </section>
       <AreaTiles state={state} onPick={(a) => onOpen(TARGET[a])} />
       <div className="tiles" style={{ marginTop: 'var(--space-5)' }}>
+        <button className="tile" onClick={() => onOpen({ name: 'daily' })}>
+          <span className="tile-icon"><Icon name="xp" /></span>
+          <strong>Rätsel des Tages</strong>
+          <span className="muted">Jeden Tag ein neues, für alle gleich.</span>
+        </button>
+        <button className="tile" onClick={() => onOpen({ name: 'sprint' })}>
+          <span className="tile-icon"><Icon name="taktik" /></span>
+          <strong>Puzzle-Sprint</strong>
+          <span className="muted">3 Minuten, 3 Fehler. Die Puzzles werden mit jedem Treffer schwerer.</span>
+        </button>
         <button className="tile" onClick={() => onOpen({ name: 'lessons' })}>
           <span className="tile-icon"><Icon name="tipp" /></span>
           <strong>Alle Lektionen</strong>

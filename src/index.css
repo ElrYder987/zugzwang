@@ -153,7 +153,13 @@ cg-board square.move-dest { background: radial-gradient(rgba(11, 17, 32, 0.30) 2
 cg-board square.move-dest:hover { background: rgba(245, 184, 61, 0.35); }
 cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 78%, rgba(11, 17, 32, 0.32) 80%); }
 cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 84, 104, 1) 0%, rgba(255, 84, 104, 0.6) 30%, rgba(255, 84, 104, 0) 75%); }
-.cg-wrap coords { font: 700 10px/1 var(--font-sans); z-index: 3; pointer-events: none; }
+body .cg-wrap coords { font: 800 13px/1 var(--font-sans); z-index: 3; pointer-events: none; opacity: 1; }
+/* Wie auf großen Schachseiten: Zahlen oben links im Feld, Buchstaben unten rechts. */
+body .cg-wrap coords.ranks { left: 0; top: 0; width: auto; height: 100%; }
+body .cg-wrap coords.ranks coord { flex: 1 1 0; transform: none; padding: 4px 0 0 4px; }
+body .cg-wrap coords.files { left: 0; bottom: 0; width: 100%; height: auto; text-transform: lowercase; }
+body .cg-wrap coords.files coord { flex: 1 1 0; text-align: right; padding: 0 4px 3px 0; }
+@media (max-width: 720px) { body .cg-wrap coords { font-size: 11px; } }
 cg-board piece { transition: filter var(--dur-quick); }
 cg-board piece.dragging { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35)); }
 .board-row { display: flex; gap: 10px; }
@@ -341,7 +347,6 @@ main[data-area] .tile .badge { color: var(--accent); }
 .board-swatch { aspect-ratio: 1; padding: 0; border-radius: 12px; position: relative; overflow: hidden; }
 .board-swatch span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 0; font-size: 11px; font-weight: 700; background: rgba(13, 19, 36, 0.72); color: #f6f2ea; }
 .board-swatch.on { box-shadow: 0 0 0 3px var(--brass); }
-.cg-wrap coords { font-family: var(--font-sans); font-size: 10px; }
 .look-cburnett { width: 44px; height: 44px; display: grid; place-items: center; font-size: 28px; line-height: 1; }
 .look-cburnett::before { content: "♘"; }
 
@@ -379,3 +384,14 @@ main[data-area] .tile .badge { color: var(--accent); }
 .summary-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .summary-row button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
 .look-preview { position: sticky; top: 96px; }
+
+/* Puzzle-Sprint und Rätsel des Tages */
+.sprint-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sprint-head .danger { color: var(--danger, #ff6476); }
+.sprint-head .lives { color: #ff6476; letter-spacing: 2px; }
+.sprint-head .lives .lost { color: var(--surface-3, #3a4560); }
+.flash-good { animation: zz-sprint-good 350ms ease-out; border-radius: 12px; }
+@keyframes zz-sprint-good { from { box-shadow: 0 0 0 4px rgba(79, 214, 156, 0.9); } to { box-shadow: 0 0 0 0 rgba(79, 214, 156, 0); } }
+.daily-card { display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; cursor: pointer; }
+.daily-card:hover { transform: translateY(-2px); }
+.quick-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
