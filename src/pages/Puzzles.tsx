@@ -1,4 +1,5 @@
 // Taktik-Training mit Lichess-Puzzles nach Motiv und eigenem Puzzle-Rating.
+import type { Hint } from '../lib/hint'
 import { useEffect, useRef, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import type { View } from '../App'
@@ -73,7 +74,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
   const [reveal, setReveal] = useState(0)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [hintSig, setHintSig] = useState(0)
-  const [hintText, setHintText] = useState<string | null>(null)
+  const [hint, setHint] = useState<Hint | null>(null)
   const [count, setCount] = useState({ solved: 0, total: 0 })
   const [error, setError] = useState<string | null>(null)
 
@@ -84,7 +85,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
       setPuzzle(pickPuzzle(list, s.rating, new Set(s.seen)))
       setResult(null)
       setFeedback(null)
-      setHintText(null)
+      setHint(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -120,7 +121,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
           acceptAnyMate
           revealSignal={reveal}
           hintSignal={hintSig}
-          onHint={(h) => setHintText(h?.text ?? null)}
+          onHint={setHint}
           onResult={onResult}
           onWrong={(uci, expected, _ply, fen) => {
             const id = puzzle.id
@@ -145,10 +146,10 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
             )}
           </div>
         )}
-        {!result && hintText && <div className="feedback"><p><strong>Tipp:</strong> {hintText}</p></div>}
+        {!result && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
         {!result && (
           <div className="row">
-            {!hintText && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>Tipp</button>}
+            {(hint?.level ?? 0) < 2 && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
             <button className="link" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
           </div>
         )}

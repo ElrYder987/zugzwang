@@ -62,7 +62,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
   const [hint, setHint] = useState<Hint | null>(null)
   const showHint = () => {
     onPin(card.id)
-    setHint(hintFor(card.fenBefore, card.bestUci))
+    setHint(hintFor(card.fenBefore, card.bestUci, hint ? 2 : 1))
     setFen(card.fenBefore)
     setState({ step: 'solve' })
   }
@@ -113,7 +113,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
   }
 
   const arrows: Arrow[] = []
-  if (hint && state.step === 'solve') arrows.push({ from: hint.square, to: hint.square, color: 'green' })
+  if (hint?.level === 2 && state.step === 'solve') arrows.push({ from: hint.square, to: hint.square, color: 'green' })
   if (state.step === 'wrong' && state.reply) arrows.push({ from: state.reply.slice(0, 2), to: state.reply.slice(2, 4), color: 'red' })
   if (state.step === 'shown' || state.step === 'solved')
     arrows.push({ from: card.bestUci.slice(0, 2), to: card.bestUci.slice(2, 4), color: 'green' })
@@ -132,16 +132,15 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         </p>
         <p className="muted">Du spielst {card.color === 'white' ? 'Weiß' : 'Schwarz'}. Prüfe zuerst: Was droht der Gegner? Hängt etwas?</p>
 
-        {state.step === 'solve' && (hint
-          ? <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>
-          : <div className="row"><button className="secondary" onClick={showHint}>Tipp</button></div>)}
+        {state.step === 'solve' && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
+        {state.step === 'solve' && (hint?.level ?? 0) < 2 && <div className="row"><button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button></div>}
         {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
         {state.step === 'wrong' && (
           <div className="feedback bad">
             <p><strong>{sanDe(state.tried)}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{sanDe(uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply)}</strong> (roter Pfeil).</>}</p>
             <div className="row">
               <button onClick={retry}>Nochmal versuchen</button>
-              {!hint && <button className="secondary" onClick={showHint}>Tipp</button>}
+              {(hint?.level ?? 0) < 2 && <button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
               <button className="link" onClick={showSolution}>Lösung zeigen</button>
             </div>
           </div>

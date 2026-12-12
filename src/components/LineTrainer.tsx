@@ -5,7 +5,7 @@ import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { playUci } from '../lib/analyze'
 import { Board, type Arrow } from './Board'
-import { hintFor, type Hint } from '../lib/hint'
+import { hintFor, type Hint, type HintLevel } from '../lib/hint'
 
 export interface LineResult {
   solved: boolean
@@ -48,6 +48,8 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
   const mistakes = useRef(0)
   const revealed = useRef(false)
   const hinted = useRef(false)
+  // Tipp-Stufe für den aktuellen Halbzug: erster Druck Motiv, zweiter Druck Figur
+  const hintStage = useRef<{ ply: number; level: number }>({ ply: -1, level: 0 })
   const timer = useRef<number | undefined>(undefined)
 
   const apply = (from: string, uci: string) => {
@@ -88,8 +90,10 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
   useEffect(() => {
     if (!hintSignal || done || ply >= line.length) return
     hinted.current = true
-    const h = hintFor(pos, line[ply])
-    if (h) setHintArrow({ from: h.square, to: h.square, color: 'green' })
+    const level = (hintStage.current.ply === ply ? Math.min(hintStage.current.level + 1, 2) : 1) as HintLevel
+    hintStage.current = { ply, level }
+    const h = hintFor(pos, line[ply], level)
+    setHintArrow(h && level === 2 ? { from: h.square, to: h.square, color: 'green' } : null)
     onHint?.(h)
   }, [hintSignal]) // eslint-disable-line react-hooks/exhaustive-deps
 
