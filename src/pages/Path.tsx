@@ -11,7 +11,7 @@ import { DRILLS, Vision } from './Vision'
 
 const KIND_LABEL: Record<PathNode['kind'], string> = { lesson: 'Lektion', puzzles: 'Übung', drill: 'Brettblick', test: 'Test' }
 
-export function Path() {
+export function Path({ onNodeDone }: { onNodeDone?: () => void } = {}) {
   const [state, setState] = useState<PathState | null>(null)
   const [progress, setProgress] = useState<Progress | null>(null)
   const [active, setActive] = useState<PathNode | null>(null)
@@ -32,7 +32,11 @@ export function Path() {
   }, [state, active])
 
   if (!state || !progress) return <p className="muted">Lade Lernpfad …</p>
-  const close = () => { setActive(null); setRefresh((n) => n + 1) }
+  const close = () => {
+    setActive(null)
+    setRefresh((n) => n + 1)
+    onNodeDone?.()
+  }
   if (active) return <NodeRunner node={active} onClose={close} />
 
   const next = nextStep(state, progress)

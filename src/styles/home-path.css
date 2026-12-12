@@ -267,3 +267,9 @@ main > div > span.eyebrow:first-child, main > div > div > span.eyebrow:first-chi
 .panel:has(> table), .panel:has(table) { overflow-x: auto; }
 th { white-space: nowrap; }
 @media (max-width: 600px) { main .panel.hero h1 { font-size: 24px !important; } main .panel.hero { flex-wrap: wrap; } main .panel.hero .stat { text-align: left; } }
+.plan-row { grid-template-columns: 26px 1fr auto !important; }
+.plan-row__min { color: var(--text-muted); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.plan-row--pfad { --c: #81b64c; } .plan-row--spielen { --c: var(--coral, #e0634f); }
+.plan-row__text small { white-space: normal !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.35; }
+.home-extras { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+@media (max-width: 900px) { .home-extras { grid-template-columns: 1fr !important; } }
