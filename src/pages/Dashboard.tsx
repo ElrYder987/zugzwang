@@ -7,6 +7,7 @@ import { db, getSetting, setSetting } from '../lib/db'
 import { subscribeSync, type SyncState } from '../lib/autosync'
 import { analyzePending, importGames, type AnalyzeProgress } from '../lib/pipeline'
 import { cardQueue, NEW_PER_DAY } from '../lib/cardqueue'
+import { PgnPaste } from '../components/PgnPaste'
 
 const DEFAULT_USER = 'ElrYder'
 
@@ -45,7 +46,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
     }
   }
 
-  const rapid = (games ?? []).filter((g) => g.timeClass === 'rapid').slice().reverse()
+  const rapid = (games ?? []).filter((g) => g.timeClass === 'rapid' && g.rating > 0 && !g.id.startsWith('pgn-')).slice().reverse()
   const queue = cardQueue(cards ?? [])
   const dueCount = queue.due.length
   const analyzed = (games ?? []).filter((g) => g.analysis)
@@ -76,11 +77,12 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
             <option value={3}>letzte 3 Monate</option>
             <option value={12}>letztes Jahr</option>
           </select>
-          <button className="primary" disabled={busy} onClick={run}><span className="emo">📥</span>Importieren und analysieren</button>
+          <button className="secondary" disabled={busy} onClick={run}>Importieren und analysieren</button>
           {busy && <button className="secondary" onClick={() => (stop.current = true)}>Anhalten</button>}
         </div>
         {status && <p className="muted">{status}</p>}
         {!busy && !status && <p className="muted">Neue Partien holt die App automatisch, sobald du sie öffnest, und analysiert sie im Hintergrund. Den Knopf brauchst du nur für ältere Partien.</p>}
+        <PgnPaste username={username} onProgress={setProgress} onDone={setStatus} />
         {!progress && bg.phase === 'analyze' && bg.progress && (
           <div className="progress">
             <div className="progress-bar" style={{ width: `${(100 * (bg.progress.game - 1 + bg.progress.position / bg.progress.positions)) / bg.progress.games}%` }} />
@@ -130,7 +132,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
             {(games ?? []).slice(0, 50).map((g) => (
               <tr key={g.id}>
                 <td>{new Date(g.endTime * 1000).toLocaleDateString('de-DE')}</td>
-                <td>{g.opponent} ({g.opponentRating})</td>
+                <td>{g.opponent}{g.opponentRating ? ` (${g.opponentRating})` : ''}</td>
                 <td className={g.result}>{g.result === 'win' ? 'Sieg' : g.result === 'loss' ? 'Niederlage' : 'Remis'}</td>
                 <td>{g.analysis ? g.analysis.accuracy.toFixed(1) : '…'}</td>
                 <td>{g.analysis ? g.analysis.counts.blunder : '…'}</td>

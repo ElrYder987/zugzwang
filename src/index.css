@@ -524,3 +524,7 @@ main[data-area] .tile .badge { color: var(--accent); }
 /* Brett plus zwei Spielerzeilen passen ohne Scrollen auf den Bildschirm */
 @media (min-width: 900px) { .train-board.play-board { max-width: calc(100svh - 150px); } }
 .bot-bubble strong { font-weight: 700; }
+.data-backup { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line, rgba(255,255,255,.08)); }
+.data-backup h3 { margin: 0 0 6px; }
+.pgn-paste { display: grid; gap: 8px; margin-top: 8px; }
+.pgn-paste textarea { width: 100%; font: 13px/1.5 var(--font-mono); background: var(--surface-2, rgba(255,255,255,.06)); color: inherit; border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 8px; padding: 10px; resize: vertical; }

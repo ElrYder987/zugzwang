@@ -113,7 +113,7 @@ export function computeStats(games: StoredGame[]): GameStats {
 
   const sorted = [...games].sort((a, b) => a.endTime - b.endTime)
   const main = mostCommon(sorted.map((g) => g.timeClass))
-  const ratings = sorted.filter((g) => g.timeClass === main && g.rating).map((g) => ({ t: g.endTime, r: g.rating }))
+  const ratings = sorted.filter((g) => g.timeClass === main && g.rating && !g.id.startsWith('pgn-')).map((g) => ({ t: g.endTime, r: g.rating }))
 
   const blundersPer = (list: StoredGame[]) => (list.length ? list.reduce((s, g) => s + (g.analysis!.counts.blunder ?? 0), 0) / list.length : null)
   const an = sorted.filter((g) => g.analysis)
