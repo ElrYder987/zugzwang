@@ -6,7 +6,8 @@ import { db } from '../lib/db'
 import { getOpeningCards, LINES } from '../lib/openings'
 import { getProgress, type Progress } from '../lib/progress'
 import { getPuzzleStats, THEME_NAMES, THEMES_FOR_KIND, type PuzzleStats } from '../lib/puzzles'
-import { isDue, reviveCard } from '../lib/srs'
+import { isDue } from '../lib/srs'
+import { cardQueue } from '../lib/cardqueue'
 
 export type Area = 'fehler' | 'taktik' | 'eroeffnung' | 'endspiel' | 'brettblick'
 
@@ -36,7 +37,7 @@ export function useTrainingState(refresh: unknown = null) {
     })
   }, [refresh])
 
-  const mistakesDue = (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).length
+  const mistakesDue = cardQueue(cards ?? []).due.length
   const theme = useMemo(() => {
     const counts = new Map<string, number>()
     for (const c of cards ?? []) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1)
@@ -64,7 +65,7 @@ const ART: Record<Area, string> = { fehler: 'wP', taktik: 'wN', eroeffnung: 'wB'
 
 export function AreaTiles({ state, onPick }: { state: TrainingState; onPick: (a: Area) => void }) {
   const tiles: { area: Area; eyebrow: string; name: string; count: string }[] = [
-    { area: 'fehler', eyebrow: 'Aus deinen Partien', name: 'Meine Fehler', count: state.mistakesDue ? `${Math.min(20, state.mistakesDue)} für heute` : 'Nichts fällig' },
+    { area: 'fehler', eyebrow: 'Aus deinen Partien', name: 'Meine Fehler', count: state.mistakesDue ? `${state.mistakesDue} für heute` : 'Nichts fällig' },
     { area: 'taktik', eyebrow: 'Dein Schwerpunkt', name: 'Taktik', count: `${THEME_NAMES[state.theme] ?? 'Mix'} · ${Math.round(state.stats?.rating ?? 900)}` },
     { area: 'eroeffnung', eyebrow: state.openingDue ? `${state.openingDue} Linien fällig` : `${state.openingNew} neue Linien`, name: 'Eröffnungen', count: state.openingDue ? 'Wiederholen' : 'Neue Linie' },
     { area: 'endspiel', eyebrow: state.nextEndgame.title.split(/[:(]/)[0].trim(), name: 'Endspiel', count: `Lektion ${state.endgameIndex}/${state.endgameTotal}` },

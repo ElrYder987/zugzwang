@@ -6,7 +6,7 @@ import { KIND_TEXT, type MistakeKind } from '../lib/analyze'
 import { db, getSetting, setSetting } from '../lib/db'
 import { subscribeSync, type SyncState } from '../lib/autosync'
 import { analyzePending, importGames, type AnalyzeProgress } from '../lib/pipeline'
-import { isDue, reviveCard } from '../lib/srs'
+import { cardQueue, NEW_PER_DAY } from '../lib/cardqueue'
 
 const DEFAULT_USER = 'ElrYder'
 
@@ -46,7 +46,8 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
   }
 
   const rapid = (games ?? []).filter((g) => g.timeClass === 'rapid').slice().reverse()
-  const dueCount = (cards ?? []).filter((c) => !c.dismissed && isDue(reviveCard(c.card))).length
+  const queue = cardQueue(cards ?? [])
+  const dueCount = queue.due.length
   const analyzed = (games ?? []).filter((g) => g.analysis)
   const kinds = countKinds(cards ?? [])
   const avgAcc = analyzed.length ? analyzed.reduce((s, g) => s + g.analysis!.accuracy, 0) / analyzed.length : null
@@ -57,7 +58,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
       <section className="panel hero">
         <div>
           <h1>Training für heute</h1>
-          <p>{dueCount ? `${dueCount} Fehlerkarten aus deinen Partien sind fällig.` : 'Keine Karten fällig. Importiere neue Partien oder spiel eine langsame Partie.'}</p>
+          <p>{dueCount ? `${dueCount} Fehlerkarten für heute.${queue.waiting ? ` ${queue.waiting} weitere kommen nach und nach dran, höchstens ${NEW_PER_DAY} neue pro Tag, die teuersten zuerst.` : ''}` : 'Keine Karten fällig. Importiere neue Partien oder spiel eine langsame Partie.'}</p>
         </div>
         <div className="row">
           <button className="secondary" onClick={() => onOpen({ name: 'stats' })}>Statistik</button>
