@@ -124,10 +124,6 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
           <span className="home-extra__num">{levelOf(progress.xp).level}</span>
           <span><b>{rankOf(levelOf(progress.xp).level)}</b><small>{fmt(progress.xp)} XP · alle Ränge</small></span>
         </a>
-        <button className="panel home-extra" onClick={() => onOpen({ name: 'guess' })}>
-          <img src={`${import.meta.env.BASE_URL}pieces/celtic/wK.svg`} alt="" />
-          <span><b>Zug raten</b><small>Finde die Züge aus Profipartien</small></span>
-        </button>
       </div>
 
       <NewsStrip onGuess={(i) => i.roundId && onOpen({ name: 'guess', roundId: i.roundId })} />
