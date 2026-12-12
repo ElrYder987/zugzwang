@@ -8,6 +8,7 @@ import { explainMove } from '../lib/explainEngine'
 import { getPuzzleStats, loadIndex, loadTheme, masteryOf, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
 import { Board } from '../components/Board'
 import { ToMove } from '../components/ToMove'
+import { useKeys } from '../lib/useKeys'
 
 const GROUPS: { title: string; themes: string[] }[] = [
   { title: 'Grundmotive', themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'xRayAttack'] },
@@ -140,6 +141,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
   const [reveal, setReveal] = useState(0)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [hintSig, setHintSig] = useState(0)
+  const [shown, setShown] = useState(false)
   const [hint, setHint] = useState<Hint | null>(null)
   const [count, setCount] = useState({ solved: 0, total: 0 })
   const [error, setError] = useState<string | null>(null)
@@ -152,6 +154,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
       setResult(null)
       setFeedback(null)
       setHint(null)
+      setShown(false)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -163,6 +166,11 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
   // Aktuelle Puzzle-ID, damit eine späte Erklärung nicht beim nächsten Puzzle landet.
   const current = useRef<string | null>(null)
   current.current = puzzle?.id ?? null
+  useKeys({
+    h: !result && (hint?.level ?? 0) < 2 && (() => setHintSig((n) => n + 1)),
+    l: !result && (() => { setShown(true); setReveal((n) => n + 1) }),
+    Enter: result && (() => (limit !== undefined && count.total >= limit ? onFinished?.(count.solved, count.total) : next())),
+  })
   if (error) return <p className="muted">{error}</p>
   if (!puzzle || !stats) return <p className="muted">Lade Puzzle …</p>
   const color = puzzle.fen.split(' ')[1] === 'w' ? 'black' : 'white'
@@ -212,14 +220,16 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
             )}
           </div>
         )}
-        {!result && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
+        {!result && shown && <div className="feedback"><p>Der grüne Pfeil zeigt den Zug. Spiel ihn nach, damit sich das Muster einprägt.</p></div>}
+        {!result && hint && !shown && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
         {limit ? <div className="og-progress pz-count"><span><b>{count.total}</b> von {limit}</span><span className="og-bar"><i style={{ width: `${(100 * count.total) / limit}%` }} /></span></div> : null}
         {!result && (
           <div className="row pz-actions">
             {(hint?.level ?? 0) < 2 && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
-            <button className="link" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
+            <button className="link" onClick={() => { setShown(true); setReveal((n) => n + 1) }}>Lösung zeigen</button>
           </div>
         )}
+        <p className="kbd-hint">Tasten: <kbd>H</kbd> Tipp · <kbd>L</kbd> Lösung · <kbd>Enter</kbd> weiter</p>
       </aside>
     </div>
   )
