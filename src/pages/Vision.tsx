@@ -8,12 +8,14 @@ import { hangingPieces } from '../lib/hanging'
 import { getEngine } from '../lib/pipeline'
 import { addXp, signalWrong } from '../lib/progress'
 import { loadTheme, type Puzzle } from '../lib/puzzles'
-import { isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
+import { forcingMoves, isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
 import { winPercent } from '../lib/winprob'
 
-type Drill = 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
+type Drill = 'threat' | 'cct' | 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
 
 const DRILLS: { id: Drill; title: string; text: string }[] = [
+  { id: 'threat', title: 'Was droht?', text: 'Du hast gerade gezogen. Finde die stärkste Antwort deines Gegners, bevor er sie spielt.' },
+  { id: 'cct', title: 'Schach & Schlag', text: 'Finde alle Schachgebote und Schlagzüge. Die Gewohnheit, die Blunder verhindert.' },
   { id: 'coords', title: 'Koordinaten', text: 'Klicke so schnell wie möglich das genannte Feld. 30 Sekunden.' },
   { id: 'colors', title: 'Feldfarbe', text: 'Hell oder dunkel? Ohne Brett, nur im Kopf. 30 Sekunden.' },
   { id: 'knight', title: 'Springer-Wege', text: 'Bring den Springer auf kürzestem Weg ans Ziel. Ab Runde 4 lauert eine Dame.' },
@@ -46,6 +48,8 @@ export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: 
     return (
       <div>
         <div className="panel"><button className="link" onClick={back}>← Brettblick</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
+        {drill === 'threat' && <ThreatDrill {...props} />}
+        {drill === 'cct' && <CctDrill {...props} />}
         {drill === 'coords' && <Coords {...props} />}
         {drill === 'colors' && <Colors {...props} />}
         {drill === 'knight' && <KnightRoutes {...props} />}
@@ -297,6 +301,160 @@ function usePuzzlePositions(theme: string, n: number) {
     })
   }, [theme, n])
   return list
+}
+
+const THREAT_THEMES = ['fork', 'hangingPiece', 'mateIn1', 'pin', 'skewer', 'discoveredAttack', 'backRankMate', 'trappedPiece']
+
+function useThreatPuzzles(n: number) {
+  const [list, setList] = useState<Puzzle[] | null>(null)
+  useEffect(() => {
+    Promise.all(THREAT_THEMES.map((t) => loadTheme(t).catch(() => [] as Puzzle[]))).then((all) => {
+      const pool = all.flat().filter((p) => p.rating < 1500 && p.moves.length >= 2)
+      const seen = new Set<string>()
+      const pick: Puzzle[] = []
+      for (const p of [...pool].sort(() => Math.random() - 0.5)) {
+        if (seen.has(p.id)) continue
+        seen.add(p.id)
+        pick.push(p)
+        if (pick.length >= n) break
+      }
+      setList(pick)
+    })
+  }, [n])
+  return list
+}
+
+/** Gegnerzug-Training: Die Stellung nach deinem (schlechten) Zug. Welche Antwort tut weh? */
+function ThreatDrill({ onDone, onBack }: DrillProps) {
+  const N = 8
+  const puzzles = useThreatPuzzles(N)
+  const [i, setI] = useState(0)
+  const [answer, setAnswer] = useState<string | null>(null)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  if (!puzzles) return <p className="muted">Lade Stellungen …</p>
+  if (!puzzles.length) return <p className="muted">Keine Stellungen gefunden.</p>
+  if (finished) return <Result score={score} label={`von ${N} Drohungen erkannt`} onAgain={onBack} onBack={onBack} />
+  const p = puzzles[i]
+  const setup = playUci(p.fen, p.moves[0])
+  if (!setup) return <p className="muted">Stellung fehlerhaft.</p>
+  const fen = setup.after
+  const me: 'white' | 'black' = new Chess(p.fen).turn() === 'w' ? 'white' : 'black'
+  const best = p.moves[1]
+  const isCorrect = (uci: string) => {
+    if (uci.slice(0, 4) === best.slice(0, 4)) return true
+    const c = new Chess(fen)
+    try { c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' }) } catch { return false }
+    return c.isCheckmate()
+  }
+  const correct = answer ? isCorrect(answer) : false
+  const bestSan = (() => { const c = new Chess(fen); try { return c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san } catch { return best } })()
+  const mySan = (() => { const c = new Chess(p.fen); try { return c.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] }).san } catch { return '' } })()
+  const play = (uci: string) => {
+    if (answer) return
+    setAnswer(uci)
+    if (isCorrect(uci)) setScore((s) => s + 1)
+    else signalWrong()
+  }
+  const next = () => {
+    if (i + 1 >= N) {
+      setFinished(true)
+      onDone(score)
+    } else {
+      setI(i + 1)
+      setAnswer(null)
+    }
+  }
+  const arrows = answer
+    ? [{ from: best.slice(0, 2), to: best.slice(2, 4), color: 'green' as const }, ...(correct ? [] : [{ from: answer.slice(0, 2), to: answer.slice(2, 4), color: 'red' as const }])]
+    : []
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board key={`${i}-${answer ?? ''}`} fen={fen} orientation={me} interactive={!answer} onMove={play} lastMove={[p.moves[0].slice(0, 2), p.moves[0].slice(2, 4)]} arrows={arrows} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">Stellung {i + 1} von {N} · Treffer {score}</p>
+        <h2>Du hast {mySan} gespielt. Was droht jetzt?</h2>
+        <p>Zieh für deinen Gegner. Welche Antwort bestraft deinen Zug am härtesten? Denk an Schach, Schlagzüge und Angriffe auf ungedeckte Figuren.</p>
+        {answer && (
+          <div className={`feedback ${correct ? 'good' : 'bad'}`}>
+            <p>{correct ? `Genau. ${bestSan} hätte dich erwischt. Diese Frage vor jedem Zug spart dir die meisten Punkte.` : `Die Strafe wäre ${bestSan} gewesen (grüner Pfeil). Vor jedem Zug: Was kann der Gegner danach schlagen oder mit Schach machen?`}</p>
+            <button className="primary" onClick={next}>Weiter</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
+}
+
+function CctDrill({ onDone, onBack }: DrillProps) {
+  const N = 6
+  const raw = usePuzzlePositions('middlegame', 30)
+  const positions = useMemo(() => raw?.filter((f) => { const n = forcingMoves(f).length; return n >= 2 && n <= 9 }).slice(0, N) ?? null, [raw])
+  const [i, setI] = useState(0)
+  const [found, setFound] = useState<string[]>([])
+  const [wrong, setWrong] = useState<string[]>([])
+  const [checked, setChecked] = useState(false)
+  const [score, setScore] = useState(0)
+  const [finished, setFinished] = useState(false)
+  if (!positions) return <p className="muted">Lade Stellungen …</p>
+  if (finished || !positions.length) return <Result score={score} label={`von ${positions.length} Stellungen komplett gefunden`} onAgain={onBack} onBack={onBack} />
+  const fen = positions[i]
+  const all = forcingMoves(fen)
+  const me: 'white' | 'black' = new Chess(fen).turn() === 'w' ? 'white' : 'black'
+  const play = (uci: string) => {
+    if (checked) return
+    const u = uci.slice(0, 4)
+    if (all.some((m) => m.uci === u)) {
+      if (!found.includes(u)) setFound((f) => [...f, u])
+    } else {
+      if (!wrong.includes(u)) setWrong((w) => [...w, u])
+      signalWrong()
+    }
+  }
+  const check = () => {
+    setChecked(true)
+    if (found.length === all.length && !wrong.length) setScore((s) => s + 1)
+  }
+  const next = () => {
+    if (i + 1 >= positions.length) {
+      setFinished(true)
+      onDone(score)
+    } else {
+      setI(i + 1)
+      setFound([])
+      setWrong([])
+      setChecked(false)
+    }
+  }
+  const arrows = [
+    ...found.map((u) => ({ from: u.slice(0, 2), to: u.slice(2, 4), color: 'green' as const })),
+    ...(checked ? all.filter((m) => !found.includes(m.uci)).map((m) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: 'yellow' as const })) : []),
+  ]
+  const missed = all.filter((m) => !found.includes(m.uci))
+  const sanOf = (u: string) => all.find((m) => m.uci === u)?.san ?? u
+  return (
+    <div className="train">
+      <div className="train-board">
+        <Board key={`${i}-${found.length}-${wrong.length}-${checked}`} fen={fen} orientation={me} interactive={!checked} onMove={play} arrows={arrows} />
+      </div>
+      <aside className="panel train-side">
+        <p className="muted">Stellung {i + 1} von {positions.length} · {me === 'white' ? 'Weiß' : 'Schwarz'} am Zug</p>
+        <h2>Finde alle Schachs und Schlagzüge</h2>
+        <p>Zieh jeden einzeln auf dem Brett. Gefundene bleiben als grüner Pfeil stehen. Gute Spieler machen diesen Scan vor jedem Zug, für sich und für den Gegner.</p>
+        <p className="muted">Gefunden: {found.length ? found.map(sanOf).join(', ') : 'noch keiner'}{wrong.length ? ` · Daneben: ${wrong.length}` : ''}</p>
+        {!checked ? (
+          <button className="primary" onClick={check}>Ich hab alle</button>
+        ) : (
+          <div className={`feedback ${!missed.length && !wrong.length ? 'good' : 'bad'}`}>
+            <p>{!missed.length ? (wrong.length ? 'Alle gefunden, aber auch ein paar ruhige Züge probiert.' : `Perfekt, alle ${all.length} gefunden.`) : `Übersehen (gelb): ${missed.map((m) => m.san).join(', ')}.`}</p>
+            <button className="primary" onClick={next}>Weiter</button>
+          </div>
+        )}
+      </aside>
+    </div>
+  )
 }
 
 function HangingScan({ onDone, onBack }: DrillProps) {
