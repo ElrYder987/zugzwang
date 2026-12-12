@@ -51,3 +51,14 @@ export function pvText(fen: string, pv: string[], max = 8): string {
   }
   return out.join(' ')
 }
+
+/** Der Zug vor Halbzug `ply` einer Partie, aber nur, wenn er wirklich zu `fenBefore` führt. */
+export function prevMove(pgn: string, ply: number, fenBefore: string): { from: string; to: string; san: string } | null {
+  if (ply < 1) return null
+  const c = new Chess()
+  try { c.loadPgn(pgn) } catch { return null }
+  const m = c.history({ verbose: true })[ply - 1]
+  if (!m) return null
+  const same = (a: string, b: string) => a.split(' ').slice(0, 4).join(' ') === b.split(' ').slice(0, 4).join(' ')
+  return same(m.after, fenBefore) ? { from: m.from, to: m.to, san: m.san } : null
+}

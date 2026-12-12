@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { loadPosition, positions, pvText, START_FEN } from '../board'
+import { loadPosition, positions, pvText, START_FEN, prevMove } from '../board'
 
 describe('Analysebrett', () => {
   it('FEN laden', () => {
@@ -18,5 +18,17 @@ describe('Analysebrett', () => {
     expect(pvText(START_FEN, ['e2e4', 'e7e5', 'g1f3'])).toBe('1. e4 e5 2. Sf3')
     const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'
     expect(pvText(afterE4, ['g8f6', 'e4e5'])).toBe('1… Sf6 2. e5')
+  })
+})
+
+describe('prevMove', () => {
+  const pgn = '1. e4 e5 2. Nf3 Nc6 *'
+  it('liefert den Zug davor', () => {
+    expect(prevMove(pgn, 3, 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3')).toBeNull()
+    expect(prevMove(pgn, 3, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2')).toEqual({ from: 'g1', to: 'f3', san: 'Nf3' })
+  })
+  it('erster Zug und kaputte Partie', () => {
+    expect(prevMove(pgn, 0, '')).toBeNull()
+    expect(prevMove('Unsinn', 2, '')).toBeNull()
   })
 })
