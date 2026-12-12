@@ -116,10 +116,10 @@ export function advice(set: CycleSet): string {
   const sums = set.cycles.map((_, i) => summarize(set, i)).filter((s) => s.finished)
   if (!sums.length) return 'Erster Durchgang: Nimm dir Zeit und rechne jede Aufgabe zu Ende. Genauigkeit zählt mehr als Tempo.'
   const last = sums[sums.length - 1]
-  if (last.accuracy < 0.85) return `Zyklus ${last.index + 1} hatte ${Math.round(last.accuracy * 100)} % richtig. Wiederhole das Set, bis du über 85 % kommst, und lies bei Fehlern genau nach, warum die Lösung klappt.`
-  if (sums.length >= 2 && last.avgMs > sums[sums.length - 2].avgMs) return 'Genau, aber langsamer als im Zyklus davor. Ziel im nächsten Durchgang: die Muster schneller erkennen, nicht neu ausrechnen.'
+  if (last.accuracy < 0.85) return `Durchgang ${last.index + 1} hatte ${Math.round(last.accuracy * 100)} % richtig. Wiederhole das Set, bis du über 85 % kommst, und lies bei Fehlern genau nach, warum die Lösung klappt.`
+  if (sums.length >= 2 && last.avgMs > sums[sums.length - 2].avgMs) return 'Genau, aber langsamer als im Durchgang davor. Ziel im nächsten Durchgang: die Muster schneller erkennen, nicht neu ausrechnen.'
   if (last.avgMs < 15_000 && last.accuracy >= 0.9) return 'Das Set sitzt: über 90 % und unter 15 Sekunden pro Aufgabe. Zeit für ein neues, etwas schwereres Set.'
-  return 'Gut. Starte den nächsten Zyklus möglichst bald, die Wiederholung in kurzen Abständen macht die Muster automatisch.'
+  return 'Gut. Starte den nächsten Durchgang möglichst bald, die Wiederholung in kurzen Abständen macht die Muster automatisch.'
 }
 
 export async function getCycleSet(): Promise<CycleSet | null> {

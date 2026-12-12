@@ -472,3 +472,18 @@ main[data-area] .tile .badge { color: var(--accent); }
 .cycles-delta { color: var(--green); font-weight: 700; font-size: 13px; }
 .cycles-progress { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 6px 0 14px; }
 .cycles-progress i { display: block; height: 100%; background: var(--green); }
+/* Vier Extras in einer Reihe (Zug raten dazu) */
+@media (min-width: 901px) { .home .home-extras { grid-template-columns: repeat(4, 1fr); } }
+/* Schachuhr in Bot-Partien */
+.clocks { display: grid; gap: 6px; margin-bottom: 12px; }
+.clock { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); color: var(--text-muted); }
+.clock strong { font: 700 22px/1 var(--font-mono); color: var(--text-muted); }
+.clock.on { background: var(--text); color: var(--surface-0); }
+.clock.on strong { color: var(--surface-0); }
+.clock.on.low { background: var(--coral); color: #fff; }
+.clock.on.low strong { color: #fff; }
+.time-summary { margin: 12px 0; }
+.time-summary h3 { margin: 0 0 4px; font-size: 16px; }
+.time-summary ul { margin: 6px 0 0; padding-left: 18px; }
+.toggle select { margin-left: 6px; }
+.cycles-q { margin: 22px 0 0; font-size: 18px; }

@@ -32,7 +32,7 @@ export function TrainingHub({ onOpen }: { onOpen: (v: View) => void }) {
       items: [
         { view: { name: 'daily' }, piece: 'wP', title: 'Rätsel des Tages', text: 'Jeden Tag ein neues.' },
         { view: { name: 'sprint' }, piece: 'wN', title: 'Puzzle-Sprint', text: '3 Minuten. Nach 3 Fehlern ist Schluss.' },
-        { view: { name: 'cycles' }, piece: 'wR', title: 'Taktik-Zyklen', text: 'Dieselben Aufgaben mehrmals, bis du sie sofort siehst.' },
+        { view: { name: 'cycles' }, piece: 'wR', title: 'Taktik-Set', text: 'Dieselben Aufgaben mehrmals, bis du sie sofort siehst.' },
         { view: { name: 'guess' }, piece: 'wQ', title: 'Zug raten', text: 'Finde die Züge aus Profipartien.' },
       ],
     },

@@ -40,17 +40,18 @@ export function Cycles() {
   if (!set || !set.puzzles.length) {
     return (
       <div className="page cycles-page">
-        <span className="eyebrow">Taktik-Zyklen</span>
+        <span className="eyebrow">Taktik-Set</span>
         <h1>Muster, die sitzen</h1>
         <p className="muted cycles-lead">
-          Nach der Woodpecker-Methode: Du bekommst ein festes Set von Aufgaben etwas unter deinem Niveau und arbeitest es mehrmals durch.
-          Beim ersten Mal rechnest du, beim dritten Mal siehst du die Lösung sofort. Genau dieses schnelle Sehen fehlt in 10-Minuten-Partien.
+          Ein festes Set von Aufgaben, etwas leichter als dein Niveau, das du mehrmals durchspielst.
+          Beim ersten Mal rechnest du, beim dritten Mal siehst du die Lösung sofort. Genau dieses schnelle Sehen brauchst du in 10-Minuten-Partien.
         </p>
+        <h2 className="cycles-q">Wie groß soll dein Set sein?</h2>
         <div className="cycles-sizes">
           {SET_SIZES.map((n) => (
             <button key={n} className="panel cycles-size" disabled={building} onClick={() => create(n)}>
               <strong>{n} Aufgaben</strong>
-              <span className="muted">{n === 30 ? 'Kompakt, ein Zyklus in etwa 20 Minuten' : n === 50 ? 'Empfohlen, etwa 35 Minuten' : 'Gründlich, über mehrere Tage'}</span>
+              <span className="muted">{n === 30 ? 'Ein Durchgang dauert etwa 20 Minuten' : n === 50 ? 'Empfohlen, etwa 35 Minuten pro Durchgang' : 'Für mehrere Tage pro Durchgang'}</span>
             </button>
           ))}
         </div>
@@ -64,20 +65,20 @@ export function Cycles() {
   const running = cur && !cur.finished
   return (
     <div className="page cycles-page">
-      <span className="eyebrow">Taktik-Zyklen · Set vom {new Date(set.created).toLocaleDateString('de-DE')} · {set.puzzles.length} Aufgaben um {set.rating}</span>
-      <h1>{running ? `Zyklus ${cur.index + 1}: ${cur.done} von ${cur.total}` : `${sums.length} ${sums.length === 1 ? 'Zyklus' : 'Zyklen'} geschafft`}</h1>
+      <span className="eyebrow">Taktik-Set vom {new Date(set.created).toLocaleDateString('de-DE')} · {set.puzzles.length} Aufgaben um {set.rating}</span>
+      <h1>{running ? `Durchgang ${cur.index + 1}: ${cur.done} von ${cur.total}` : `${sums.length} ${sums.length === 1 ? 'Durchgang' : 'Durchgänge'} geschafft`}</h1>
       <p className="cycles-advice">{advice(set)}</p>
       <div className="row" style={{ gap: 10, margin: '14px 0 22px' }}>
         {running ? (
-          <button className="primary big-btn" onClick={() => setPlaying(true)}>{cur.done ? 'Weitermachen' : 'Zyklus starten'}</button>
+          <button className="primary big-btn" onClick={() => setPlaying(true)}>{cur.done ? 'Weitermachen' : 'Durchgang starten'}</button>
         ) : (
-          <button className="primary big-btn" onClick={async () => { await update(startCycle(set, today())); setPlaying(true) }}>Zyklus {sums.length + 1} starten</button>
+          <button className="primary big-btn" onClick={async () => { await update(startCycle(set, today())); setPlaying(true) }}>Durchgang {sums.length + 1} starten</button>
         )}
         <button className="link" onClick={() => { if (window.confirm('Neues Set anlegen? Der Verlauf dieses Sets wird gelöscht.')) void update(null) }}>Neues Set</button>
       </div>
       <table className="cycles-table">
         <thead>
-          <tr><th>Zyklus</th><th>Erledigt</th><th>Richtig</th><th>Ø pro Aufgabe</th><th>Gesamtzeit</th></tr>
+          <tr><th>Durchgang</th><th>Erledigt</th><th>Richtig</th><th>Ø pro Aufgabe</th><th>Gesamtzeit</th></tr>
         </thead>
         <tbody>
           {sums.map((s, i) => {
@@ -117,7 +118,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
   if (!p) {
     return (
       <div className="panel center">
-        <span className="eyebrow">Zyklus {cycleNo} fertig</span>
+        <span className="eyebrow">Durchgang {cycleNo} fertig</span>
         <div className="big">{Math.round(c.accuracy * 100)} %</div>
         <p>{c.correct} von {c.total} richtig, {fmtTime(c.avgMs)} pro Aufgabe.</p>
         <p className="muted">{advice(set)}</p>
@@ -147,7 +148,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
       </div>
       <aside className="panel train-side">
         <button className="link" onClick={onStop}>← Pause</button>
-        <p className="muted">Zyklus {cycleNo} · Aufgabe {c.done + 1} von {c.total} · {c.correct} richtig</p>
+        <p className="muted">Durchgang {cycleNo} · Aufgabe {c.done + 1} von {c.total} · {c.correct} richtig</p>
         <div className="cycles-progress"><i style={{ width: `${(100 * c.done) / c.total}%` }} /></div>
         <h2>{color === 'white' ? 'Weiß' : 'Schwarz'} am Zug</h2>
         {!result && <p className="muted">Erst sehen, dann ziehen. Nur der erste Versuch zählt.</p>}
@@ -156,7 +157,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
         {result === 'fail' && (
           <div className="feedback bad">
             {why?.id === p.id && <p>{why.text}</p>}
-            <p>Der grüne Pfeil zeigt die Lösung. Motiv: {THEME_NAMES[p.themes[0]] ?? 'Taktik'}. Im nächsten Zyklus kommt diese Stellung wieder.</p>
+            <p>Der grüne Pfeil zeigt die Lösung. Motiv: {THEME_NAMES[p.themes[0]] ?? 'Taktik'}. Im nächsten Durchgang kommt diese Stellung wieder.</p>
             <button className="primary" onClick={() => void onChange(record(set, p.id, false, failMs.current, today()))}>Weiter</button>
           </div>
         )}
