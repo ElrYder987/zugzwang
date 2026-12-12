@@ -261,7 +261,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           <div>
             <span className="eyebrow">Bot-Leiter</span>
             <h1>Gegen den Bot spielen</h1>
-            <p className="muted">Zwölf Gegner von 250 bis über 2000. Die schwachen Bots machen menschliche Fehler: Sie übersehen Drohungen und schlagen gierig. Spiel ohne Uhr zum Üben oder mit 10 Minuten wie auf chess.com.</p>
+            <p className="muted">Zwölf Gegner von 250 bis über 2000. Die schwachen Bots machen menschliche Fehler: Sie übersehen Drohungen und schlagen gierig.</p>
           </div>
           <div className="stat"><span className="big">{record?.elo ?? 600}</span><span className="muted">Deine Bot-Elo · {record?.games ?? 0} Partien</span></div>
         </section>
@@ -272,14 +272,14 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
                 <span className="bot-avatar" style={{ ['--hue' as string]: b.hue }}>{b.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
                 <span className="bot-info">
                   <strong>{b.name} {record?.beaten.includes(b.id) && <span title="schon besiegt">✓</span>}</strong>
-                  <span className="muted">{b.title} · {b.rating}</span>
+                  <span className="muted"><span className="bot-title">{b.title} · </span>{b.rating}</span>
+                  {b.id === rec.id && <span className="badge">passt zu dir</span>}
                 </span>
-                {b.id === rec.id && <span className="badge">passt zu dir</span>}
               </button>
             ))}
           </div>
           <div className="bot-detail">
-            <span className="bot-avatar big" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
+            <span className="bot-avatar bot-avatar--lg" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
             <div>
               <h2>{level.name} <span className="muted">· etwa {level.rating} · {level.style}</span></h2>
               <p>{level.bio}</p>
@@ -297,7 +297,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
             <label className="toggle"><input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} /> Coach warnt vor Patzern</label>
             <label className="toggle"><input type="checkbox" checked={voice} onChange={(e) => { setVoice(e.target.checked); setSetting('botVoice', e.target.checked ? '1' : '0') }} /> Sprüche vorlesen</label>
           </div>
-          <button className="primary big-btn" style={{ marginTop: 16 }} onClick={start}><span className="emo">⚔️</span>Partie gegen {level.name} starten</button>
+          <button className="primary big-btn" style={{ marginTop: 16 }} onClick={start}>Partie gegen {level.name} starten</button>
         </section>
       </div>
     )
