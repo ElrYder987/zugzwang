@@ -33,7 +33,7 @@ export interface BotLevel {
 export const BOTS: BotLevel[] = [
   {
     id: 'kiki', name: 'Kiki', title: 'Hat gestern die Regeln gelernt', rating: 250, style: 'chaotisch', hue: 330,
-    bio: 'Zieht, was gerade gut aussieht. Lässt fast alles hängen.', depth: 2, candidates: 6, temp: 450, shallow: 0.7,
+    bio: 'Zieht, was gerade gut aussieht. Lässt fast alles hängen.', depth: 2, candidates: 6, temp: 380, shallow: 0.6,
     voice: { pitch: 1.5, rate: 1.1 },
     lines: {
       greet: ['Hiii! Wie zieht nochmal das Pferd?', 'Ich hab gehört, Schach ist wie Dame. Stimmt das?'],
@@ -63,7 +63,7 @@ export const BOTS: BotLevel[] = [
   },
   {
     id: 'lukas', name: 'LiveLukas', title: 'Streamer, immer auf Sendung', rating: 600, style: 'angriffslustig', hue: 270,
-    bio: 'Spielt nur für den Chat. Greift an, auch wenn es nicht passt.', depth: 4, candidates: 5, temp: 190, shallow: 0.4,
+    bio: 'Spielt nur für den Chat. Greift an, auch wenn es nicht passt.', depth: 4, candidates: 5, temp: 165, shallow: 0.35,
     voice: { pitch: 1.2, rate: 1.25 },
     lines: {
       greet: ['Chat, wir haben einen neuen Gegner! Sagt Hallo!', 'Okay okay, heute wird gespeedrunt.'],
@@ -78,7 +78,7 @@ export const BOTS: BotLevel[] = [
   },
   {
     id: 'nina', name: 'Nina', title: 'Neu im Schachverein', rating: 750, style: 'ausgewogen', hue: 190,
-    bio: 'Kennt die Eröffnungsregeln, vergisst im Mittelspiel aber gern den Blunder-Check.', depth: 5, candidates: 4, temp: 140, shallow: 0.3,
+    bio: 'Kennt die Eröffnungsregeln, vergisst im Mittelspiel aber gern den Blunder-Check.', depth: 4, candidates: 4, temp: 150, shallow: 0.33,
     voice: { pitch: 1.25, rate: 1.0 },
     lines: {
       greet: ['Hallo! Ich übe gerade Eröffnungen. Viel Glück!'],
@@ -108,7 +108,7 @@ export const BOTS: BotLevel[] = [
   },
   {
     id: 'mo', name: 'Mo', title: 'Blitzspieler aus dem Café', rating: 1050, style: 'gierig', hue: 140,
-    bio: 'Spielt schnell und nimmt jeden Bauern mit.', depth: 7, candidates: 3, temp: 80, shallow: 0.18,
+    bio: 'Spielt schnell und nimmt jeden Bauern mit.', depth: 6, candidates: 3, temp: 90, shallow: 0.2,
     voice: { pitch: 1.0, rate: 1.3 },
     lines: {
       greet: ['Schnell eine? Mein Kaffee wird kalt.'],
@@ -123,7 +123,7 @@ export const BOTS: BotLevel[] = [
   },
   {
     id: 'berger', name: 'Frau Berger', title: 'Mathelehrerin', rating: 1200, style: 'solide', hue: 210,
-    bio: 'Spielt sauber und erwartet das auch von dir.', depth: 8, candidates: 3, temp: 60, shallow: 0.12,
+    bio: 'Spielt sauber und erwartet das auch von dir.', depth: 8, candidates: 3, temp: 55, shallow: 0.1,
     voice: { pitch: 1.1, rate: 0.95 },
     lines: {
       greet: ['Guten Tag. Ich erwarte saubere Züge.', 'Handys aus, wir spielen Schach.'],
@@ -138,7 +138,7 @@ export const BOTS: BotLevel[] = [
   },
   {
     id: 'jin', name: 'Jin', title: 'Taktik-Junkie', rating: 1350, style: 'angriffslustig', hue: 50,
-    bio: 'Löst 200 Puzzles am Tag. Sucht in jeder Stellung ein Opfer.', depth: 9, candidates: 3, temp: 45, shallow: 0.08,
+    bio: 'Löst 200 Puzzles am Tag. Sucht in jeder Stellung ein Opfer.', depth: 9, candidates: 3, temp: 40, shallow: 0.07,
     voice: { pitch: 1.05, rate: 1.15 },
     lines: {
       greet: ['Ich hoffe, deine Stellung hat Taktik. Ich liebe Taktik.'],
@@ -153,7 +153,7 @@ export const BOTS: BotLevel[] = [
   },
   {
     id: 'ole', name: 'Ole', title: 'Die Mauer', rating: 1500, style: 'solide', hue: 100,
-    bio: 'Verteidigt alles. Du musst ihn wirklich knacken.', depth: 10, candidates: 2, temp: 30, shallow: 0.05,
+    bio: 'Verteidigt alles. Du musst ihn wirklich knacken.', depth: 10, candidates: 2, temp: 35, shallow: 0.06,
     voice: { pitch: 0.85, rate: 0.9 },
     lines: {
       greet: ['Moin.', 'Na dann. Versuch dein Glück.'],
