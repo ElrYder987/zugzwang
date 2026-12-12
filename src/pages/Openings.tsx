@@ -2,6 +2,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
+import { MiniBoard } from '../components/MiniBoard'
 import { db } from '../lib/db'
 import { findDeviation, getOpeningCards, gradeLine, LINES, openingName, type PreparedLine } from '../lib/openings'
 import { addXp } from '../lib/progress'
@@ -58,13 +59,14 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
                   const c = cards[l.id]
                   const status = !c ? 'neu' : isDue(c) ? 'fällig' : `wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`
                   return (
-                    <div key={l.id} className={`tile ${c && !isDue(c) ? 'done' : ''}`}>
+                    <div key={l.id} className={`tile opening-tile ${c && !isDue(c) ? 'done' : ''}`}>
+                      <MiniBoard san={l.san.slice(0, 8)} flip={l.color === 'black'} />
                       <span className="badge">{status}</span>
                       <strong>{l.name}</strong>
                       <span className="muted">{l.san.slice(0, 6).join(' ')} …</span>
                       <div className="row">
-                        <button className="secondary" onClick={() => setOpen({ line: l, mode: 'learn' })}>Lernen</button>
-                        <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}>Abfragen</button>
+                        <button className="primary" onClick={() => setOpen({ line: l, mode: 'learn' })}><span className="emo">📖</span>Lernen</button>
+                        <button className="secondary" onClick={() => setOpen({ line: l, mode: 'drill' })}><span className="emo">🎯</span>Abfragen</button>
                       </div>
                     </div>
                   )

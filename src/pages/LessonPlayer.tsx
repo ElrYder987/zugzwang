@@ -32,7 +32,7 @@ export function LessonPlayer({ lesson, onDone, onBack }: { lesson: Lesson; onDon
         {(passed || step.kind === 'info') && (
           <button className="primary" onClick={next}>{last ? 'Lektion abschließen' : 'Weiter'}</button>
         )}
-        {!passed && step.kind !== 'info' && <button className="link" onClick={next}>Überspringen</button>}
+        {!passed && step.kind !== 'info' && <button className="link" onClick={next}><span className="emo">⏭️</span>Überspringen</button>}
       </div>
     </div>
   )

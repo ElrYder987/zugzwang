@@ -130,7 +130,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
             {finishedAll ? (
               <button className="primary" onClick={() => onFinished?.(count.solved, count.total)}>Fertig</button>
             ) : (
-              <button className="primary" onClick={next}>Nächstes Puzzle</button>
+              <button className="primary" onClick={next}><span className="emo">🧩</span>Nächstes Puzzle</button>
             )}
           </div>
         )}

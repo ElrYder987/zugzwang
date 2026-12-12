@@ -125,8 +125,8 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
           <div className="feedback bad">
             <p><strong>{state.tried}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply}</strong> (roter Pfeil).</>}</p>
             <div className="row">
-              <button onClick={retry}>Nochmal versuchen</button>
-              <button className="secondary" onClick={showSolution}>Lösung zeigen</button>
+              <button onClick={retry}><span className="emo">🔁</span>Nochmal versuchen</button>
+              <button className="secondary" onClick={showSolution}><span className="emo">💡</span>Lösung zeigen</button>
             </div>
           </div>
         )}

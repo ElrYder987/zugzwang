@@ -319,7 +319,7 @@ function GameSummary(props: {
         <button className="primary big-btn summary-main" onClick={props.onAnalyze}><Icon name="review" /> Partie analysieren</button>
         <div className="summary-row">
           <button className="secondary" onClick={props.onTrain}><Icon name="fehler" /> Fehler üben</button>
-          <button className="secondary" onClick={props.onNew}>Neue Partie</button>
+          <button className="secondary" onClick={props.onNew}><span className="emo">♟️</span>Neue Partie</button>
         </div>
       </div>
     </div>, document.body)
