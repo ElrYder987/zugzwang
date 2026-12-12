@@ -2,13 +2,14 @@
 import { useState } from 'react'
 import { Board } from '../components/Board'
 import { BOARDS, getLook, PIECE_SETS, setLook, type Look as LookT } from '../lib/theme'
-import { setSoundOn, soundOn } from '../lib/sound'
+import { playSound, setSoundOn, setSoundVolume, soundOn, soundVolume } from '../lib/sound'
 
 const PREVIEW = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5'
 
 export function Look() {
   const [look, setState] = useState<LookT>(getLook)
   const [sound, setSound] = useState(soundOn)
+  const [vol, setVol] = useState(soundVolume)
   const change = (l: LookT) => {
     setLook(l)
     setState(l)
@@ -23,8 +24,14 @@ export function Look() {
         <label className="sound-toggle">
           <input type="checkbox" checked={sound} onChange={(e) => { setSoundOn(e.target.checked); setSound(e.target.checked) }} />
           <span className="sound-toggle__track"><i /></span>
-          <span><b>{sound ? '🔊 Klang an' : '🔇 Klang aus'}</b><small>Zuggeräusche, Ton bei richtiger Lösung und beim Rangaufstieg</small></span>
+          <span><b>{sound ? 'Klang an' : 'Klang aus'}</b><small>Zuggeräusche, Ton bei richtiger und falscher Lösung, Rangaufstieg</small></span>
         </label>
+        {sound && (
+          <label className="sound-volume">
+            <span>Lautstärke</span>
+            <input type="range" min={0} max={1} step={0.05} value={vol} onChange={(e) => { const v = Number(e.target.value); setVol(v); setSoundVolume(v) }} onPointerUp={() => playSound('move')} onKeyUp={() => playSound('move')} />
+          </label>
+        )}
         <h3 style={{ marginTop: 16 }}>Figuren</h3>
         <div className="piece-grid">
           {PIECE_SETS.map((p) => (
