@@ -76,7 +76,7 @@ export function Ranks() {
                   <h2>{t.name}</h2>
                   {state === 'done' && <span className="rank-tier__tag">✓ geschafft</span>}
                   {state === 'now' && <span className="rank-tier__tag rank-tier__tag--now">📍 Du bist hier</span>}
-                  {state === 'locked' && <span className="rank-tier__tag">🔒 ab {fmt(xpForLevel(i * 3 + 1))} XP</span>}
+                  {state === 'locked' && <span className="rank-tier__tag">ab {fmt(xpForLevel(i * 3 + 1))} XP</span>}
                 </div>
                 <p>{t.motto}</p>
                 <div className="rank-steps">
@@ -100,7 +100,7 @@ export function Ranks() {
           <div className="rank-tier__body">
             <div className="rank-tier__head">
               <h2>Großmeister</h2>
-              <span className={`rank-tier__tag ${isGm ? 'rank-tier__tag--now' : ''}`}>{isGm ? '🏆 Erreicht' : `noch ${fmt(toGm)} XP`}</span>
+              <span className={`rank-tier__tag ${isGm ? 'rank-tier__tag--now' : ''}`}>{isGm ? 'Erreicht' : `noch ${fmt(toGm)} XP`}</span>
             </div>
             <p>Der Gipfel. Ab {fmt(xpForLevel(GM_LEVEL))} XP. Wer hier steht, hat jeden Tag ein bisschen trainiert.</p>
           </div>
@@ -112,7 +112,6 @@ export function Ranks() {
         <div className="ranks-ways__grid">
           {WAYS.map((w) => (
             <div key={w.what} className="ranks-way">
-              <span className="ranks-way__emo">{w.emo}</span>
               <span>{w.what}</span>
               <b>{w.xp}</b>
             </div>

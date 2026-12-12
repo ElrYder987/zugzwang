@@ -437,7 +437,7 @@ th { white-space: nowrap; }
 
 /* Taktik-Set: Einrichtung */
 .cycles-page { max-width: 720px; }
-.cy-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px 0 6px; }
+.cy-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 18px 0 6px; }
 .cy-steps div { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; padding: 12px; border-radius: 10px; background: var(--surface-1); }
 .cy-steps b { grid-row: span 2; font-size: 22px; color: #f5b83d; }
 .cy-steps span { font-weight: 700; font-size: 14px; }
@@ -449,3 +449,36 @@ th { white-space: nowrap; }
 .cy-size .muted { font-size: 13px; font-weight: 500; }
 .cy-go { width: 100%; }
 @media (max-width: 900px) { .home-top > .home-side { order: -1; } }
+
+/* Seitenleisten neben dem Brett laufen über die volle Brett-Höhe (wie chess.com) */
+@media (min-width: 901px) {
+  .train > aside.panel.train-side { align-self: stretch; }
+  .train-shell .train > aside.panel.train-side { align-self: start; }
+}
+
+/* Wer ist am Zug: Kopfzeile wie bei chess.com-Puzzles */
+.tomove { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; }
+.tomove img { width: 40px; height: 40px; }
+.tomove span { display: flex; flex-direction: column; }
+.tomove b { font-size: 19px; font-weight: 800; line-height: 1.15; }
+.tomove small { font-size: 13px; opacity: .75; }
+.tomove--white { background: #f0efe9; color: #262522; }
+.tomove--black { background: #1b1a18; color: #f0efe9; border: 1px solid #3c3a36; }
+.tomove--good { background: #81b64c !important; color: #fff !important; border-color: transparent; }
+.tomove--bad { background: #e2533b !important; color: #fff !important; border-color: transparent; }
+.pz-meta { font-size: 12.5px; margin: 0; }
+.pz-count { margin-top: auto; }
+.pz-actions { margin-top: auto; display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pz-count + .pz-actions { margin-top: 4px; }
+.pz-actions > button { width: 100%; padding: 12px 0 !important; }
+.pz-actions > .link { background: var(--surface-2) !important; border-radius: 8px; color: var(--text) !important; }
+.og-side > .feedback { margin: 0; }
+@media (max-width: 600px) {
+  .cy-steps { grid-template-columns: 1fr; }
+  .cy-steps div { grid-template-columns: auto auto 1fr; align-items: baseline; }
+  .cy-steps b { grid-row: auto; font-size: 17px; }
+}
+@media (max-width: 640px) { .area-tiles { margin: 0 !important; padding: 4px 0 12px !important; scroll-padding-left: 0; } }
+.cycles-page { overflow-x: hidden; }
+.cycles-page:has(.cycles-table) { overflow-x: visible; }
+@media (max-width: 640px) { .cycles-table { display: block; overflow-x: auto; max-width: 100%; white-space: nowrap; } }

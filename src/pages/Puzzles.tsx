@@ -7,6 +7,7 @@ import { addXp } from '../lib/progress'
 import { explainMove } from '../lib/explainEngine'
 import { getPuzzleStats, loadIndex, loadTheme, masteryOf, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle, type PuzzleStats } from '../lib/puzzles'
 import { Board } from '../components/Board'
+import { ToMove } from '../components/ToMove'
 
 const GROUPS: { title: string; themes: string[] }[] = [
   { title: 'Grundmotive', themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'xRayAttack'] },
@@ -195,10 +196,10 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
           }}
         />
       </div>
-      <aside className="panel train-side">
-        {onBack && <button className="link" onClick={onBack}>← Alle Motive</button>}
-        <p className="muted">{THEME_NAMES[theme] ?? theme} · Aufgabe {puzzle.rating} · deine Wertung {stats.rating}{limit ? ` · ${count.total}/${limit}` : ''}</p>
-        <h2>{color === 'white' ? 'Weiß' : 'Schwarz'} am Zug: finde den besten Zug</h2>
+      <aside className="panel train-side og-side">
+        {onBack && <button className="link sp-back" onClick={onBack}>← Alle Motive</button>}
+        <ToMove color={color} task="Finde den besten Zug" state={result ? (result.clean ? 'good' : 'bad') : feedback ? 'bad' : null} />
+        <p className="muted pz-meta">{THEME_NAMES[theme] ?? theme} · Aufgabe {puzzle.rating} · deine Wertung {stats.rating}</p>
         {!result && feedback && <div className="feedback bad"><p>{feedback}</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
@@ -207,13 +208,14 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
             {finishedAll ? (
               <button className="primary" onClick={() => onFinished?.(count.solved, count.total)}>Fertig</button>
             ) : (
-              <button className="primary" onClick={next}><span className="emo">🧩</span>Nächstes Puzzle</button>
+              <button className="primary" onClick={next}>Nächste Aufgabe</button>
             )}
           </div>
         )}
         {!result && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
+        {limit ? <div className="og-progress pz-count"><span><b>{count.total}</b> von {limit}</span><span className="og-bar"><i style={{ width: `${(100 * count.total) / limit}%` }} /></span></div> : null}
         {!result && (
-          <div className="row">
+          <div className="row pz-actions">
             {(hint?.level ?? 0) < 2 && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
             <button className="link" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
           </div>
