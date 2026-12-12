@@ -490,3 +490,9 @@ th { white-space: nowrap; }
 .og-side .moves-line { margin: 0; font: 500 14px/1.6 var(--font-mono, monospace); }
 .op-slip { margin: 4px 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, #e2533b 16%, transparent); font-size: 13.5px; line-height: 1.4; }
 .op-slip b { font-family: var(--font-mono, monospace); }
+.kbd-hint { margin: 0; font-size: 12px; color: var(--text-muted); }
+.kbd-hint kbd { font: 700 11px var(--font-mono, monospace); padding: 1px 5px; border-radius: 4px; background: var(--surface-2); border-bottom: 2px solid rgba(0,0,0,.35); color: var(--text); }
+.tr-links { margin-top: 0 !important; }
+.og-side > .kbd-hint { margin-top: auto; }
+.pz-count ~ .kbd-hint, .pz-actions ~ .kbd-hint { margin-top: 0; }
+@media (hover: none) { .kbd-hint { display: none; } }

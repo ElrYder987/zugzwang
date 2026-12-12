@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { ToMove } from '../components/ToMove'
+import { useKeys } from '../lib/useKeys'
 import { KIND_TEXT, PHASE_TEXT, uciToSan, type MistakeKind } from '../lib/analyze'
 import { db, type TrainingCard } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
@@ -119,6 +120,13 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
     await finish('failed')
   }
 
+  useKeys({
+    h: (state.step === 'solve' || state.step === 'wrong') && (hint?.level ?? 0) < 2 && showHint,
+    l: state.step === 'wrong' && showSolution,
+    r: state.step === 'wrong' && retry,
+    Enter: (state.step === 'solved' || state.step === 'shown') && onDone,
+  })
+
   const arrows: Arrow[] = []
   if (hint?.level === 2 && state.step === 'solve') arrows.push({ from: hint.square, to: hint.square, color: 'green' })
   if (state.step === 'wrong' && state.reply) arrows.push({ from: state.reply.slice(0, 2), to: state.reply.slice(2, 4), color: 'red' })
@@ -164,6 +172,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
             <button className="primary" onClick={onDone}>Weiter</button>
           </div>
         )}
+        <p className="kbd-hint">Tasten: <kbd>H</kbd> Tipp · <kbd>R</kbd> nochmal · <kbd>L</kbd> Lösung · <kbd>Enter</kbd> weiter</p>
         <div className="row small tr-links">
           <button className="link" onClick={() => onOpen({ name: 'review', gameId: card.gameId, ply: card.ply })}>Ganze Partie ansehen</button>
           <button className="link" onClick={async () => { await db.cards.update(card.id, { dismissed: true }); onDone() }}>Nicht mehr zeigen</button>
