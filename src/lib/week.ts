@@ -1,0 +1,81 @@
+// Wochenrückblick: Was hat sich in den letzten 7 Tagen getan, verglichen mit der Woche davor?
+// Bewusst ohne Serien oder Druck: nur Zahlen, die zeigen, ob das Training wirkt.
+import type { StoredGame } from './db'
+
+
+export interface WeekNumbers {
+  games: number
+  win: number
+  draw: number
+  loss: number
+  /** Wertungsänderung in der Hauptzeitkontrolle */
+  ratingDelta: number | null
+  blundersPerGame: number | null
+  accuracy: number | null
+  trainingDays: number
+  xp: number
+}
+
+export interface WeekReview {
+  now: WeekNumbers
+  before: WeekNumbers
+  lines: string[]
+}
+
+const DAY = 86400
+
+function numbers(games: StoredGame[], days: Record<string, number>, from: number, to: number): WeekNumbers {
+  const list = games.filter((g) => g.endTime >= from && g.endTime < to).sort((a, b) => a.endTime - b.endTime)
+  const an = list.filter((g) => g.analysis)
+  const rated = list.filter((g) => g.rating && g.timeClass === mainClass(games))
+  const dayKeys = Object.keys(days).filter((d) => {
+    const t = Date.parse(`${d}T12:00:00`) / 1000
+    return t >= from && t < to && days[d] > 0
+  })
+  return {
+    games: list.length,
+    win: list.filter((g) => g.result === 'win').length,
+    draw: list.filter((g) => g.result === 'draw').length,
+    loss: list.filter((g) => g.result === 'loss').length,
+    ratingDelta: rated.length >= 2 ? rated[rated.length - 1].rating - rated[0].rating : null,
+    blundersPerGame: an.length ? an.reduce((a, g) => a + (g.analysis!.counts.blunder ?? 0), 0) / an.length : null,
+    accuracy: an.length ? an.reduce((a, g) => a + g.analysis!.accuracy, 0) / an.length : null,
+    trainingDays: dayKeys.length,
+    xp: dayKeys.reduce((a, d) => a + days[d], 0),
+  }
+}
+
+function mainClass(games: StoredGame[]): string | undefined {
+  const m = new Map<string, number>()
+  for (const g of games) m.set(g.timeClass, (m.get(g.timeClass) ?? 0) + 1)
+  return [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+
+const de = (x: number, d = 1) => x.toFixed(d).replace('.', ',')
+
+export function weekReview(games: StoredGame[], days: Record<string, number>, nowSec = Date.now() / 1000): WeekReview {
+  const now = numbers(games, days, nowSec - 7 * DAY, nowSec + 1)
+  const before = numbers(games, days, nowSec - 14 * DAY, nowSec - 7 * DAY)
+  const lines: string[] = []
+  if (now.games) lines.push(`${now.games} ${now.games === 1 ? 'Partie' : 'Partien'}: ${now.win} gewonnen, ${now.draw} remis, ${now.loss} verloren.`)
+  else lines.push('Diese Woche keine neuen Partien.')
+  if (now.ratingDelta !== null) lines.push(`Wertung ${now.ratingDelta >= 0 ? '+' : ''}${now.ratingDelta}.`)
+  if (now.blundersPerGame !== null && before.blundersPerGame !== null) {
+    const d = before.blundersPerGame - now.blundersPerGame
+    lines.push(Math.abs(d) < 0.15
+      ? `Grobe Fehler pro Partie unverändert bei ${de(now.blundersPerGame)}.`
+      : d > 0
+        ? `Weniger grobe Fehler: ${de(now.blundersPerGame)} pro Partie statt ${de(before.blundersPerGame)}. Das Training wirkt.`
+        : `Mehr grobe Fehler: ${de(now.blundersPerGame)} pro Partie statt ${de(before.blundersPerGame)}. Nimm dir vor jedem Zug Zeit für den Blunder-Check.`)
+  } else if (now.blundersPerGame !== null) lines.push(`${de(now.blundersPerGame)} grobe Fehler pro Partie.`)
+  lines.push(now.trainingDays ? `An ${now.trainingDays} von 7 Tagen trainiert.` : 'Diese Woche noch nicht in der App trainiert.')
+  return { now, before, lines }
+}
+
+export function weekRange(nowSec = Date.now() / 1000): string {
+  const from = new Date((nowSec - 6 * DAY) * 1000)
+  const to = new Date(nowSec * 1000)
+  const f = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })
+  return `${f(from)} bis ${f(to)}`
+}
+

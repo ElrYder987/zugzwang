@@ -5,6 +5,8 @@ import type { View } from '../App'
 import { db, getSetting, setSetting } from '../lib/db'
 import { getPuzzleStats } from '../lib/puzzles'
 import { computeSkills, defaultGoal, forecast, weakest, type Skill } from '../lib/skills'
+import { getProgress } from '../lib/progress'
+import { weekRange, weekReview } from '../lib/week'
 import { computeStats, scorePct, statTips, type EndReason, type Tally } from '../lib/stats'
 
 const END_NAMES: Record<EndReason, string> = { matt: 'Matt', aufgabe: 'Aufgabe', zeit: 'Zeit', remis: 'Remis', sonstiges: 'Sonstiges' }
@@ -39,9 +41,11 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
   const games = useLiveQuery(() => db.games.toArray(), [])
   const [puzzle, setPuzzle] = useState<{ rating: number; played: number } | null>(null)
   const [goal, setGoal] = useState<number | null>(null)
+  const [days, setDays] = useState<Record<string, number>>({})
   useEffect(() => {
     getPuzzleStats().then((p) => setPuzzle({ rating: p.rating, played: p.played }))
     getSetting('eloGoal').then((g) => setGoal(g ? Number(g) : null))
+    getProgress().then((p) => setDays(p.days))
   }, [])
   if (!games) return <p className="muted">Lade Partien …</p>
   if (!games.length) {
@@ -67,6 +71,8 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         </div>
         <div style={{ minWidth: 260, flex: '0 1 360px' }}><Wdl t={s.all} /></div>
       </section>
+
+      <WeekPanel lines={weekReview(games, days).lines} />
 
       {puzzle && <SkillProfile skills={computeSkills(games, puzzle.rating, puzzle.played)} onOpen={onOpen} />}
 
@@ -218,6 +224,15 @@ function GoalPanel({ ratings, goal, puzzleRating, onGoal }: { ratings: { t: numb
       {gap !== null && gap > 250 && (
         <p>Deine Taktik-Wertung liegt {gap} Punkte über deiner Partie-Wertung. Du kennst die Muster also schon, siehst sie in der Partie aber nicht oder übersiehst die Drohung des Gegners. Genau dafür ist der Blunder-Check da.</p>
       )}
+    </section>
+  )
+}
+
+function WeekPanel({ lines }: { lines: string[] }) {
+  return (
+    <section className="panel week">
+      <h2>Deine Woche <span className="muted">· {weekRange()}</span></h2>
+      <ul className="tips">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
     </section>
   )
 }
