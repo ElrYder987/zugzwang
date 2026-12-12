@@ -5,6 +5,7 @@ import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
 import { analyzeGame, playUci } from '../lib/analyze'
+import { clkComment, fmtClock, TIME_CONTROLS, timeReport, type TimeControl } from '../lib/clock'
 import { BOTS, botLine, botMove, getBotRecord, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
 import { getSetting, setSetting } from '../lib/db'
 import { db } from '../lib/db'
@@ -65,9 +66,53 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   const [over, setOver] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const bestBefore = useRef<Score | null>(null)
+  // Schachuhr: Restzeiten, Beginn des laufenden Zugs, eigene Zugzeiten für die Auswertung
+  const [tc, setTc] = useState<TimeControl>(TIME_CONTROLS[0])
+  const clock = useRef({ w: 0, b: 0 })
+  const turnStart = useRef(0)
+  const myTimes = useRef<number[]>([])
+  const overRef = useRef(false)
+  const [, setTick] = useState(0)
 
   const engine = getEngine()
   const userChar = color === 'white' ? 'w' : 'b'
+  const timed = tc.baseMs > 0
+
+  useEffect(() => {
+    getSetting('botClock').then((id) => setTc(TIME_CONTROLS.find((t) => t.id === id) ?? TIME_CONTROLS[0]))
+  }, [])
+
+  /** Zieht die verbrauchte Zeit der Seite ab, gibt Bedenkzeit dazu und schreibt die Restzeit als PGN-Kommentar. */
+  const punch = (c: Chess, side: 'w' | 'b'): number => {
+    const now = Date.now()
+    const used = now - turnStart.current
+    turnStart.current = now
+    if (!timed) return used
+    clock.current[side] = Math.max(0, clock.current[side] - used) + tc.incMs
+    c.setComment(clkComment(clock.current[side]))
+    return used
+  }
+
+  // Uhr anzeigen und Zeitüberschreitung erkennen
+  useEffect(() => {
+    if (!timed || !game || over) return
+    const id = window.setInterval(() => {
+      const side = game.turn()
+      const left = clock.current[side] - (Date.now() - turnStart.current)
+      if (left <= 0 && !overRef.current) {
+        clock.current[side] = 0
+        // Kann die andere Seite gar nicht mehr mattsetzen (nur König), ist es Remis.
+        const other = side === 'w' ? 'b' : 'w'
+        const onlyKing = game.board().flat().filter((p) => p && p.color === other).length === 1
+        overRef.current = true
+        if (onlyKing) { setOver('Zeit abgelaufen, aber Remis: Es ist kein Mattmaterial mehr da.'); finishGame(0.5) }
+        else if (side === userChar) { setOver('Zeit abgelaufen. Verloren.'); finishGame(0) }
+        else { setOver(`Zeit abgelaufen bei ${level.name}. Gewonnen!`); finishGame(1) }
+      }
+      setTick((t) => t + 1)
+    }, 200)
+    return () => window.clearInterval(id)
+  }, [timed, game, over]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateEval = async (f: string) => {
     const ev = await engine.evaluate(f, 10)
@@ -78,7 +123,9 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   }
 
   const checkOver = (c: Chess) => {
+    if (overRef.current) return true
     if (!c.isGameOver()) return false
+    overRef.current = true
     const res = c.isCheckmate() ? (c.turn() === userChar ? 'Du wurdest mattgesetzt.' : 'Matt! Du hast gewonnen.') : 'Remis.'
     setOver(res)
     addXp(c.isCheckmate() && c.turn() !== userChar ? 40 : 20)
@@ -89,10 +136,12 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   const botTurn = async (c: Chess) => {
     setThinking(true)
     const uci = await botMove(c.fen(), level, engine)
+    if (overRef.current) return setThinking(false)
     let botSan = ''
     let captured = ''
     if (uci) {
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined })
+      punch(c, m.color)
       setLast([m.from, m.to])
       setFen(c.fen())
       botSan = m.san
@@ -124,14 +173,19 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     setSpeech(null)
     lastUserWin.current = null
     recorded.current = false
+    overRef.current = false
+    clock.current = { w: tc.baseMs, b: tc.baseMs }
+    myTimes.current = []
+    turnStart.current = Date.now()
     say('greet')
     if (color === 'black') await botTurn(c)
     else bestBefore.current = (await updateEval(c.fen())).score
   }
 
   const commit = async (uci: string) => {
-    if (!game) return
+    if (!game || overRef.current) return
     const m = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined })
+    myTimes.current.push(punch(game, m.color))
     setLast([m.from, m.to])
     setFen(game.fen())
     setPending(null)
@@ -207,7 +261,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           <div>
             <span className="eyebrow">Bot-Leiter</span>
             <h1>Gegen den Bot spielen</h1>
-            <p className="muted">Zwölf Gegner von 250 bis über 2000. Die schwachen Bots machen menschliche Fehler: Sie übersehen Drohungen und schlagen gierig. Spiel ohne Uhr und mach vor jedem Zug den Blunder-Check.</p>
+            <p className="muted">Zwölf Gegner von 250 bis über 2000. Die schwachen Bots machen menschliche Fehler: Sie übersehen Drohungen und schlagen gierig. Spiel ohne Uhr zum Üben oder mit 10 Minuten wie auf chess.com.</p>
           </div>
           <div className="stat"><span className="big">{record?.elo ?? 600}</span><span className="muted">Deine Bot-Elo · {record?.games ?? 0} Partien</span></div>
         </section>
@@ -235,6 +289,11 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           <div className="row" style={{ marginTop: 16 }}>
             <button className={color === 'white' ? 'primary' : 'secondary'} onClick={() => setColor('white')}>Weiß</button>
             <button className={color === 'black' ? 'primary' : 'secondary'} onClick={() => setColor('black')}>Schwarz</button>
+            <label className="toggle">Uhr
+              <select value={tc.id} onChange={(e) => { const t = TIME_CONTROLS.find((x) => x.id === e.target.value) ?? TIME_CONTROLS[0]; setTc(t); void setSetting('botClock', t.id) }}>
+                {TIME_CONTROLS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+            </label>
             <label className="toggle"><input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} /> Coach warnt vor Patzern</label>
             <label className="toggle"><input type="checkbox" checked={voice} onChange={(e) => { setVoice(e.target.checked); setSetting('botVoice', e.target.checked ? '1' : '0') }} /> Sprüche vorlesen</label>
           </div>
@@ -257,6 +316,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
         </div>
       </div>
       <aside className="panel train-side">
+        {timed && <Clocks game={game} clock={clock.current} turnStart={turnStart.current} userChar={userChar} botName={level.name} running={!over} />}
         <div className="bot-detail small">
           <span className="bot-avatar" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
           <div>
@@ -278,6 +338,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
         )}
         {myTurn && <button className="secondary" onClick={showThreat}><span className="emo">👀</span>Was droht der Gegner?</button>}
         <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Schach, Schlag, Drohung?</p>
+        {over && timed && myTimes.current.length > 0 && <TimeSummary times={myTimes.current} base={tc.baseMs} left={clock.current[userChar]} firstMoveNo={1} />}
         <div className="row">
           {over ? (
             <>
@@ -285,10 +346,42 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
               <button className="secondary" onClick={() => setGame(null)}>Neue Partie</button>
             </>
           ) : (
-            <button className="link" onClick={() => { setOver('Aufgegeben.'); finishGame(0) }}>Aufgeben</button>
+            <button className="link" onClick={() => { overRef.current = true; setOver('Aufgegeben.'); finishGame(0) }}>Aufgeben</button>
           )}
         </div>
       </aside>
+    </div>
+  )
+}
+
+function Clocks({ game, clock, turnStart, userChar, botName, running }: { game: Chess; clock: { w: number; b: number }; turnStart: number; userChar: 'w' | 'b'; botName: string; running: boolean }) {
+  const side = game.turn()
+  const show = (c: 'w' | 'b') => (running && side === c ? clock[c] - (Date.now() - turnStart) : clock[c])
+  const botChar = userChar === 'w' ? 'b' : 'w'
+  const row = (c: 'w' | 'b', name: string) => {
+    const ms = show(c)
+    return (
+      <div className={`clock ${running && side === c ? 'on' : ''} ${ms < 30_000 ? 'low' : ''}`}>
+        <span>{name}</span>
+        <strong>{fmtClock(ms)}</strong>
+      </div>
+    )
+  }
+  return (
+    <div className="clocks">
+      {row(botChar, botName)}
+      {row(userChar, 'Du')}
+    </div>
+  )
+}
+
+function TimeSummary({ times, base, left, firstMoveNo }: { times: number[]; base: number; left: number; firstMoveNo: number }) {
+  const r = timeReport(times, base, left, firstMoveNo)
+  return (
+    <div className="time-summary">
+      <h3>Deine Zeit</h3>
+      <p className="muted">{r.moves} Züge · Ø {(r.avgMs / 1000).toFixed(1).replace('.', ',')} s pro Zug{r.longest && r.moves >= 5 ? ` · am längsten Zug ${r.longest.moveNo} mit ${Math.round(r.longest.ms / 1000)} s` : ''} · Rest {fmtClock(left)}</p>
+      {r.tips.length ? <ul>{r.tips.map((t) => <li key={t}>{t}</li>)}</ul> : <p>Gute Zeiteinteilung.</p>}
     </div>
   )
 }
