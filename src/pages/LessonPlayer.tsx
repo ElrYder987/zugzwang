@@ -9,7 +9,7 @@ import type { GoalCheck } from '../lib/goals'
 import type { Lesson, Step } from '../lessons/types'
 import { PuzzleSession } from './Puzzles'
 
-export function LessonPlayer({ lesson, onDone, onBack }: { lesson: Lesson; onDone: () => void; onBack: () => void }) {
+export function LessonPlayer({ lesson, onDone, onBack, backLabel = 'Alle Lektionen' }: { lesson: Lesson; onDone: () => void; onBack: () => void; backLabel?: string }) {
   const [index, setIndex] = useState(0)
   const [passed, setPassed] = useState(false)
   const step = lesson.steps[index]
@@ -24,7 +24,7 @@ export function LessonPlayer({ lesson, onDone, onBack }: { lesson: Lesson; onDon
   return (
     <div className="train-shell">
       <div className="panel shell-head">
-        <button className="link" onClick={onBack}>← Alle Lektionen</button>
+        <button className="link" onClick={onBack}>← {backLabel}</button>
         <h2 style={{ marginTop: 8 }}>{lesson.title}</h2>
         <div className="steps-dots">{lesson.steps.map((_, i) => <span key={i} className={i <= index ? 'on' : ''} />)}</div>
       </div>

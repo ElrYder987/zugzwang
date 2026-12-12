@@ -10,7 +10,7 @@ import { findDeviation, getOpeningCards, gradeLine, LINES, type PreparedLine } f
 import { addXp } from '../lib/progress'
 import { isDue, type Card } from '../lib/srs'
 
-export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinished?: () => void }) {
+export function Openings({ onlyDue, onFinished, onAbort }: { onlyDue?: boolean; onFinished?: () => void; onAbort?: () => void }) {
   const [cards, setCards] = useState<Record<string, Card>>({})
   const [open, setOpen] = useState<{ line: PreparedLine; mode: 'learn' | 'drill' } | null>(null)
   const [queue, setQueue] = useState<PreparedLine[] | null>(null)
@@ -36,7 +36,7 @@ export function Openings({ onlyDue, onFinished }: { onlyDue?: boolean; onFinishe
       )
     }
     const [line, ...rest] = queue
-    return <LineStudy key={line.id + rest.length} line={line} mode="drill" remaining={queue.length} onDone={() => (rest.length ? setQueue(rest) : onFinished ? onFinished() : setQueue(null))} onBack={() => (onFinished ? onFinished() : setQueue(null))} />
+    return <LineStudy key={line.id + rest.length} line={line} mode="drill" remaining={queue.length} onDone={() => (rest.length ? setQueue(rest) : onFinished ? onFinished() : setQueue(null))} onBack={() => (onAbort ? onAbort() : onFinished ? onFinished() : setQueue(null))} />
   }
   if (open) return <LineStudy line={open.line} mode={open.mode} onDone={() => setOpen(null)} onBack={() => setOpen(null)} />
 

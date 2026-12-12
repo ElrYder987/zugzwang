@@ -448,3 +448,4 @@ th { white-space: nowrap; }
 .cy-size.on { border-color: var(--green, #81b64c) !important; }
 .cy-size .muted { font-size: 13px; font-weight: 500; }
 .cy-go { width: 100%; }
+@media (max-width: 900px) { .home-top > .home-side { order: -1; } }

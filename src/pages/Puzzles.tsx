@@ -197,7 +197,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
       </div>
       <aside className="panel train-side">
         {onBack && <button className="link" onClick={onBack}>← Alle Motive</button>}
-        <p className="muted">{THEME_NAMES[theme] ?? theme} · Puzzle {puzzle.rating} · Dein Rating {stats.rating}{limit ? ` · ${count.total}/${limit}` : ''}</p>
+        <p className="muted">{THEME_NAMES[theme] ?? theme} · Aufgabe {puzzle.rating} · deine Wertung {stats.rating}{limit ? ` · ${count.total}/${limit}` : ''}</p>
         <h2>{color === 'white' ? 'Weiß' : 'Schwarz'} am Zug: finde den besten Zug</h2>
         {!result && feedback && <div className="feedback bad"><p>{feedback}</p></div>}
         {result && (

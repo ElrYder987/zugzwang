@@ -17,7 +17,7 @@ function thumbFen(l: Lesson): { fen: string; flip: boolean } | null {
   return null
 }
 
-export function Lessons({ initialId, filter, onExit }: { initialId?: string; filter?: Category[]; onExit?: () => void }) {
+export function Lessons({ initialId, filter, onExit, onAbort }: { initialId?: string; filter?: Category[]; onExit?: () => void; onAbort?: () => void }) {
   const [open, setOpen] = useState<string | null>(initialId ?? null)
   const [done, setDone] = useState<string[]>([])
   useEffect(() => {
@@ -29,7 +29,8 @@ export function Lessons({ initialId, filter, onExit }: { initialId?: string; fil
     return (
       <LessonPlayer
         lesson={lesson}
-        onBack={() => (onExit && initialId ? onExit() : setOpen(null))}
+        backLabel={onAbort ? 'Heute trainieren' : undefined}
+        onBack={() => (onExit && initialId ? (onAbort ?? onExit)() : setOpen(null))}
         onDone={async () => {
           await completeLesson(lesson.id)
           if (onExit && initialId) onExit()

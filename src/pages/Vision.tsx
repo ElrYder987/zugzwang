@@ -38,21 +38,24 @@ async function saveBest(drill: Drill, score: number): Promise<number> {
   return best[drill]
 }
 
-export function Vision({ initial, onFinished }: { initial?: Drill; onFinished?: () => void }) {
+export function Vision({ initial, onFinished, onAbort }: { initial?: Drill; onFinished?: () => void; onAbort?: () => void }) {
   const [drill, setDrill] = useState<Drill | null>(initial ?? null)
   const [best, setBest] = useState<Record<string, number>>({})
   useEffect(() => {
     getSetting('visionBest').then((r) => setBest(r ? JSON.parse(r) : {}))
   }, [drill])
+  const completed = useRef(false)
   const done = async (score: number) => {
+    completed.current = true
     if (drill) await saveBest(drill, score)
   }
   if (drill) {
-    const back = () => (onFinished ? onFinished() : setDrill(null))
+    // Nur nach einer beendeten Runde zählt die Übung als erledigt
+    const back = () => (onFinished ? (completed.current || !onAbort ? onFinished() : onAbort()) : setDrill(null))
     const props = { onDone: done, onBack: back }
     return (
       <div className="train-shell">
-        <div className="panel shell-head"><button className="link" onClick={back}>← Brettblick</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
+        <div className="panel shell-head"><button className="link" onClick={back}>← {onAbort ? 'Zurück' : 'Brettblick'}</button><h2 style={{ marginTop: 8 }}>{DRILLS.find((d) => d.id === drill)?.title}</h2></div>
         {drill === 'threat' && <ThreatDrill {...props} />}
         {drill === 'cct' && <CctDrill {...props} />}
         {drill === 'blind' && <BlindDrill {...props} />}
