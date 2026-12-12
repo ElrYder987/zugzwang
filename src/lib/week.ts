@@ -111,3 +111,46 @@ export function weekFocus(games: StoredGame[], cards: Pick<TrainingCard, 'gameId
   const [kind, n] = concrete ?? ranked[0]
   return { kind, share: n / list.length, ...FOCUS[kind] }
 }
+
+export interface WeekBlunders {
+  /** Montag der Woche, z. B. „7.12.“ */
+  label: string
+  games: number
+  /** Grobe Fehler pro analysierter Partie, null ohne analysierte Partie */
+  perGame: number | null
+}
+
+/** Grobe Fehler pro Partie je Kalenderwoche (Montag bis Sonntag), älteste zuerst. */
+export function blundersByWeek(games: StoredGame[], weeks = 8, now = new Date()): WeekBlunders[] {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+  const out: WeekBlunders[] = []
+  for (let k = weeks - 1; k >= 0; k--) {
+    const from = new Date(monday); from.setDate(from.getDate() - 7 * k)
+    const to = new Date(from); to.setDate(to.getDate() + 7)
+    const list = games.filter((g) => g.analysis && g.endTime * 1000 >= +from && g.endTime * 1000 < +to)
+    out.push({
+      label: `${from.getDate()}.${from.getMonth() + 1}.`,
+      games: list.length,
+      perGame: list.length ? list.reduce((a, g) => a + (g.analysis!.counts.blunder ?? 0), 0) / list.length : null,
+    })
+  }
+  return out
+}
+
+/** Ein Satz zum Trend: letzte vier Wochen gegen die vier davor. */
+export function blunderTrendText(weeks: WeekBlunders[]): string | null {
+  const avg = (ws: WeekBlunders[]) => {
+    const g = ws.reduce((a, w) => a + w.games, 0)
+    return g ? ws.reduce((a, w) => a + (w.perGame ?? 0) * w.games, 0) / g : null
+  }
+  const half = Math.floor(weeks.length / 2)
+  const now = avg(weeks.slice(half)), before = avg(weeks.slice(0, half))
+  if (now === null) return null
+  if (before === null) return `Zuletzt ${de(now)} grobe Fehler pro Partie. Der Vergleich kommt, sobald ältere Partien da sind.`
+  const d = before - now
+  if (Math.abs(d) < 0.15) return `Unverändert bei ${de(now)} groben Fehlern pro Partie.`
+  return d > 0
+    ? `Weniger grobe Fehler: ${de(now)} pro Partie in den letzten ${weeks.length - half} Wochen, davor ${de(before)}.`
+    : `Mehr grobe Fehler: ${de(now)} pro Partie in den letzten ${weeks.length - half} Wochen, davor ${de(before)}.`
+}

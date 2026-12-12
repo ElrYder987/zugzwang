@@ -6,6 +6,7 @@ import { db, getSetting, setSetting } from '../lib/db'
 import { getPuzzleStats } from '../lib/puzzles'
 import { computeSkills, defaultGoal, forecast, weakest, type Skill } from '../lib/skills'
 import { getProgress } from '../lib/progress'
+import { BlunderTrend } from '../components/BlunderTrend'
 import { weekFocus, weekRange, weekReview, type WeekFocus } from '../lib/week'
 import { computeStats, scorePct, statTips, type EndReason, type Tally } from '../lib/stats'
 
@@ -115,6 +116,8 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         </section>
       </div>
 
+
+      <BlunderTrend games={games} />
 
       <div className="grid2">
         <section className="panel">
