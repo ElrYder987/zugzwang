@@ -1,4 +1,4 @@
-// Fortschritt: Erfahrungspunkte, Level, tägliche Serie und abgeschlossene Lektionen.
+// Fortschritt: Erfahrungspunkte, Level und abgeschlossene Lektionen.
 import { getSetting, setSetting } from './db'
 
 export interface Progress {
@@ -50,18 +50,6 @@ export async function markPlanBlock(block: string): Promise<Progress> {
   if (!list.includes(block)) list.push(block)
   await save(p)
   return p
-}
-
-/** Anzahl aufeinanderfolgender Tage mit Training, bis heute (oder gestern, wenn heute noch nichts war). */
-export function streak(days: Record<string, number>, now = new Date()): number {
-  let count = 0
-  const d = new Date(now)
-  if (!days[today(d)]) d.setDate(d.getDate() - 1)
-  while (days[today(d)]) {
-    count++
-    d.setDate(d.getDate() - 1)
-  }
-  return count
 }
 
 /** Level-Kurve: jedes Level braucht etwas mehr XP. */

@@ -38,3 +38,5 @@ Die Einstufung lehnt sich an die Lichess-Schwellen an (Verlust an Gewinnwahrsche
 ## Lizenz
 
 GPL-3.0-or-later, wegen Chessground und Stockfish.
+
+Figurensätze in `public/pieces/` stammen aus dem Lichess-Projekt und behalten ihre eigenen Lizenzen: Maestro, Cardinal und Staunty von sadsnake1, California von Jerry S. (alle CC BY-NC-SA 4.0, also nur nicht-kommerziell). Puzzles: Lichess-Puzzle-Datenbank (CC0).

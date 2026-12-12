@@ -5,7 +5,7 @@ import type { View } from '../App'
 import { LESSONS } from '../lessons/content'
 import { db } from '../lib/db'
 import { getOpeningCards, LINES } from '../lib/openings'
-import { getProgress, levelOf, markPlanBlock, streak, today, type Progress } from '../lib/progress'
+import { getProgress, levelOf, markPlanBlock, today, type Progress } from '../lib/progress'
 import { THEME_NAMES, THEMES_FOR_KIND } from '../lib/puzzles'
 import { isDue, reviveCard } from '../lib/srs'
 import { Lessons } from './Lessons'
@@ -66,7 +66,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
     { id: 'game', title: 'Eine langsame Partie', text: 'Trainingspartie mit Coach oder 15+10 auf chess.com', minutes: 20 },
   ]
   const lvl = levelOf(progress.xp)
-  const days = streak(progress.days)
+  const xpToday = progress.days[today()] ?? 0
   const doneCount = blocks.filter((b) => doneToday.includes(b.id)).length
 
   return (
@@ -77,7 +77,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
           <p className="muted">{doneCount === blocks.length ? 'Alles erledigt. Stark!' : `${doneCount} von ${blocks.length} Blöcken erledigt · etwa ${blocks.filter((b) => !doneToday.includes(b.id)).reduce((s, b) => s + b.minutes, 0)} Minuten übrig`}</p>
         </div>
         <div className="hero-stats">
-          <div className="stat"><span className="big">🔥 {days}</span><span className="muted">Tage in Folge</span></div>
+          <div className="stat"><span className="big">{xpToday}</span><span className="muted">XP heute</span></div>
           <div className="stat">
             <span className="big">Lv {lvl.level}</span>
             <div className="xpbar"><div style={{ width: `${(100 * lvl.into) / lvl.needed}%` }} /></div>

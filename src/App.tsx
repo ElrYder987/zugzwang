@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Dashboard } from './pages/Dashboard'
 import { Lessons } from './pages/Lessons'
+import { Look } from './pages/Look'
 import { Openings } from './pages/Openings'
 import { PlayBot } from './pages/PlayBot'
 import { Puzzles } from './pages/Puzzles'
@@ -19,6 +20,7 @@ export type View =
   | { name: 'openings' }
   | { name: 'vision' }
   | { name: 'play' }
+  | { name: 'look' }
 
 const NAV: { name: View['name']; label: string }[] = [
   { name: 'today', label: 'Heute' },
@@ -34,7 +36,7 @@ const NAV: { name: View['name']; label: string }[] = [
 function parseHash(): View {
   const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/')
   if (name === 'review' && rest[0]) return { name: 'review', gameId: decodeURIComponent(rest[0]), ply: rest[1] ? Number(rest[1]) : undefined }
-  if (NAV.some((n) => n.name === name)) return { name } as View
+  if (NAV.some((n) => n.name === name) || name === 'look') return { name } as View
   return { name: 'today' }
 }
 
@@ -68,6 +70,7 @@ export default function App() {
           {NAV.map((n) => (
             <button key={n.name} className={view.name === n.name ? 'active' : ''} onClick={() => setView({ name: n.name } as View)}>{n.label}</button>
           ))}
+          <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Brett und Figuren" aria-label="Brett und Figuren" onClick={() => setView({ name: 'look' })}>⚙</button>
         </nav>
       </header>
       <main key={`${toHash(view)}-${navCount}`}>
@@ -80,6 +83,7 @@ export default function App() {
         {view.name === 'openings' && <Openings />}
         {view.name === 'vision' && <Vision />}
         {view.name === 'play' && <PlayBot onOpen={setView} />}
+        {view.name === 'look' && <Look />}
       </main>
     </div>
   )
