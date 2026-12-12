@@ -1,23 +1,23 @@
-// Übersicht: links das Rätsel des Tages zum Spielen, rechts der Tagesplan, Lernpfad und die letzte Partie.
+// Übersicht: links das Rätsel des Tages, rechts „Heute trainieren“ (geführte Einheit aus lib/today), Lernpfad und letzte Partie.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import type { View } from '../App'
-import { useTrainingState, type Area } from '../components/AreaTiles'
+import { useTrainingState } from '../components/AreaTiles'
 import { Board } from '../components/Board'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { db, type StoredGame as Game } from '../lib/db'
 import { getDailyState, loadMixed, pickDaily, setDailyDone, type DailyState } from '../lib/daily'
-import { addXp, levelOf, markPlanBlock, rankOf, today } from '../lib/progress'
+import { addXp, levelOf, rankOf, today } from '../lib/progress'
+import { buildSession, markStepDone, type SessionStep } from '../lib/today'
 import { THEME_NAMES, type Puzzle } from '../lib/puzzles'
 import { Lessons } from './Lessons'
 import { Openings } from './Openings'
 import { PuzzleSession } from './Puzzles'
 import { Train } from './Train'
-import { PathCard } from '../components/PathCard'
 import { NewsStrip } from '../components/NewsStrip'
 import { Vision } from './Vision'
+import { Path } from './Path'
 
-const BLOCKS: Area[] = ['fehler', 'taktik', 'endspiel', 'brettblick', 'eroeffnung']
 const fmt = (n: number) => n.toLocaleString('de-DE').replace(/\./g, ' ')
 
 function greeting(d = new Date()) {
@@ -28,40 +28,50 @@ function greeting(d = new Date()) {
 }
 
 export function Today({ onOpen }: { onOpen: (v: View) => void }) {
-  const [active, setActive] = useState<Area | null>(null)
-  const state = useTrainingState(active)
+  const [active, setActive] = useState<SessionStep | null>(null)
+  const [steps, setSteps] = useState<SessionStep[] | null>(null)
+  const [refresh, setRefresh] = useState(0)
+  const state = useTrainingState(refresh)
   const lastGame = useLiveQuery(() => db.games.orderBy('endTime').last(), [])
+  useEffect(() => { buildSession().then(setSteps) }, [refresh])
 
-  if (!state.ready || !state.progress || !state.stats) return <p className="muted">Lade …</p>
+  if (!state.ready || !state.progress || !state.stats || !steps) return <p className="muted">Lade …</p>
   const { progress, stats } = state
-  const doneToday = (progress.plan[today()] ?? []) as string[]
-  const finish = async (b: Area) => {
-    const before = BLOCKS.filter((x) => doneToday.includes(x)).length
-    await markPlanBlock(b)
-    if (before === BLOCKS.length - 1 && !doneToday.includes(b)) await addXp(50)
+
+  const finish = async (st: SessionStep) => {
+    const wasLast = steps.filter((x) => !x.done && x.id !== st.id).length === 0 && !st.done
+    await markStepDone(st.id)
+    if (wasLast) await addXp(50)
     setActive(null)
+    setRefresh((n) => n + 1)
+    window.scrollTo(0, 0)
   }
+  const back = () => { setActive(null); setRefresh((n) => n + 1) }
 
-  if (active === 'eroeffnung') return <Openings onlyDue={state.openingDue > 0} onFinished={() => finish('eroeffnung')} />
-  if (active === 'fehler') return <Train onOpen={onOpen} limit={5} onFinished={() => finish('fehler')} />
-  if (active === 'taktik') return <PuzzleSession theme={state.theme} limit={6} onBack={() => setActive(null)} onFinished={() => finish('taktik')} />
-  if (active === 'brettblick') return <Vision initial={state.vision} onFinished={() => finish('brettblick')} />
-  if (active === 'endspiel') return <Lessons initialId={state.nextEndgame.id} onExit={() => finish('endspiel')} />
-
-  const pick = (a: Area) => {
-    if (a === 'fehler' && !state.mistakesDue) return onOpen({ name: 'home' })
-    setActive(a)
+  // Schritte, die hier eingebettet laufen, haken sich am Ende selbst ab. Alles andere öffnet die Seite.
+  if (active) {
+    const v = active.view.name
+    if (v === 'train') return <Train onOpen={onOpen} limit={6} onFinished={() => finish(active)} />
+    if (v === 'puzzles') return <PuzzleSession theme={state.theme} limit={6} onBack={back} onFinished={() => finish(active)} />
+    if (v === 'openings') return <Openings onlyDue={state.openingDue > 0} onFinished={() => finish(active)} />
+    if (v === 'vision') return <Vision initial={active.id === 'schwaeche' ? 'hanging' : state.vision} onFinished={() => finish(active)} />
+    if (v === 'lessons') return <Lessons initialId={state.nextEndgame.id} onExit={() => finish(active)} />
+    if (v === 'path') return <Path onNodeDone={() => finish(active)} />
   }
-  const done = BLOCKS.filter((b) => doneToday.includes(b)).length
-  const next = BLOCKS.find((b) => !doneToday.includes(b) && (b !== 'fehler' || state.mistakesDue > 0))
+  const start = (st: SessionStep) => {
+    if (['train', 'puzzles', 'openings', 'vision', 'lessons', 'path'].includes(st.view.name)) {
+      setActive(st)
+      window.scrollTo(0, 0)
+    } else {
+      // Bot-Partie oder Import: die Seite öffnen und den Schritt als begonnen abhaken
+      void markStepDone(st.id)
+      onOpen(st.view)
+    }
+  }
+  const done = steps.filter((x) => x.done).length
+  const next = steps.find((x) => !x.done)
+  const minutesLeft = steps.filter((x) => !x.done).reduce((m, x) => m + x.minutes, 0)
   const xpToday = progress.days[today()] ?? 0
-  const detail: Record<Area, string> = {
-    fehler: state.mistakesDue ? `${Math.min(5, state.mistakesDue)} Stellungen aus deinen Partien` : 'Gerade nichts fällig',
-    taktik: `6 Aufgaben · ${THEME_NAMES[state.theme] ?? 'Mix'}`,
-    endspiel: state.nextEndgame.title.split(/[:(]/)[0].trim(),
-    brettblick: `${state.visionName} · 2 Minuten`,
-    eroeffnung: state.openingDue ? `${state.openingDue} Linien wiederholen` : 'Eine neue Linie lernen',
-  }
 
   return (
     <div className="home">
@@ -72,38 +82,33 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
             <div className="home-plan__head">
               <div>
                 <span className="eyebrow">{greeting()}</span>
-                <h1>{done === BLOCKS.length ? 'Alles geschafft für heute' : 'Dein Plan für heute'}</h1>
+                <h1>{next ? 'Heute trainieren' : 'Alles geschafft für heute'}</h1>
               </div>
-              <span className="home-plan__count"><b>{done}</b> von {BLOCKS.length}</span>
+              <span className="home-plan__count"><b>{done}</b> von {steps.length}</span>
             </div>
-            <div className="home-plan__bar"><i style={{ width: `${(100 * done) / BLOCKS.length}%` }} /></div>
+            <div className="home-plan__bar"><i style={{ width: `${steps.length ? (100 * done) / steps.length : 0}%` }} /></div>
             <ol className="home-plan__list">
-              {BLOCKS.map((b) => {
-                const isDone = doneToday.includes(b)
-                const idle = b === 'fehler' && !state.mistakesDue && !isDone
-                return (
-                  <li key={b}>
-                    <button className={`plan-row plan-row--${b} ${isDone ? 'is-done' : ''} ${b === next ? 'is-next' : ''} ${idle ? 'is-idle' : ''}`} onClick={() => pick(b)}>
-                      <span className="plan-row__check" aria-hidden>{isDone ? '✓' : ''}</span>
-                      <span className="plan-row__text">
-                        <b>{AREA_NAME[b]}</b>
-                        <small>{detail[b]}</small>
-                      </span>
-                      <span className="plan-row__go" aria-hidden>›</span>
-                    </button>
-                  </li>
-                )
-              })}
+              {steps.map((st) => (
+                <li key={st.id}>
+                  <button className={`plan-row plan-row--${st.area} ${st.done ? 'is-done' : ''} ${st === next ? 'is-next' : ''}`} onClick={() => start(st)} title={st.reason}>
+                    <span className="plan-row__check" aria-hidden>{st.done ? '✓' : ''}</span>
+                    <span className="plan-row__text">
+                      <b>{st.title}</b>
+                      <small>{st.reason}</small>
+                    </span>
+                    <span className="plan-row__min">{st.minutes} Min</span>
+                  </button>
+                </li>
+              ))}
             </ol>
             {next ? (
-              <button className="primary big-btn home-plan__cta" onClick={() => pick(next)}>
-                {done ? 'Weiter' : 'Los geht’s'}: {AREA_NAME[next]}
+              <button className="primary big-btn home-plan__cta" onClick={() => start(next)}>
+                {done ? `Weiter: ${next.title}` : `Starten · etwa ${minutesLeft} Minuten`}
               </button>
             ) : (
-              <p className="muted home-plan__done">Heute {xpToday} XP. Alles Weitere ist Bonus, zum Beispiel ein Puzzle-Sprint.</p>
+              <p className="muted home-plan__done">Heute {xpToday} XP gesammelt. Alles Weitere ist Bonus, zum Beispiel ein Puzzle-Sprint.</p>
             )}
           </section>
-          <PathCard onOpen={() => onOpen({ name: 'path' })} />
           <LastGame game={lastGame} onOpen={onOpen} />
         </aside>
       </div>
@@ -129,7 +134,6 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
   )
 }
 
-const AREA_NAME: Record<Area, string> = { fehler: 'Meine Fehler', taktik: 'Taktik', endspiel: 'Matt & Endspiel', brettblick: 'Brettblick', eroeffnung: 'Eröffnungen' }
 
 /** Das Rätsel des Tages direkt auf der Übersicht spielbar. */
 function HomePuzzle() {
@@ -137,6 +141,8 @@ function HomePuzzle() {
   const [daily, setDaily] = useState<DailyState | null>(null)
   const [result, setResult] = useState<LineResult | null>(null)
   const [reveal, setReveal] = useState(0)
+  const [hintN, setHintN] = useState(0)
+  const [hint, setHint] = useState<string | null>(null)
   const [round, setRound] = useState(0)
   useEffect(() => {
     loadMixed().then((l) => setPuzzle(pickDaily(l, today())))
@@ -156,7 +162,7 @@ function HomePuzzle() {
     <div className="home-board">
       <div className="home-board__frame">
         {puzzle ? (
-          <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={side} acceptAnyMate revealSignal={reveal} onResult={onResult} />
+          <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={side} acceptAnyMate revealSignal={reveal} hintSignal={hintN} onHint={(h) => setHint(h?.text ?? null)} onResult={onResult} />
         ) : (
           <div className="home-board__ph" />
         )}
@@ -168,13 +174,17 @@ function HomePuzzle() {
           <small>
             {result
               ? result.clean ? `Gelöst! Motiv: ${motif ?? 'Taktik'}.` : `Das war die Lösung. Motiv: ${motif ?? 'Taktik'}.`
-              : daily?.done ? 'Heute schon erledigt. Morgen kommt ein neues.' : `${side === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Wertung ${puzzle?.rating ?? '…'}`}
+              : hint ? `Tipp: ${hint}` : daily?.done ? 'Heute schon erledigt. Morgen kommt ein neues.' : `${side === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Wertung ${puzzle?.rating ?? '…'}`}
           </small>
         </span>
         {result || daily?.done ? (
-          <button className="secondary" onClick={() => { setResult(null); setRound((n) => n + 1) }}>Nochmal</button>
+          <button className="secondary" onClick={() => { setResult(null); setHint(null); setHintN(0); setRound((n) => n + 1) }}>Nochmal</button>
         ) : (
-          <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
+          hintN === 0 ? (
+            <button className="secondary" onClick={() => setHintN(1)}>Tipp</button>
+          ) : (
+            <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
+          )
         )}
       </div>
     </div>
