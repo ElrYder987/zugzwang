@@ -1,5 +1,6 @@
 // Partie-Review: Züge durchschalten, Bewertung jedes Zuges, Gewinnchancen-Balken.
 import { createPortal } from 'react-dom'
+import { sanDe } from '../lib/explain'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board, type Arrow } from '../components/Board'
@@ -97,7 +98,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
       const ev = await getEngine().evaluate(after, 14)
       loss = winBefore - (100 - winPercent(ev.score))
     }
-    const san = uciToSan(cur.fenBefore, uci) ?? uci
+    const san = sanDe(uciToSan(cur.fenBefore, uci) ?? uci)
     if (loss < 6) {
       setRetry({ ply, result: 'good', tried: uci, text: `Richtig. ${san} hält die Stellung${uci === cur.bestUci ? ', das ist der beste Zug' : ''}.` })
       addXp(15)
