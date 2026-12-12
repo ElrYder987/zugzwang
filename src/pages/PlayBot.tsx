@@ -1,11 +1,12 @@
 // Trainingspartie gegen einen Übungsgegner. Der Coach warnt vor Patzern, bevor du sie spielst.
 import { Chess } from 'chess.js'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
 import { analyzeGame, playUci } from '../lib/analyze'
-import { BOT_LEVELS, botMove, type BotLevel } from '../lib/bot'
+import { BOTS, botLine, botMove, getBotRecord, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
+import { getSetting, setSetting } from '../lib/db'
 import { db } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
 import { addXp } from '../lib/progress'
@@ -15,7 +16,42 @@ import { negate, winForMover, winPercent, type Score } from '../lib/winprob'
 type Pending = { uci: string; loss: number; reply: string | null }
 
 export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
-  const [level, setLevel] = useState<BotLevel>(BOT_LEVELS[1])
+  const [level, setLevel] = useState<BotLevel>(BOTS[2])
+  const [record, setRecord] = useState<BotRecord | null>(null)
+  const [eloChange, setEloChange] = useState<number | null>(null)
+  const [speech, setSpeech] = useState<string | null>(null)
+  const [voice, setVoice] = useState(false)
+  const lastUserWin = useRef<number | null>(null)
+  const recorded = useRef(false)
+
+  useEffect(() => {
+    getBotRecord().then((r) => { setRecord(r); setLevel(recommendedBot(r.elo)) })
+    getSetting('botVoice').then((v) => setVoice(v === '1'))
+  }, [])
+
+  const say = (event: BotEvent, chance = 1) => {
+    if (Math.random() > chance) return
+    const text = botLine(level, event)
+    setSpeech(text)
+    if (voice && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+      const u = new SpeechSynthesisUtterance(text)
+      u.lang = 'de-DE'
+      u.pitch = level.voice.pitch
+      u.rate = level.voice.rate
+      window.speechSynthesis.speak(u)
+    }
+  }
+
+  const finishGame = async (result: number) => {
+    if (recorded.current) return
+    recorded.current = true
+    say(result === 1 ? 'lose' : result === 0 ? 'win' : 'draw')
+    const before = record?.elo ?? 600
+    const r = await recordBotGame(level, result)
+    setRecord(r)
+    setEloChange(r.elo - before)
+  }
   const [color, setColor] = useState<'white' | 'black'>('white')
   const [coach, setCoach] = useState(true)
   const [game, setGame] = useState<Chess | null>(null)
@@ -46,21 +82,33 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     const res = c.isCheckmate() ? (c.turn() === userChar ? 'Du wurdest mattgesetzt.' : 'Matt! Du hast gewonnen.') : 'Remis.'
     setOver(res)
     addXp(c.isCheckmate() && c.turn() !== userChar ? 40 : 20)
+    finishGame(c.isCheckmate() ? (c.turn() === userChar ? 0 : 1) : 0.5)
     return true
   }
 
   const botTurn = async (c: Chess) => {
     setThinking(true)
     const uci = await botMove(c.fen(), level, engine)
+    let botSan = ''
+    let captured = ''
     if (uci) {
       const m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.slice(4) || undefined })
       setLast([m.from, m.to])
       setFen(c.fen())
+      botSan = m.san
+      captured = m.captured ?? ''
     }
     setThinking(false)
     if (checkOver(c)) return
     const ev = await updateEval(c.fen())
     bestBefore.current = ev.score
+    const userWin = winPercent(ev.score)
+    const prev = lastUserWin.current
+    lastUserWin.current = userWin
+    if (prev !== null && userWin - prev >= 25) say('botBlunder')
+    else if (prev !== null && prev - userWin >= 25) say('userBlunder')
+    else if (botSan.includes('+')) say('check', 0.6)
+    else if ('qrbn'.includes(captured) && captured) say('capture', 0.5)
   }
 
   const start = async () => {
@@ -72,6 +120,11 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     setWarnings(0)
     setPending(null)
     setThreat(null)
+    setEloChange(null)
+    setSpeech(null)
+    lastUserWin.current = null
+    recorded.current = false
+    say('greet')
     if (color === 'black') await botTurn(c)
     else bestBefore.current = (await updateEval(c.fen())).score
   }
@@ -147,26 +200,45 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   }
 
   if (!game) {
+    const rec = recommendedBot(record?.elo ?? 600)
     return (
       <div>
+        <section className="panel hero">
+          <div>
+            <span className="eyebrow">Bot-Leiter</span>
+            <h1>Gegen den Bot spielen</h1>
+            <p className="muted">Zwölf Gegner von 250 bis über 2000. Die schwachen Bots machen menschliche Fehler: Sie übersehen Drohungen und schlagen gierig. Spiel ohne Uhr und mach vor jedem Zug den Blunder-Check.</p>
+          </div>
+          <div className="stat"><span className="big">{record?.elo ?? 600}</span><span className="muted">Deine Bot-Elo · {record?.games ?? 0} Partien</span></div>
+        </section>
         <section className="panel">
-          <h1>Trainingspartie</h1>
-          <p className="muted">Spiel ohne Uhr gegen einen Übungsgegner. Nimm dir Zeit für den Blunder-Check. Der Coach warnt dich, bevor du einen groben Fehler spielst.</p>
-          <h2 style={{ marginTop: 16 }}>Gegner</h2>
-          <div className="tiles">
-            {BOT_LEVELS.map((l) => (
-              <button key={l.id} className={`tile ${level.id === l.id ? 'done' : ''}`} onClick={() => setLevel(l)}>
-                <strong>{l.name}</strong>
-                <span className="muted">etwa {l.rating}</span>
+          <div className="bot-grid">
+            {BOTS.map((b) => (
+              <button key={b.id} className={`bot-card ${level.id === b.id ? 'on' : ''}`} onClick={() => setLevel(b)}>
+                <span className="bot-avatar" style={{ ['--hue' as string]: b.hue }}>{b.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
+                <span className="bot-info">
+                  <strong>{b.name} {record?.beaten.includes(b.id) && <span title="schon besiegt">✓</span>}</strong>
+                  <span className="muted">{b.title} · {b.rating}</span>
+                </span>
+                {b.id === rec.id && <span className="badge">passt zu dir</span>}
               </button>
             ))}
+          </div>
+          <div className="bot-detail">
+            <span className="bot-avatar big" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
+            <div>
+              <h2>{level.name} <span className="muted">· etwa {level.rating} · {level.style}</span></h2>
+              <p>{level.bio}</p>
+              <p className="bot-quote">„{level.lines.greet[0]}“</p>
+            </div>
           </div>
           <div className="row" style={{ marginTop: 16 }}>
             <button className={color === 'white' ? 'primary' : 'secondary'} onClick={() => setColor('white')}>Weiß</button>
             <button className={color === 'black' ? 'primary' : 'secondary'} onClick={() => setColor('black')}>Schwarz</button>
             <label className="toggle"><input type="checkbox" checked={coach} onChange={(e) => setCoach(e.target.checked)} /> Coach warnt vor Patzern</label>
+            <label className="toggle"><input type="checkbox" checked={voice} onChange={(e) => { setVoice(e.target.checked); setSetting('botVoice', e.target.checked ? '1' : '0') }} /> Sprüche vorlesen</label>
           </div>
-          <button className="primary big-btn" onClick={start}><span className="emo">⚔️</span>Partie starten</button>
+          <button className="primary big-btn" style={{ marginTop: 16 }} onClick={start}><span className="emo">⚔️</span>Partie gegen {level.name} starten</button>
         </section>
       </div>
     )
@@ -185,7 +257,15 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
         </div>
       </div>
       <aside className="panel train-side">
-        <p className="muted">Gegen {level.name} (~{level.rating}) · {coach ? `Coach an · ${warnings} Warnungen` : 'Coach aus'}</p>
+        <div className="bot-detail small">
+          <span className="bot-avatar" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
+          <div>
+            <strong>{level.name}</strong> <span className="muted">· {level.rating}</span>
+            {speech && <p className="bot-bubble" key={speech}>{speech}</p>}
+          </div>
+        </div>
+        <p className="muted">{coach ? `Coach an · ${warnings} Warnungen` : 'Coach aus'}</p>
+        {eloChange !== null && <p className="feedback good">Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
         <h2>{over ?? (thinking ? 'Denke …' : game.turn() === userChar ? 'Du bist am Zug' : 'Gegner am Zug')}</h2>
         {pending && (
           <div className="feedback bad">
@@ -205,7 +285,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
               <button className="secondary" onClick={() => setGame(null)}>Neue Partie</button>
             </>
           ) : (
-            <button className="link" onClick={() => { setOver('Aufgegeben.'); }}>Aufgeben</button>
+            <button className="link" onClick={() => { setOver('Aufgegeben.'); finishGame(0) }}>Aufgeben</button>
           )}
         </div>
       </aside>
