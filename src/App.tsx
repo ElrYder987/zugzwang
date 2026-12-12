@@ -11,6 +11,7 @@ import { PlayBot } from './pages/PlayBot'
 import { DailyPuzzle, Sprint } from './pages/Sprint'
 import { Path } from './pages/Path'
 import { Stats } from './pages/Stats'
+import { OwnGames } from './pages/OwnGames'
 import { Puzzles } from './pages/Puzzles'
 import { Ranks } from './pages/Ranks'
 import { Review } from './pages/Review'
@@ -34,22 +35,23 @@ export type View =
   | { name: 'daily' }
   | { name: 'path' }
   | { name: 'stats' }
+  | { name: 'mine' }
   | { name: 'ranks' }
 
 // Alle Seiten, die über die Adresse erreichbar sind.
-const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path', 'stats', 'ranks']
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path', 'stats', 'mine', 'ranks']
 
 // Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
 const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
   { name: 'today', label: 'Übersicht', icon: 'uebersicht', covers: ['today'] },
   { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play', 'sprint', 'daily', 'path'] },
   { name: 'openings', label: 'Eröffnungen', icon: 'eroeffnung', covers: ['openings'] },
-  { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review', 'stats'] },
+  { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review', 'stats', 'mine'] },
 ]
 
 // Bereichsfarbe als Akzent innerhalb eines Bereichs.
 const AREA_OF: Partial<Record<View['name'], string>> = {
-  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', sprint: 'taktik', daily: 'taktik', home: 'fehler', review: 'fehler', stats: 'fehler',
+  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', sprint: 'taktik', daily: 'taktik', home: 'fehler', review: 'fehler', stats: 'fehler', mine: 'fehler',
 }
 
 function parseHash(): View {
@@ -130,6 +132,7 @@ export default function App() {
         {view.name === 'daily' && <DailyPuzzle />}
         {view.name === 'path' && <Path />}
         {view.name === 'stats' && <Stats onOpen={setView} />}
+        {view.name === 'mine' && <OwnGames onOpen={setView} />}
         {view.name === 'lessons' && <Lessons />}
         {view.name === 'openings' && <Openings />}
         {view.name === 'vision' && <Vision />}

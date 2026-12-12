@@ -2,7 +2,7 @@
 import { Chess } from 'chess.js'
 import type { Score } from './winprob'
 
-export type Goal = 'mate' | 'promote' | 'draw' | 'win'
+export type Goal = 'mate' | 'promote' | 'draw' | 'win' | 'convert' | 'hold'
 
 export type GoalState = 'running' | 'success' | 'failed'
 
@@ -32,8 +32,21 @@ export function checkGoal(goal: Goal, fen: string, user: 'w' | 'b', movesPlayed:
     return userToMove ? { state: 'failed', reason: 'Du bist matt.' } : goal === 'draw' ? { state: 'success', reason: 'Sogar gewonnen!' } : { state: 'success', reason: 'Matt!' }
   }
   if (c.isDraw() || c.isStalemate()) {
-    if (goal === 'draw') return { state: 'success', reason: 'Remis gehalten.' }
+    if (goal === 'draw' || goal === 'hold') return { state: 'success', reason: 'Remis gehalten.' }
     return { state: 'failed', reason: c.isStalemate() ? 'Patt! Achte darauf, dem König immer ein Feld zu lassen.' : 'Remis. Der Gewinn ist weg.' }
+  }
+  // Vorteil verwerten: aus einer Gewinnstellung einen entscheidenden Vorteil machen.
+  if (goal === 'convert') {
+    if (cp !== null && cp >= 1000) return { state: 'success', reason: 'Entscheidender Vorteil. Diese Stellung gewinnst du.' }
+    if (cp !== null && cp < 150) return { state: 'failed', reason: 'Der Vorteil ist weg. Genau so gehen Gewinnpartien verloren.' }
+    if (movesPlayed >= maxMoves) return cp !== null && cp >= 500 ? { state: 'success', reason: 'Vorteil gehalten und ausgebaut.' } : { state: 'failed', reason: `Nach ${maxMoves} Zügen ist der Vorteil nicht größer geworden.` }
+    return { state: 'running' }
+  }
+  // Verteidigen: eine schlechtere Stellung nicht kippen lassen.
+  if (goal === 'hold') {
+    if (cp !== null && cp < -500) return { state: 'failed', reason: 'Die Stellung ist jetzt verloren.' }
+    if (movesPlayed >= maxMoves) return { state: 'success', reason: `${maxMoves} Züge verteidigt, ohne dass die Stellung kippt.` }
+    return { state: 'running' }
   }
   if (goal === 'draw') {
     if (cp !== null && cp < -300) return { state: 'failed', reason: 'Die Stellung ist jetzt verloren.' }
