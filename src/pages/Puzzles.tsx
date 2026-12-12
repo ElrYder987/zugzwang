@@ -14,6 +14,14 @@ const GROUPS: { title: string; themes: string[] }[] = [
   { title: 'Nach Phase', themes: ['opening', 'middlegame', 'endgame', 'pawnEndgame', 'rookEndgame', 'queenEndgame', 'knightEndgame', 'bishopEndgame', 'advancedPawn', 'promotion'] },
 ]
 
+const THEME_EMO: Record<string, string> = {
+  hangingPiece: '🎁', fork: '🍴', pin: '📌', skewer: '🍢', discoveredAttack: '💥', trappedPiece: '🪤', xRayAttack: '🩻',
+  mateIn1: '1️⃣', mateIn2: '2️⃣', mateIn3: '3️⃣', backRankMate: '🧱', doubleCheck: '⚡', exposedKing: '👑', kingsideAttack: '🗡️',
+  smotheredMate: '🐴', anastasiaMate: '👸', arabianMate: '🐪', bodenMate: '✂️', hookMate: '🪝', dovetailMate: '🕊️',
+  deflection: '↪️', attraction: '🧲', sacrifice: '🎲', capturingDefender: '🛡️', intermezzo: '⏸️', quietMove: '🤫', clearance: '🧹', defensiveMove: '🏰', zugzwang: '🔒',
+  opening: '🚪', middlegame: '⚔️', endgame: '🏁', pawnEndgame: '♟️', rookEndgame: '🏯', queenEndgame: '👸', knightEndgame: '🐎', bishopEndgame: '⛪', advancedPawn: '🚀', promotion: '⬆️',
+}
+
 export function Puzzles({ initialTheme, onFinished, limit, onOpen }: { initialTheme?: string; onFinished?: (solved: number, total: number) => void; limit?: number; onOpen?: (v: View) => void }) {
   const [index, setIndex] = useState<Record<string, number>>({})
   const [theme, setTheme] = useState<string | null>(initialTheme ?? null)
@@ -51,7 +59,8 @@ export function Puzzles({ initialTheme, onFinished, limit, onOpen }: { initialTh
               {g.themes.filter((t) => index[t]).map((t) => {
                 const s = stats?.themes[t]
                 return (
-                  <button key={t} className="tile" onClick={() => setTheme(t)}>
+                  <button key={t} className="tile tile--emo" onClick={() => setTheme(t)}>
+                    <span className="tile-emo" aria-hidden="true">{THEME_EMO[t] ?? '🧩'}</span>
                     <strong>{THEME_NAMES[t]}</strong>
                     <span className="muted">{s ? `${Math.round((100 * s.solved) / s.tried)} % von ${s.tried}` : 'noch nicht geübt'}</span>
                   </button>

@@ -4,6 +4,17 @@ import { LESSONS } from '../lessons/content'
 import { CATEGORY_NAMES, type Category } from '../lessons/types'
 import { completeLesson, getProgress } from '../lib/progress'
 import { LessonPlayer } from './LessonPlayer'
+import { MiniBoard } from '../components/MiniBoard'
+import type { Lesson } from '../lessons/types'
+
+/** Erste Stellung einer Lektion als Vorschaubild. */
+function thumbFen(l: Lesson): { fen: string; flip: boolean } | null {
+  for (const st of l.steps) {
+    const s = st as { fen?: string; orientation?: 'white' | 'black' }
+    if (s.fen) return { fen: s.fen, flip: s.orientation === 'black' }
+  }
+  return null
+}
 
 export function Lessons({ initialId, filter, onExit }: { initialId?: string; filter?: Category[]; onExit?: () => void }) {
   const [open, setOpen] = useState<string | null>(initialId ?? null)
@@ -41,10 +52,13 @@ export function Lessons({ initialId, filter, onExit }: { initialId?: string; fil
           <h2>{CATEGORY_NAMES[c]}</h2>
           <div className="tiles">
             {LESSONS.filter((l) => l.category === c).map((l) => (
-              <button key={l.id} className={`tile ${done.includes(l.id) ? 'done' : ''}`} onClick={() => setOpen(l.id)}>
-                <span className="badge">{done.includes(l.id) ? '✓ erledigt' : `ab ~${l.level}`}</span>
-                <strong>{l.title}</strong>
-                <span className="muted">{l.summary}</span>
+              <button key={l.id} className={`tile tile--thumb ${done.includes(l.id) ? 'done' : ''}`} onClick={() => setOpen(l.id)}>
+                {(() => { const t = thumbFen(l); return t ? <MiniBoard fen={t.fen} flip={t.flip} /> : <span className="tile-thumb-empty">♞</span> })()}
+                <span className="tile-thumb-text">
+                  <span className="badge">{done.includes(l.id) ? '✓ erledigt' : `ab ~${l.level}`}</span>
+                  <strong>{l.title}</strong>
+                  <span className="muted">{l.summary}</span>
+                </span>
               </button>
             ))}
           </div>
