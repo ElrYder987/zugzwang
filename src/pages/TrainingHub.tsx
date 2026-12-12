@@ -79,6 +79,21 @@ export function TrainingHub({ onOpen }: { onOpen: (v: View) => void }) {
           <strong>Puzzle-Sprint</strong>
           <span className="bento-card__sub">3 Fehler, dann ist Schluss. Jeder Treffer macht es schwerer.</span>
         </button>
+        <button className="bento-card bento-card--cycles" onClick={() => onOpen({ name: 'cycles' })}>
+          <span className="bento-card__emo">🔁</span>
+          <strong>Taktik-Zyklen</strong>
+          <span className="bento-card__sub">Ein festes Set, mehrmals durch, bis du die Muster sofort siehst.</span>
+        </button>
+        <button className="bento-card bento-card--mine" onClick={() => onOpen({ name: 'mine' })}>
+          <span className="bento-card__emo">♟️</span>
+          <strong>Aus deinen Partien</strong>
+          <span className="bento-card__sub">Vorteil verwerten, verteidigen, den Patzer erkennen.</span>
+        </button>
+        <button className="bento-card bento-card--guess" onClick={() => onOpen({ name: 'guess' })}>
+          <span className="bento-card__emo">🎯</span>
+          <strong>Zug raten</strong>
+          <span className="bento-card__sub">Spiel aktuelle Profipartien nach und finde ihre Züge.</span>
+        </button>
         <button className="bento-card bento-card--daily" onClick={() => onOpen({ name: 'daily' })}>
           <span className="bento-card__emo">🌟</span>
           <strong>Rätsel des Tages</strong>
