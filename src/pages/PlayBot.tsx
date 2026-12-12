@@ -1,6 +1,6 @@
 // Trainingspartie gegen einen Übungsgegner. Der Coach warnt vor Patzern, bevor du sie spielst.
 import { Chess } from 'chess.js'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
@@ -307,23 +307,32 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   if (pending?.reply) arrows.push({ from: pending.reply.slice(0, 2), to: pending.reply.slice(2, 4), color: 'red' })
   if (threat) arrows.push(threat)
   const myTurn = !over && !thinking && !pending && game.turn() === userChar
+  const botChar = userChar === 'w' ? 'b' : 'w'
+  const clockFor = (c: 'w' | 'b') => (!over && game.turn() === c ? clock.current[c] - (Date.now() - turnStart.current) : clock.current[c])
   return (
     <div className="train">
-      <div className="train-board">
+      <div className="train-board play-board">
+        <PlayerLine
+          avatar={<span className="player-avatar bot-avatar" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>}
+          name={level.name}
+          rating={level.rating}
+          clock={timed ? clockFor(botChar) : null}
+          active={!over && game.turn() === botChar}
+        />
         <div className="board-row">
           <EvalBar winWhite={evalWhite.win} score={evalWhite.score} orientation={color} />
           <Board fen={fen} orientation={color} interactive={myTurn} onMove={onMove} lastMove={last} arrows={arrows} />
         </div>
+        <PlayerLine
+          avatar={<span className="player-avatar me">Du</span>}
+          name="Du"
+          rating={record?.elo ?? 600}
+          clock={timed ? clockFor(userChar) : null}
+          active={!over && game.turn() === userChar}
+        />
       </div>
       <aside className="panel train-side">
-        {timed && <Clocks game={game} clock={clock.current} turnStart={turnStart.current} userChar={userChar} botName={level.name} running={!over} />}
-        <div className="bot-detail small">
-          <span className="bot-avatar" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>
-          <div>
-            <strong>{level.name}</strong> <span className="muted">· {level.rating}</span>
-            {speech && <p className="bot-bubble" key={speech}>{speech}</p>}
-          </div>
-        </div>
+        {speech && <p className="bot-bubble" key={speech}><strong>{level.name}:</strong> {speech}</p>}
         <p className="muted">{coach ? `Coach an · ${warnings} Warnungen` : 'Coach aus'}</p>
         {eloChange !== null && <p className="feedback good">Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
         <h2>{over ?? (thinking ? 'Denke …' : game.turn() === userChar ? 'Du bist am Zug' : 'Gegner am Zug')}</h2>
@@ -354,23 +363,12 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   )
 }
 
-function Clocks({ game, clock, turnStart, userChar, botName, running }: { game: Chess; clock: { w: number; b: number }; turnStart: number; userChar: 'w' | 'b'; botName: string; running: boolean }) {
-  const side = game.turn()
-  const show = (c: 'w' | 'b') => (running && side === c ? clock[c] - (Date.now() - turnStart) : clock[c])
-  const botChar = userChar === 'w' ? 'b' : 'w'
-  const row = (c: 'w' | 'b', name: string) => {
-    const ms = show(c)
-    return (
-      <div className={`clock ${running && side === c ? 'on' : ''} ${ms < 30_000 ? 'low' : ''}`}>
-        <span>{name}</span>
-        <strong>{fmtClock(ms)}</strong>
-      </div>
-    )
-  }
+function PlayerLine({ avatar, name, rating, clock, active }: { avatar: ReactNode; name: string; rating: number; clock: number | null; active: boolean }) {
   return (
-    <div className="clocks">
-      {row(botChar, botName)}
-      {row(userChar, 'Du')}
+    <div className={`player-line${active ? ' to-move' : ''}`}>
+      {avatar}
+      <span>{name} <span className="muted">({rating})</span></span>
+      {clock !== null && <span className={`clock ${active ? 'on' : ''} ${clock < 30_000 ? 'low' : ''}`}><strong>{fmtClock(clock)}</strong></span>}
     </div>
   )
 }
