@@ -39,7 +39,7 @@ export function GuessMove({ roundId }: { roundId?: string }) {
 
   return (
     <div className="page guess-page">
-      <span className="eyebrow">🎯 Zug raten</span>
+      <span className="eyebrow">Zug raten</span>
       <h1>Denk wie ein Profi</h1>
       <p className="muted">
         Du spielst eine echte Partie nach und findest selbst die Züge einer Seite. Stockfish bewertet jeden Versuch: Volltreffer gibt 5 Punkte, ein gleich guter Zug 4.
@@ -51,8 +51,8 @@ export function GuessMove({ roundId }: { roundId?: string }) {
           {load.source === 'classic' && <p className="muted">{load.note} Hier ein Klassiker zum Raten.</p>}
           <div className="row" style={{ gap: 8, margin: '12px 0' }}>
             <span className="muted">Ich rate die Züge von</span>
-            <button className={side === 'white' ? 'primary' : ''} onClick={() => setSide('white')}>♔ Weiß</button>
-            <button className={side === 'black' ? 'primary' : ''} onClick={() => setSide('black')}>♚ Schwarz</button>
+            <button className={side === 'white' ? 'primary' : ''} onClick={() => setSide('white')}>Weiß</button>
+            <button className={side === 'black' ? 'primary' : ''} onClick={() => setSide('black')}>Schwarz</button>
           </div>
           <div className="guess-list">
             {load.games.map((g) => (

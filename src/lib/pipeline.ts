@@ -6,15 +6,49 @@ import { newCard } from './srs'
 import { createBrowserEngine, type ChessEngine } from './uci'
 
 let engine: ChessEngine | null = null
+// Laufende Anfragen an die Vordergrund-Engine (Bot, Review, Zug raten).
+let foreground = 0
+let lastForeground = 0
 export function getEngine(): ChessEngine {
-  engine ??= createBrowserEngine()
+  if (!engine) {
+    const raw = createBrowserEngine()
+    engine = {
+      evaluate: (fen, depth, multiPv) => {
+        foreground++
+        return raw.evaluate(fen, depth, multiPv).finally(() => {
+          foreground--
+          lastForeground = Date.now()
+        })
+      },
+      terminate: () => raw.terminate(),
+    }
+  }
   return engine
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Wartet, solange der Vordergrund rechnet oder gerade gerechnet hat, oder der Tab im Hintergrund ist.
+ * So teilen sich Bot-Partie und Hintergrund-Analyse nicht die Rechenkraft, und das Brett bleibt flüssig.
+ */
+async function yieldToForeground(): Promise<void> {
+  while (foreground > 0 || Date.now() - lastForeground < 1500 || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) await sleep(300)
 }
 
 // Eigene Engine für die Analyse im Hintergrund, damit Bot-Partien und Puzzles nicht warten müssen.
 let bgEngine: ChessEngine | null = null
 export function getBackgroundEngine(): ChessEngine {
-  bgEngine ??= createBrowserEngine()
+  if (!bgEngine) {
+    const raw = createBrowserEngine()
+    bgEngine = {
+      evaluate: async (fen, depth, multiPv) => {
+        await yieldToForeground()
+        return raw.evaluate(fen, depth, multiPv)
+      },
+      terminate: () => raw.terminate(),
+    }
+  }
   return bgEngine
 }
 

@@ -54,7 +54,14 @@ export async function syncNow(opts: { username?: string; months?: number; force?
 }
 
 async function analyze(fresh?: number) {
-  const n = await analyzePending((p) => set({ phase: 'analyze', fresh, progress: p }))
+  // Fortschritt höchstens viermal pro Sekunde melden, sonst rendert die Oberfläche bei jeder Stellung neu.
+  let last = 0
+  const n = await analyzePending((p) => {
+    const now = Date.now()
+    if (now - last < 250 && p.position < p.positions) return
+    last = now
+    set({ phase: 'analyze', fresh, progress: p })
+  })
   set({ phase: 'idle', fresh, message: n ? `${n} Partien analysiert` : undefined })
 }
 

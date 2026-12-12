@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { loadNews, newsDate, type NewsItem } from '../lib/news'
 
-const FALLBACK_EMOJI: Record<NewsItem['kind'], string> = { live: '🔴', broadcast: '🏆', blog: '📰' }
+const FALLBACK_LABEL: Record<NewsItem['kind'], string> = { live: 'Live', broadcast: 'Turnier', blog: 'Blog' }
 
 export function NewsStrip({ onGuess }: { onGuess?: (item: NewsItem) => void }) {
   const [items, setItems] = useState<NewsItem[] | null>(null)
@@ -40,7 +40,7 @@ export function NewsStrip({ onGuess }: { onGuess?: (item: NewsItem) => void }) {
           <article key={i.id} className={`news-card news-${i.kind}`}>
             <a href={i.url} target="_blank" rel="noreferrer" className="news-link">
               <div className="news-img">
-                {i.image ? <img src={i.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="news-emo">{FALLBACK_EMOJI[i.kind]}</span>}
+                {i.image ? <img src={i.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="news-emo">{FALLBACK_LABEL[i.kind]}</span>}
                 {i.kind === 'live' && <span className="news-live">LIVE</span>}
               </div>
               <div className="news-body">
@@ -50,7 +50,7 @@ export function NewsStrip({ onGuess }: { onGuess?: (item: NewsItem) => void }) {
               </div>
             </a>
             {i.roundId && onGuess && (
-              <button className="news-guess" onClick={() => onGuess(i)}>🎯 Zug raten</button>
+              <button className="news-guess" onClick={() => onGuess(i)}>Zug raten</button>
             )}
           </article>
         ))}

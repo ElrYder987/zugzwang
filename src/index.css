@@ -441,12 +441,12 @@ main[data-area] .tile .badge { color: var(--accent); }
 .news-headrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .news-head { margin: 0 0 12px; font-size: 1.1rem; }
 .news-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 260px); gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
-.news-card { scroll-snap-align: start; border-radius: 14px; overflow: hidden; background: var(--surface, rgba(255,255,255,.06)); border: 1px solid rgba(127,127,127,.18); display: flex; flex-direction: column; transition: transform .15s ease; }
-.news-card:hover { transform: translateY(-3px); }
+.news-card { scroll-snap-align: start; border-radius: 10px; overflow: hidden; background: var(--surface-1, #262421); border: 1px solid rgba(127,127,127,.18); display: flex; flex-direction: column; }
+.news-card:hover { border-color: rgba(127,127,127,.45); }
 .news-link { color: inherit; text-decoration: none; display: flex; flex-direction: column; flex: 1; }
-.news-img { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #3a5a40, #1f2d3d); display: grid; place-items: center; overflow: hidden; }
+.news-img { position: relative; aspect-ratio: 16 / 9; background: #3a3936; display: grid; place-items: center; overflow: hidden; }
 .news-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.news-emo { font-size: 2.4rem; }
+.news-emo { font: 700 14px/1 var(--font-sans); opacity: .6; text-transform: uppercase; letter-spacing: .08em; }
 .news-live { position: absolute; top: 8px; left: 8px; background: #e5484d; color: #fff; font: 800 11px/1 var(--font-sans); padding: 4px 7px; border-radius: 6px; letter-spacing: .05em; }
 .news-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 3px; }
 .news-date { font-size: 12px; opacity: .7; }
@@ -457,5 +457,5 @@ main[data-area] .tile .badge { color: var(--accent); }
 /* Zug raten */
 .guess-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
 .guess-game { display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer; }
-.guess-game:hover { transform: translateY(-2px); }
+.guess-game:hover { border-color: rgba(127,127,127,.45); }
 .guess-score { display: flex; gap: 14px; margin: 8px 0 12px; font-size: 14px; }
