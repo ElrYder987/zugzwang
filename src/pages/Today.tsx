@@ -13,6 +13,7 @@ import { Openings } from './Openings'
 import { PuzzleSession } from './Puzzles'
 import { Train } from './Train'
 import { DailyPuzzle } from './Sprint'
+import { PathCard } from '../components/PathCard'
 import { Vision } from './Vision'
 
 const BLOCKS: Area[] = ['fehler', 'taktik', 'endspiel', 'brettblick', 'eroeffnung']
@@ -124,6 +125,8 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
           )}
         </section>
       </div>
+
+      <PathCard onOpen={() => onOpen({ name: 'path' })} />
 
       <AreaTiles state={state} onPick={pick} />
 
