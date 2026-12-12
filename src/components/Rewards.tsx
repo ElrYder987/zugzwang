@@ -1,5 +1,6 @@
 // Rang- und XP-Anzeige in der Navigation, dazu XP-Pop und Levelaufstieg als Belohnung.
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getProgress, levelOf, rankOf, type Progress } from '../lib/progress'
 import { Icon } from './Icon'
 
@@ -53,7 +54,7 @@ function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
     Array.from({ length: 48 }, (_, i) => ({ left: Math.random() * 100, delay: Math.random() * 0.5, color: CONFETTI[i % CONFETTI.length], rot: Math.random() * 360 })),
   )
   return (
-    <div className="levelup" onClick={onClose} role="dialog" aria-label="Levelaufstieg">
+    createPortal(<div className="levelup" onClick={onClose} role="dialog" aria-label="Levelaufstieg">
       <div className="confetti">
         {bits.map((b, i) => <i key={i} style={{ left: `${b.left}%`, animationDelay: `${b.delay}s`, background: b.color, transform: `rotate(${b.rot}deg)` }} />)}
       </div>
@@ -63,6 +64,6 @@ function LevelUp({ level, onClose }: { level: number; onClose: () => void }) {
         <div className="display-l">{rankOf(level)}</div>
         <p className="muted">Weiter so. Klick irgendwo, um weiterzumachen.</p>
       </div>
-    </div>
+    </div>, document.body)
   )
 }

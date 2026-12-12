@@ -13,31 +13,31 @@ export function Look() {
   }
   return (
     <div className="train">
-      <div className="train-board">
+      <div className="train-board look-preview">
         <Board fen={PREVIEW} orientation="white" lastMove={['d2', 'd3']} />
       </div>
       <aside className="panel train-side">
         <h2>Brett und Figuren</h2>
         <h3 style={{ marginTop: 16 }}>Figuren</h3>
-        <div className="choices">
+        <div className="piece-grid">
           {PIECE_SETS.map((p) => (
-            <button key={p.id} className={`choice look-choice ${look.pieces === p.id ? 'right' : ''}`} onClick={() => change({ ...look, pieces: p.id })}>
+            <button key={p.id} className={`look-choice ${look.pieces === p.id ? 'on' : ''}`} title={p.credit} onClick={() => change({ ...look, pieces: p.id })}>
               {p.id === 'cburnett' ? <span className="look-cburnett" /> : <img src={`${import.meta.env.BASE_URL}pieces/${p.id}/wN.svg`} alt="" />}
               {p.name}
             </button>
           ))}
         </div>
         <h3 style={{ marginTop: 16 }}>Brett</h3>
-        <div className="row">
+        <div className="board-grid">
           {BOARDS.map((b) => (
             <button
               key={b.id}
               className={`board-swatch ${look.board === b.id ? 'on' : ''}`}
-              style={{ background: `linear-gradient(135deg, ${b.light} 50%, ${b.dark} 50%)` }}
+              style={{ background: `conic-gradient(${b.dark} 0 25%, ${b.light} 0 50%, ${b.dark} 0 75%, ${b.light} 0) 0 0 / 50% 50%` }}
               onClick={() => change({ ...look, board: b.id })}
               title={b.name}
               aria-label={b.name}
-            />
+            ><span>{b.name}</span></button>
           ))}
         </div>
         <p className="muted" style={{ marginTop: 16 }}>

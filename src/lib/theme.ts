@@ -5,15 +5,40 @@ export const PIECE_SETS = [
   { id: 'maestro', name: 'Maestro', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
   { id: 'cardinal', name: 'Cardinal', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
   { id: 'staunty', name: 'Staunty', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
+  { id: 'tatiana', name: 'Tatiana', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
+  { id: 'fresca', name: 'Fresca', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
+  { id: 'gioco', name: 'Gioco', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
+  { id: 'dubrovny', name: 'Dubrovny', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
+  { id: 'icpieces', name: 'IC Pieces', credit: 'sadsnake1, CC BY-NC-SA 4.0' },
+  { id: 'merida', name: 'Merida', credit: 'Armando Hernandez Marroquin, GPLv2+' },
   { id: 'california', name: 'California', credit: 'Jerry S., CC BY-NC-SA 4.0' },
+  { id: 'chessnut', name: 'Chessnut', credit: 'Alexis Luengas, Apache 2.0' },
+  { id: 'fantasy', name: 'Fantasy', credit: 'Maurizio Monge, MIT' },
+  { id: 'spatial', name: 'Spatial', credit: 'Maurizio Monge, MIT' },
+  { id: 'rhosgfx', name: 'RhosGFX', credit: 'RhosGFX, CC0' },
+  { id: 'cooke', name: 'Cooke', credit: 'fejfar, CC BY-NC-SA 4.0' },
+  { id: 'caliente', name: 'Caliente', credit: 'avi, CC BY-NC-SA 4.0' },
+  { id: 'mpchess', name: 'MP Chess', credit: 'Maxime Chupin, GPLv3+' },
+  { id: 'totoy', name: 'Totoy', credit: 'Kosal Sen, CC BY 4.0' },
+  { id: 'anarcandy', name: 'Anarcandy', credit: 'caderek, CC BY-NC-SA 4.0' },
   { id: 'cburnett', name: 'Klassisch', credit: 'Colin M.L. Burnett, GPLv2+' },
 ] as const
 
 export const BOARDS = [
-  { id: 'zugzwang', name: 'Pergament und Schiefer', light: '#efe3c8', dark: '#5f7bb0' },
+  { id: 'schiefer', name: 'Schiefer', light: '#efe3c8', dark: '#5f7bb0' },
+  { id: 'wald', name: 'Wald', light: '#eef0d4', dark: '#6f9450' },
+  { id: 'walnuss', name: 'Walnuss', light: '#f0d9b5', dark: '#b07d55' },
   { id: 'gruen', name: 'Grün', light: '#ebecd0', dark: '#739552' },
-  { id: 'holz', name: 'Holz', light: '#f0d9b5', dark: '#b58863' },
   { id: 'blau', name: 'Blau', light: '#dee3e6', dark: '#8ca2ad' },
+  { id: 'lagune', name: 'Lagune', light: '#dcefec', dark: '#4f948f' },
+  { id: 'lavendel', name: 'Lavendel', light: '#ece6f7', dark: '#8e7cc3' },
+  { id: 'kirsche', name: 'Kirsche', light: '#f3dccf', dark: '#b3604a' },
+  { id: 'sand', name: 'Sand', light: '#f5e9cf', dark: '#c9a46a' },
+  { id: 'marmor', name: 'Marmor', light: '#e8e8e8', dark: '#9a9c9f' },
+  { id: 'eis', name: 'Eis', light: '#e9f3f9', dark: '#80a8c4' },
+  { id: 'mitternacht', name: 'Mitternacht', light: '#cdd5e6', dark: '#3f4b6e' },
+  { id: 'koralle', name: 'Koralle', light: '#fde6d8', dark: '#e07a5f' },
+  { id: 'turnier', name: 'Turnier', light: '#f0f0dc', dark: '#4c8a5a' },
 ] as const
 
 export type PieceSet = (typeof PIECE_SETS)[number]['id']
@@ -21,7 +46,7 @@ export type BoardTheme = (typeof BOARDS)[number]['id']
 export interface Look { pieces: PieceSet; board: BoardTheme }
 
 const KEY = 'zugzwang-look-v2'
-const DEFAULT: Look = { pieces: 'celtic', board: 'zugzwang' }
+const DEFAULT: Look = { pieces: 'celtic', board: 'schiefer' }
 
 export function getLook(): Look {
   try {

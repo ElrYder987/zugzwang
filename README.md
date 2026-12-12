@@ -39,4 +39,4 @@ Die Einstufung lehnt sich an die Lichess-Schwellen an (Verlust an Gewinnwahrsche
 
 GPL-3.0-or-later, wegen Chessground und Stockfish.
 
-Figurensätze in `public/pieces/` stammen aus dem Lichess-Projekt und behalten ihre eigenen Lizenzen: Maestro, Cardinal und Staunty von sadsnake1, California von Jerry S. (alle CC BY-NC-SA 4.0, also nur nicht-kommerziell). Puzzles: Lichess-Puzzle-Datenbank (CC0).
+Figurensätze in `public/pieces/` stammen aus dem Lichess-Projekt (lichess-org/lila) und behalten ihre eigenen Lizenzen: Celtic, Fantasy, Spatial (Maurizio Monge, MIT), Papercut (Nikolay Anzarov, CC BY 4.0), Totoy (Kosal Sen, CC BY 4.0), RhosGFX (CC0), Chessnut (Alexis Luengas, Apache 2.0), Merida (GPLv2+), MP Chess (Maxime Chupin, GPLv3+) sowie Maestro, Cardinal, Staunty, Tatiana, Fresca, Gioco, Dubrovny, IC Pieces (sadsnake1), California (Jerry S.), Cooke (fejfar), Caliente (avi), Anarcandy (caderek), alle CC BY-NC-SA 4.0, also nur nicht-kommerziell. Puzzles: Lichess-Puzzle-Datenbank (CC0).
