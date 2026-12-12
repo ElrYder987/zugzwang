@@ -1,11 +1,14 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './styles/vivid.css'
+import { installSpotlight } from './lib/spotlight'
 import App from './App.tsx'
 import { applyLook } from './lib/theme'
 import { migrateLabels } from './lib/pipeline'
 
 applyLook()
+installSpotlight()
 void migrateLabels()
 
 createRoot(document.getElementById('root')!).render(

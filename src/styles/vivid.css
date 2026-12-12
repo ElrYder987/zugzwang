@@ -1,0 +1,288 @@
+/* Zugzwang "vivid" layer: Bewegung, Farbe und Tiefe über den Basis-Styles.
+   Liegt bewusst in einer eigenen Datei, damit Feature-Änderungen an index.css nicht kollidieren. */
+
+:root {
+  --accent: var(--brass);
+  --accent-2: var(--area-eroeffnung);
+  --accent-3: var(--area-taktik);
+  --press: #b47d16;
+  --glass: color-mix(in srgb, var(--surface-1) 78%, transparent);
+  --glass-line: color-mix(in srgb, #ffffff 9%, transparent);
+}
+:root:has(main[data-area="fehler"]) { --accent: var(--area-fehler); --accent-2: var(--area-taktik); --accent-3: var(--brass); }
+:root:has(main[data-area="taktik"]) { --accent: var(--area-taktik); --accent-2: var(--area-fehler); --accent-3: var(--area-endspiel); }
+:root:has(main[data-area="eroeffnung"]) { --accent: var(--area-eroeffnung); --accent-2: var(--area-brettblick); --accent-3: var(--mv-great); }
+:root:has(main[data-area="endspiel"]) { --accent: var(--area-endspiel); --accent-2: var(--mv-great); --accent-3: var(--area-taktik); }
+:root:has(main[data-area="brettblick"]) { --accent: var(--area-brettblick); --accent-2: var(--area-eroeffnung); --accent-3: var(--area-fehler); }
+
+/* ---------- Lebendiger Hintergrund: driftende Farbwolken + Körnung ---------- */
+html { background: var(--surface-0); }
+body { background: transparent !important; }
+body::before {
+  content: ""; position: fixed; inset: -20vmax; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(34vmax 34vmax at 18% 22%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(30vmax 30vmax at 82% 18%, color-mix(in srgb, var(--accent-2) 26%, transparent), transparent 70%),
+    radial-gradient(38vmax 38vmax at 62% 88%, color-mix(in srgb, var(--accent-3) 22%, transparent), transparent 70%);
+  filter: blur(30px) saturate(1.2);
+  animation: zz-aurora 26s var(--ease-in-out) infinite alternate;
+  transition: background 1.2s var(--ease-out);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@keyframes zz-aurora {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(4vmax, -3vmax, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(-5vmax, 4vmax, 0) rotate(-6deg) scale(1.04); }
+}
+[data-theme="tag"] body::after { opacity: .05; mix-blend-mode: multiply; }
+
+/* ---------- Seitenwechsel: weich mit Unschärfe ---------- */
+main { animation: zz-page-in 520ms var(--ease-out) both; }
+@keyframes zz-page-in { from { opacity: 0; transform: translateY(18px) scale(.985); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+main > * { animation: zz-rise-in 620ms var(--ease-out) both; }
+main > *:nth-child(2) { animation-delay: 70ms } main > *:nth-child(3) { animation-delay: 140ms }
+main > *:nth-child(4) { animation-delay: 210ms } main > *:nth-child(n+5) { animation-delay: 280ms }
+@keyframes zz-rise-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+
+/* Karten weiter unten blenden beim Scrollen ein */
+@supports (animation-timeline: view()) {
+  main .panel:not(.hero):not(.today-hero) {
+    animation: zz-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%;
+  }
+  @keyframes zz-reveal { from { opacity: 0; transform: translateY(40px) scale(.97); } to { opacity: 1; transform: none; } }
+}
+
+/* ---------- Navigation: Glas, gleitende Markierung ---------- */
+.topbar {
+  background: var(--glass); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 0 0 1px var(--glass-line), 0 18px 40px rgba(0, 0, 0, .35);
+}
+.topbar nav { position: relative; isolation: isolate; }
+.topbar nav::before {
+  content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: 0;
+  width: var(--ind-w, 0px); transform: translateX(var(--ind-x, 0px));
+  border-radius: var(--radius-pill); background: linear-gradient(135deg, var(--brass-hi), var(--brass) 55%, #e89a1c);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--brass) 45%, transparent), inset 0 -2px 0 rgba(0, 0, 0, .15);
+  transition: transform 460ms var(--ease-snap), width 460ms var(--ease-snap);
+}
+.topbar nav.has-ind button.active { background: transparent; }
+.topbar nav button { transition: color var(--dur-quick), background var(--dur-quick); }
+.topbar nav button .zz-icon { transition: transform var(--dur-reward) var(--ease-snap); }
+.topbar nav button:hover .zz-icon { transform: rotate(-10deg) scale(1.15); }
+.topbar nav button.active .zz-icon { animation: zz-wiggle 700ms var(--ease-snap); }
+@keyframes zz-wiggle { 30% { transform: rotate(-14deg) scale(1.2); } 60% { transform: rotate(8deg) scale(1.05); } }
+.brand img { filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--brass) 50%, transparent)); }
+.chips .zz-chip { position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px var(--glass-line); }
+.chips .zz-chip::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .25) 50%, transparent 70%);
+  animation: zz-sheen 6s var(--ease-in-out) 2s infinite;
+}
+@keyframes zz-sheen { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (max-width: 720px) {
+  .topbar nav::before { display: none; }
+  .topbar nav.has-ind button.active { background: var(--brass); }
+  .topbar nav { background: var(--glass); backdrop-filter: blur(18px) saturate(1.6); box-shadow: inset 0 0 0 1px var(--glass-line), 0 -10px 40px rgba(0, 0, 0, .4); }
+}
+
+/* ---------- Karten: Glas, Verlaufskante, Lichtkegel unter der Maus ---------- */
+.panel, .zz-card {
+  position: relative; isolation: isolate;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-1) 92%, transparent), color-mix(in srgb, var(--surface-1) 80%, transparent));
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px var(--glass-line), 0 20px 50px rgba(0, 0, 0, .28);
+}
+.panel::before, .tile::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%);
+  transition: opacity var(--dur-reward) var(--ease-out);
+}
+.panel:hover::before, .tile:hover::before { opacity: 1; }
+[data-theme="tag"] .panel, [data-theme="tag"] .zz-card { box-shadow: inset 0 0 0 1px rgba(18, 26, 44, .06), 0 18px 40px rgba(18, 26, 44, .10); }
+
+/* ---------- Kopfbereiche der Seiten: kräftige Farbfläche mit großer Figur ---------- */
+main .panel.hero {
+  --hero-a: var(--accent); --hero-b: var(--accent-2);
+  min-height: 210px; padding: var(--space-7) var(--space-6); border-radius: 32px; overflow: hidden; color: var(--on-color);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #fff 26%, var(--hero-a)) 0%, var(--hero-a) 38%, color-mix(in srgb, var(--hero-a) 70%, var(--hero-b)) 100%);
+  box-shadow: 0 30px 80px color-mix(in srgb, var(--hero-a) 35%, transparent), inset 0 -6px 0 rgba(0, 0, 0, .12);
+}
+main .panel.hero::before { display: none; }
+main .panel.hero::after {
+  content: ""; position: absolute; right: -10px; bottom: -80px; width: 290px; height: 290px; z-index: 0; pointer-events: none;
+  background: var(--hero-piece, url('../../public/pieces/celtic/wN.svg')) center / contain no-repeat;
+  transform: rotate(-14deg); filter: drop-shadow(0 24px 30px rgba(0, 0, 0, .3));
+  animation: zz-float 7s var(--ease-in-out) infinite;
+}
+main[data-area="fehler"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wP.svg'); }
+main[data-area="eroeffnung"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wB.svg'); }
+main[data-area="endspiel"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wK.svg'); }
+main[data-area="brettblick"] .panel.hero { --hero-piece: url('../../public/pieces/celtic/wR.svg'); }
+main:not([data-area]) .panel.hero { --hero-piece: url('../../public/pieces/celtic/wQ.svg'); }
+main .panel.hero h1 { font-size: clamp(40px, 6vw, 72px); line-height: .95; letter-spacing: -.045em; color: var(--on-color); }
+main .panel.hero h1::after { background: var(--on-color) !important; opacity: .85; width: 64px !important; }
+main .panel.hero .muted, main .panel.hero p, main .panel.hero span, main .panel.hero .big { color: color-mix(in srgb, var(--on-color) 78%, transparent); }
+main .panel.hero .big { color: var(--on-color); font-size: 44px; line-height: 1; }
+main .panel.hero { padding-right: max(var(--space-6), 280px); }
+main .panel.hero > * { position: relative; z-index: 1; }
+main .panel.hero button:not(.primary) { background: rgba(22, 17, 10, .14); color: var(--on-color); box-shadow: inset 0 0 0 1px rgba(22, 17, 10, .18); }
+main .panel.hero button.primary { background: var(--on-color); color: var(--hero-a); box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
+@media (max-width: 720px) { main .panel.hero { padding-right: var(--space-5); } main .panel.hero::after { width: 180px; height: 180px; right: -30px; bottom: -50px; opacity: .55; } }
+@keyframes zz-float { 0%, 100% { transform: rotate(-14deg) translateY(0); } 50% { transform: rotate(-9deg) translateY(-14px); } }
+
+/* Überschrift ohne Farbfläche: Verlaufstext */
+.page-head h1, .display-l {
+  background: linear-gradient(100deg, var(--text) 10%, var(--accent) 55%, var(--accent-2) 95%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  background-size: 200% 100%; animation: zz-ink 8s var(--ease-in-out) infinite alternate;
+}
+.page-head h1 { font-size: clamp(44px, 6vw, 76px); line-height: .95; letter-spacing: -.045em; }
+@keyframes zz-ink { to { background-position: 100% 0; } }
+
+/* ---------- Kacheln in Listen: jede Kachel bekommt ihre Farbe ---------- */
+.tiles { gap: 14px; }
+.tiles > :nth-child(5n+1) { --t: var(--area-taktik); }
+.tiles > :nth-child(5n+2) { --t: var(--area-eroeffnung); }
+.tiles > :nth-child(5n+3) { --t: var(--area-fehler); }
+.tiles > :nth-child(5n+4) { --t: var(--area-endspiel); }
+.tiles > :nth-child(5n+5) { --t: var(--area-brettblick); }
+.tile {
+  isolation: isolate; border-radius: 22px; padding: 20px 20px 18px;
+  background:
+    radial-gradient(140% 90% at 100% 0%, color-mix(in srgb, var(--t, var(--accent)) 30%, transparent), transparent 62%),
+    color-mix(in srgb, var(--surface-1) 90%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t, var(--accent)) 22%, var(--glass-line)), 0 14px 34px rgba(0, 0, 0, .25);
+  transition: transform 380ms var(--ease-snap), box-shadow var(--dur-quick) var(--ease-out), background var(--dur-quick);
+}
+.tile::after { pointer-events: none; }
+.tile:not(.done)::after {
+  content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 4px; border-radius: 4px 4px 0 0;
+  background: var(--t, var(--accent)); transform: scaleX(.18); transform-origin: left; opacity: .9;
+  transition: transform 500ms var(--ease-snap);
+}
+.tile:hover:not(:disabled) {
+  transform: translateY(-6px) rotate(-.4deg);
+  background:
+    radial-gradient(140% 90% at 100% 0%, color-mix(in srgb, var(--t, var(--accent)) 34%, transparent), transparent 65%),
+    var(--surface-1);
+  box-shadow: inset 0 0 0 2px var(--t, var(--accent)), 0 24px 50px color-mix(in srgb, var(--t, var(--accent)) 25%, rgba(0, 0, 0, .3)) !important;
+}
+.tile:hover:not(.done)::after { transform: scaleX(1); }
+.tile:active:not(:disabled) { transform: translateY(-2px) scale(.98); }
+.tile .badge, main[data-area] .tile .badge { color: var(--t, var(--accent)); }
+.tile .tile-icon { background: color-mix(in srgb, var(--t, var(--accent)) 20%, var(--surface-2)); color: var(--t, var(--accent)); width: 46px; height: 46px; border-radius: 14px; }
+.tile:hover .tile-icon, main[data-area] .tile:hover .tile-icon { background: var(--t, var(--accent)); color: var(--on-color); transform: rotate(-8deg) scale(1.12); }
+.tile strong { font-size: 18px; }
+.tiles .tile { animation: zz-pop-in 560ms var(--ease-snap) both; }
+@keyframes zz-pop-in { from { opacity: 0; transform: translateY(20px) scale(.94); } to { opacity: 1; transform: none; } }
+.tiles .tile:nth-child(n+7) { animation-delay: 210ms } .tiles .tile:nth-child(n+10) { animation-delay: 260ms }
+
+/* ---------- Bereichskacheln (Übersicht, Training) ---------- */
+.area-tiles .zz-tile {
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .14), 0 18px 40px color-mix(in srgb, var(--tile) 30%, transparent);
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, #fff 30%, var(--tile)), var(--tile) 55%, color-mix(in srgb, var(--tile) 80%, #000) 120%);
+}
+.area-tiles .zz-tile:hover:not(:disabled) {
+  background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, #fff 40%, var(--tile)), var(--tile) 55%, color-mix(in srgb, var(--tile) 80%, #000) 120%);
+  transform: translateY(-8px) rotate(-1deg) scale(1.02);
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, .14), 0 30px 60px color-mix(in srgb, var(--tile) 45%, transparent);
+}
+.area-tiles .zz-tile__art { animation: zz-bob 6s var(--ease-in-out) infinite; }
+.area-tiles .zz-tile:nth-child(2) .zz-tile__art { animation-delay: -1.2s } .area-tiles .zz-tile:nth-child(3) .zz-tile__art { animation-delay: -2.4s }
+.area-tiles .zz-tile:nth-child(4) .zz-tile__art { animation-delay: -3.6s } .area-tiles .zz-tile:nth-child(5) .zz-tile__art { animation-delay: -4.8s }
+.area-tiles .zz-tile:hover .zz-tile__art { animation-play-state: paused; transform: rotate(-2deg) scale(1.14) translateY(-14px); }
+@keyframes zz-bob { 0%, 100% { transform: rotate(-12deg) translateY(0); } 50% { transform: rotate(-7deg) translateY(-10px); } }
+.area-tiles .zz-tile::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%);
+  transform: translateX(-120%); transition: transform 0s;
+}
+.area-tiles .zz-tile:hover::after { transform: translateX(120%); transition: transform 900ms var(--ease-out); }
+.area-tiles .zz-tile__name { font-size: clamp(22px, 2vw, 32px); letter-spacing: -.04em; }
+
+/* ---------- Übersicht ---------- */
+.today-hero {
+  background:
+    radial-gradient(80% 120% at 100% 100%, color-mix(in srgb, var(--brass) 30%, transparent), transparent 60%),
+    radial-gradient(70% 90% at 0% 0%, color-mix(in srgb, var(--area-eroeffnung) 22%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--surface-2), var(--surface-1)) !important;
+}
+.today-hero h1 { font-size: clamp(44px, 5.4vw, 72px); line-height: .95; letter-spacing: -.045em; max-width: 11ch; }
+.today-hero h1 { background: linear-gradient(100deg, var(--text) 30%, var(--brass-hi) 70%, var(--area-taktik)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.today-ring svg { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--brass) 45%, transparent)); }
+.zz-hero-glow { animation: zz-glow 5s var(--ease-in-out) infinite alternate; }
+@keyframes zz-glow { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.15); opacity: 1; } }
+.zz-level__badge { animation: zz-badge 4s var(--ease-in-out) infinite; background: linear-gradient(140deg, var(--brass-hi), var(--brass) 50%, #e08c12); }
+@keyframes zz-badge { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
+.zz-xp__bar, .xpbar { box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
+.zz-xp__fill::after { animation: zz-shine 2.8s var(--ease-in-out) 1s infinite !important; }
+.zz-pips i.on { box-shadow: 0 0 10px color-mix(in srgb, var(--pip, var(--brass)) 60%, transparent); }
+.big, .zz-stat__v { background: linear-gradient(180deg, var(--text), color-mix(in srgb, var(--text) 65%, var(--accent))); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Buttons: griffig wie Spieltasten ---------- */
+button.primary, .zz-btn--primary {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass)); color: var(--on-color);
+  box-shadow: 0 5px 0 var(--press), 0 12px 24px color-mix(in srgb, var(--brass) 35%, transparent);
+  transform: translateY(-2px);
+}
+button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffe3a0, var(--brass-hi)); transform: translateY(-3px); box-shadow: 0 6px 0 var(--press), 0 16px 30px color-mix(in srgb, var(--brass) 45%, transparent); }
+button.primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 0 0 var(--press), 0 4px 10px color-mix(in srgb, var(--brass) 25%, transparent); transition-duration: 60ms; }
+button.secondary, .panel button:not(.primary):not(.link):not(.tile):not(.move):not(.look-choice):not(.board-swatch):not(.zz-tile):not(.color-btn):not(.choice) {
+  box-shadow: inset 0 0 0 1px var(--glass-line), 0 4px 0 rgba(0, 0, 0, .28);
+}
+button.secondary:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 0 0 1px var(--glass-line), 0 1px 0 rgba(0, 0, 0, .28); }
+.big-btn.primary { font-size: 19px; padding: 18px 32px; border-radius: 18px; }
+.big-btn.primary .zz-icon { transition: transform var(--dur-reward) var(--ease-snap); }
+.big-btn.primary:hover .zz-icon { transform: translateX(4px) rotate(-8deg) scale(1.15); }
+.choice { transition: transform 260ms var(--ease-snap), box-shadow var(--dur-quick), background var(--dur-quick); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.choice:hover:not(:disabled) { transform: translateX(6px); box-shadow: inset 0 0 0 2px var(--accent); }
+.choice.right { animation: zz-bump var(--dur-reward) var(--ease-snap); }
+
+/* ---------- Brett: Bühne mit Bereichsleuchten ---------- */
+.board-wrap { box-shadow: 0 0 0 6px var(--surface-1), 0 0 0 7px var(--glass-line), 0 30px 80px color-mix(in srgb, var(--accent) 28%, rgba(0, 0, 0, .4)); transition: box-shadow 1s var(--ease-out); }
+cg-board piece { transition: filter var(--dur-quick), transform var(--dur-quick); }
+cg-board piece:hover { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .35)) brightness(1.06); }
+
+/* ---------- Rückmeldung: Farbfläche statt Seitenstreifen ---------- */
+.feedback::before { display: none; }
+.feedback { box-shadow: inset 0 0 0 1px var(--glass-line); }
+.feedback.good, .feedback.success { background: linear-gradient(120deg, color-mix(in srgb, var(--mint) 26%, var(--surface-2)), var(--surface-2) 70%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mint) 60%, transparent), 0 10px 30px color-mix(in srgb, var(--mint) 20%, transparent); }
+.feedback.bad { background: linear-gradient(120deg, color-mix(in srgb, var(--coral) 24%, var(--surface-2)), var(--surface-2) 70%); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--coral) 60%, transparent); animation: zz-pop var(--dur-reward) var(--ease-snap) both, zz-shake 300ms var(--ease-in-out) 80ms; }
+
+/* ---------- Tabellen, Fortschritt ---------- */
+.progress-bar, main[data-area] .progress-bar { background: linear-gradient(90deg, var(--accent), var(--accent-2)); position: relative; overflow: hidden; }
+.progress-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .4) 50%, transparent 70%); animation: zz-sheen 2.4s linear infinite; }
+.steps-dots span.on, main[data-area] .steps-dots span.on { background: linear-gradient(90deg, var(--accent), var(--accent-2)); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 50%, transparent); }
+table.games tbody tr { transition: background var(--dur-quick), transform 260ms var(--ease-snap); }
+table.games tbody tr:hover { background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); transform: translateX(4px); }
+
+/* ---------- Belohnungen ---------- */
+.xp-toast { background: linear-gradient(135deg, var(--brass-hi), var(--brass)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brass) 25%, transparent), var(--shadow-pop); }
+.levelup { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--brass) 25%, rgba(11, 17, 32, .85)), rgba(11, 17, 32, .9) 60%); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, .area-tiles .zz-tile__art, main .panel.hero::after, .zz-level__badge, .chips .zz-chip::after, .progress-bar::after { animation: none !important; }
+}
+
+/* Erste Karte einer Seite ohne Farbfläche: große Verlaufsüberschrift */
+main > .panel:first-child:not(.hero):not(.today-hero) > h1:first-child,
+main > .panel:first-child:not(.hero):not(.today-hero) > h2:first-child {
+  font-size: clamp(36px, 4.6vw, 60px); line-height: 1; letter-spacing: -.04em; padding-bottom: 4px;
+  background: linear-gradient(100deg, var(--text) 10%, var(--accent) 60%, var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Seitenleiste neben dem Brett: Bereichsfarbe als Lichtkante oben */
+.panel.train-side {
+  background:
+    radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface-1) 94%, transparent), color-mix(in srgb, var(--surface-1) 82%, transparent));
+  box-shadow: inset 0 3px 0 var(--accent), inset 0 0 0 1px var(--glass-line), 0 20px 50px rgba(0, 0, 0, .28);
+}
+.panel.train-side h2, .panel.train-side h3 { font-size: 26px; line-height: 30px; letter-spacing: -.02em; }
+.lesson-text { font-size: 17px; line-height: 1.6; }
+.lesson-text strong, .lesson-text b { color: var(--accent); }
