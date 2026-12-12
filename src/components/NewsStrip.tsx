@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { loadNews, newsDate, type NewsItem } from '../lib/news'
 
-const FALLBACK_LABEL: Record<NewsItem['kind'], string> = { live: 'Live', broadcast: 'Turnier', blog: 'Blog' }
+const FALLBACK_LABEL: Record<NewsItem['kind'], string> = { live: 'Turnier', broadcast: 'Turnier', blog: 'Blog' }
 
 export function NewsStrip({ onGuess }: { onGuess?: (item: NewsItem) => void }) {
   const [items, setItems] = useState<NewsItem[] | null>(null)
