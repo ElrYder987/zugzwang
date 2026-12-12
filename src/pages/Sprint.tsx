@@ -1,6 +1,7 @@
 // Puzzle-Sprint (3 Minuten, 3 Fehler) und Rätsel des Tages.
 import { useEffect, useRef, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
+import { Board } from '../components/Board'
 import { getDailyState, loadMixed, pickDaily, pickSprint, setDailyDone, sprintTarget, type DailyState } from '../lib/daily'
 import { getSetting, setSetting } from '../lib/db'
 import { addXp, signalWrong, today } from '../lib/progress'
@@ -95,35 +96,38 @@ export function Sprint({ onBack }: { onBack?: () => void }) {
   if (!list) return <p className="muted">Lade Puzzles …</p>
 
   if (phase === 'idle' || phase === 'end') {
+    const sample = misses[misses.length - 1] ?? list[0]
+    const missed = [...new Set(misses.map((p) => p.themes.filter((t) => THEME_NAMES[t]).map((t) => THEME_NAMES[t])[0] ?? 'Taktik'))]
     return (
-      <div>
-        <section className="panel hero">
-          <div>
-            {onBack && <button className="link" onClick={onBack}>← Taktik</button>}
-            <h1>Puzzle-Sprint</h1>
-            <p className="muted">3 Minuten, 3 Fehler. Die Puzzles fangen leicht an und werden mit jedem Treffer schwerer. Trainiert Mustererkennung unter Zeitdruck, wie in deinen 10-Minuten-Partien.</p>
-          </div>
-          <div className="stat"><span className="big">{best}</span><span className="muted">Dein Rekord</span></div>
-        </section>
-        {phase === 'end' && (
-          <section className="panel center">
-            <div className="big">{score}</div>
-            <p className="muted">{score > 0 && score >= best ? 'Neuer Rekord!' : 'gelöste Puzzles'} · zuletzt bei Wertung {sprintTarget(score)}</p>
-            {misses.length > 0 && (
-              <p>Übersehen: {misses.map((p) => p.themes.filter((t) => THEME_NAMES[t]).map((t) => THEME_NAMES[t])[0] ?? 'Taktik').join(', ')}. Genau diese Motive lohnen sich im normalen Taktiktraining.</p>
-            )}
-          </section>
-        )}
-        {phase === 'idle' && (
-          <div className="sprint-rules">
-            <div><b>3:00</b><small>Minuten auf der Uhr</small></div>
-            <div><b>3 Leben</b><small>jeder Fehler kostet eins</small></div>
-            <div><b>immer schwerer</b><small>jeder Treffer hebt das Niveau</small></div>
-          </div>
-        )}
-        <div className="row" style={{ justifyContent: 'center' }}>
-          <button className="primary big-btn sprint-go" onClick={start}><span className="emo">{phase === 'end' ? '🔁' : '⚡'}</span>{phase === 'end' ? 'Nochmal' : 'Sprint starten'}</button>
+      <div className="train train--preview">
+        <div className="train-board">
+          {sample && <Board fen={sample.fen} orientation={sideOf(sample)} />}
         </div>
+        <aside className="panel train-side og-side">
+          {onBack && <button className="link sp-back" onClick={onBack}>← Taktik</button>}
+          <div className="pz-head">
+            <h1 className="og-title">Puzzle-Sprint</h1>
+            <span className="pz-rating"><b>{best}</b><small>Dein Rekord</small></span>
+          </div>
+          {phase === 'end' ? (
+            <div className="sp-result">
+              <b>{score}</b>
+              <span>{score > 0 && score >= best ? 'Neuer Rekord!' : score === 1 ? 'Puzzle gelöst' : 'Puzzles gelöst'}</span>
+              <small>zuletzt bei Wertung {sprintTarget(score)}</small>
+            </div>
+          ) : (
+            <p className="op-idea">Löse so viele Aufgaben wie möglich. Sie fangen leicht an und werden mit jedem Treffer schwerer. Trainiert schnelles Sehen, wie in deinen 10-Minuten-Partien.</p>
+          )}
+          {phase === 'end' && missed.length > 0 && (
+            <p className="op-idea">Übersehen: <b>{missed.join(', ')}</b>. Genau diese Motive lohnen sich im normalen Taktiktraining.{misses.length ? ' Das Brett zeigt die letzte verpasste Aufgabe.' : ''}</p>
+          )}
+          <ul className="sp-rules">
+            <li><b>3:00</b><span>Minuten auf der Uhr</span></li>
+            <li><b>3</b><span>Fehler, dann ist Schluss</span></li>
+            <li><b>↗</b><span>jeder Treffer hebt das Niveau</span></li>
+          </ul>
+          <button className="primary big-btn og-go sp-go" onClick={start}>{phase === 'end' ? 'Nochmal' : 'Sprint starten'}</button>
+        </aside>
       </div>
     )
   }

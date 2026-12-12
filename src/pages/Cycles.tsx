@@ -11,6 +11,7 @@ export function Cycles() {
   const [set, setSet] = useState<CycleSet | null | undefined>(undefined)
   const [playing, setPlaying] = useState(false)
   const [building, setBuilding] = useState(false)
+  const [size, setSize] = useState(50)
 
   useEffect(() => {
     getCycleSet().then(setSet)
@@ -40,22 +41,26 @@ export function Cycles() {
   if (!set || !set.puzzles.length) {
     return (
       <div className="page cycles-page">
-        <span className="eyebrow">Taktik-Set</span>
         <h1>Taktik-Set</h1>
         <p className="muted cycles-lead">
           Ein festes Set von Aufgaben, etwas leichter als dein Niveau, das du mehrmals durchspielst.
           Beim ersten Mal rechnest du, beim dritten Mal siehst du die Lösung sofort. Genau dieses schnelle Sehen brauchst du in 10-Minuten-Partien.
         </p>
+        <div className="cy-steps" aria-hidden>
+          <div><b>1.</b><span>Durchgang</span><small>rechnen</small><i style={{ width: '100%' }} /></div>
+          <div><b>2.</b><span>Durchgang</span><small>wiedererkennen</small><i style={{ width: '60%' }} /></div>
+          <div><b>3.</b><span>Durchgang</span><small>sofort sehen</small><i style={{ width: '30%' }} /></div>
+        </div>
         <h2 className="cycles-q">Wie groß soll dein Set sein?</h2>
-        <div className="cycles-sizes">
+        <div className="cy-sizes" role="radiogroup" aria-label="Größe">
           {SET_SIZES.map((n) => (
-            <button key={n} className="panel cycles-size" disabled={building} onClick={() => create(n)}>
+            <button key={n} role="radio" aria-checked={size === n} className={`cy-size ${size === n ? 'on' : ''}`} onClick={() => setSize(n)}>
               <strong>{n} Aufgaben</strong>
-              <span className="muted">{n === 30 ? 'Ein Durchgang dauert etwa 20 Minuten' : n === 50 ? 'Empfohlen, etwa 35 Minuten pro Durchgang' : 'Für mehrere Tage pro Durchgang'}</span>
+              <span className="muted">{n === 30 ? 'Ein Durchgang etwa 20 Minuten' : n === 50 ? 'Empfohlen, etwa 35 Minuten pro Durchgang' : 'Ein Durchgang über mehrere Tage'}</span>
             </button>
           ))}
         </div>
-        {building && <p className="muted">Stelle dein Set zusammen …</p>}
+        <button className="primary big-btn cy-go" disabled={building} onClick={() => create(size)}>{building ? 'Stelle dein Set zusammen …' : 'Set erstellen'}</button>
       </div>
     )
   }

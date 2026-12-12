@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mergeNews, parseAtom, parseBroadcastTop } from '../news'
-import { classicGames, guessPoints, parseRound, splitPgn } from '../guess'
+import { CLASSICS, classicGames, guessPoints, parseRound, splitPgn } from '../guess'
 
 const TOP = {
   active: [{ tour: { id: 't1', name: 'WCC 2026', slug: 'wcc', url: 'https://lichess.org/broadcast/wcc/t1', image: 'https://image.lichess1.org/x.webp', dates: [1765000000000, 1766000000000] }, round: { id: 'r13', name: 'Round 13', url: 'https://lichess.org/broadcast/wcc/round-13/r13', startsAt: 1765500000000 } }],
@@ -40,9 +40,12 @@ describe('guess', () => {
     expect(games[0].startPly).toBe(16)
   })
   it('Klassiker sind gültig', () => {
-    const [g] = classicGames()
-    expect(g.moves).toHaveLength(33)
-    expect(g.moves[32].san).toBe('Rd8#')
+    const games = classicGames()
+    expect(games).toHaveLength(CLASSICS.length)
+    for (const g of games) expect(g.moves[g.moves.length - 1].san).toMatch(/#$/)
+    const morphy = games.find((g) => g.white === 'Paul Morphy')!
+    expect(morphy.moves).toHaveLength(33)
+    expect(morphy.moves[32].san).toBe('Rd8#')
   })
   it('vergibt Punkte', () => {
     expect(guessPoints(true, 30)).toBe(5)
