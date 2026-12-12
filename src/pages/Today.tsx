@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import type { View } from '../App'
 import { useTrainingState } from '../components/AreaTiles'
+import { WeekCard } from '../components/WeekCard'
 import { Board } from '../components/Board'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { db, type StoredGame as Game } from '../lib/db'
@@ -110,6 +111,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
             )}
           </section>
           <LastGame game={lastGame} onOpen={onOpen} />
+          <WeekCard days={progress.days} onOpen={onOpen} />
         </aside>
       </div>
 
