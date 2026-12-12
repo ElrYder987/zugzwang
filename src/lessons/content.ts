@@ -167,8 +167,8 @@ export const LESSONS: Lesson[] = [
         fen: '3r2k1/5ppp/8/8/8/8/5PPP/2R3K1 w - - 0 1',
         options: [
           { text: 'h3', correct: true, explain: 'Richtig. Der König bekommt das Fluchtfeld h2.' },
-          { text: 'Tc8', correct: false, explain: 'Nach Txc8 ist zwar getauscht, aber Grundsatz bleibt: Wer die Grundreihe nicht absichert, verliert solche Stellungen oft.' },
-          { text: 'Kf1', correct: false, explain: 'Das geht auch, aber ein Luftloch mit h3 ist die dauerhafte Lösung.' },
+          { text: 'Tc7', correct: false, explain: 'Der Turm verlässt die Grundreihe, und ...Td1 ist sofort matt.' },
+          { text: 'Kh1', correct: false, explain: 'Auf h1 ist der König genauso eingesperrt wie auf g1. Es fehlt weiter ein Fluchtfeld.' },
         ],
       },
       { kind: 'puzzles', text: 'Grundreihenmatts in echten Partien:', theme: 'backRankMate', count: 5 },
@@ -345,7 +345,7 @@ export const LESSONS: Lesson[] = [
         fen: 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3',
         line: ['g7g6'],
         alternatives: { 0: ['d8e7', 'd8f6'] },
-        success: '...g6 deckt f7 nicht direkt, aber greift die Dame an. Sie muss weg.',
+        success: '...g6 stellt sich zwischen Dame und f7 und greift die Dame gleichzeitig an. Sie muss weg.',
       },
       {
         kind: 'line',
