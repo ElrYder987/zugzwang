@@ -507,3 +507,4 @@ th { white-space: nowrap; }
   .train-shell:has(> .train) > .shell-actions:empty { min-height: 20px; }
   .train-shell:has(> .train) > .train > .train-board { align-self: start; }
 }
+@media (min-width: 901px) { .train > aside.panel { margin-bottom: 0; } }
