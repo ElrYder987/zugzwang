@@ -7,6 +7,9 @@ import { db } from '../lib/db'
 import { weekFocus } from '../lib/week'
 import type { MistakeKind } from '../lib/analyze'
 import { PuzzleSession } from './Puzzles'
+import { Board } from '../components/Board'
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 const THEME_FOR: Record<MistakeKind, string> = {
   hanging: 'hangingPiece',
@@ -34,22 +37,33 @@ export function Warmup({ onOpen }: { onOpen: (v: View) => void }) {
     return <PuzzleSession theme={theme} limit={3} onFinished={(solved, total) => { setScore({ solved, total }); setStage('go') }} />
   }
   return (
-    <div className="warmup">
-      <section className="panel hero">
-        <div>
-          <h1>Bereit für die Partie</h1>
-          <p className="muted">{score ? `${score.solved} von ${score.total} Aufgaben gelöst. ` : ''}Nimm diese drei Fragen mit ans Brett.</p>
+    <div className="train train--preview">
+      <div className="train-board">
+        <Board fen={START} orientation="white" />
+      </div>
+      <aside className="panel train-side og-side wu-side">
+        <h1 className="og-title">Bereit für die Partie</h1>
+        <div className="og-body">
+          {score && (
+            <div className="og-progress"><span><b>{score.solved}</b> von {score.total} Aufgaben gelöst</span><span className="og-bar"><i style={{ width: `${(100 * score.solved) / Math.max(1, score.total)}%` }} /></span></div>
+          )}
+          {focus && (
+            <div className="og-current">
+              <small>Dein häufigster Fehler zuletzt</small>
+              <p className="op-idea">{focus.text}</p>
+            </div>
+          )}
+          <p className="og-sub">Nimm diese drei Fragen mit ans Brett</p>
+          <ol className="wu-list">{CHECKLIST.map((c) => <li key={c}>{c}</li>)}</ol>
         </div>
-      </section>
-      <section className="panel warmup__list">
-        {focus && <p className="warmup__focus"><b>Dein häufigster Fehler zuletzt:</b> {focus.text}</p>}
-        <ol>{CHECKLIST.map((c) => <li key={c}>{c}</li>)}</ol>
-        <div className="row">
-          <button className="primary" onClick={() => window.open('https://www.chess.com/play/online', '_blank', 'noopener')}>Auf chess.com spielen</button>
-          <button className="secondary" onClick={() => onOpen({ name: 'play' })}>Gegen den Bot</button>
-          <button className="link" onClick={() => { setScore(null); setStage('puzzles') }}>Noch drei Aufgaben</button>
+        <div className="wu-actions">
+          <button className="primary big-btn og-go" onClick={() => window.open('https://www.chess.com/play/online', '_blank', 'noopener')}>Auf chess.com spielen</button>
+          <div className="tr-links">
+            <button className="link" onClick={() => onOpen({ name: 'play' })}>Gegen den Bot spielen</button>
+            <button className="link" onClick={() => { setScore(null); setStage('puzzles') }}>Noch drei Aufgaben</button>
+          </div>
         </div>
-      </section>
+      </aside>
     </div>
   )
 }
