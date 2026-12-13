@@ -1,5 +1,6 @@
 // Eröffnungstrainer: Repertoire-Linien als Zugfolgen, Wiederholung nach FSRS, Abgleich mit eigenen Partien.
 import { Chess } from 'chess.js'
+import { playUci } from './analyze'
 import { REPERTOIRE, type OpeningLine } from '../openings/repertoire'
 import { getSetting, setSetting } from './db'
 import { newCard, review, reviveCard, type Card, type Outcome } from './srs'
@@ -154,4 +155,13 @@ export async function markSlips(games: { id: string; pgn: string; color: 'white'
   }
   await Promise.all([setSetting('openingCards', JSON.stringify(cards)), setSetting('openingSlips', JSON.stringify(slips))])
   return n
+}
+
+/** Führt der Zug in eine andere Linie des Repertoires? Dann ist er kein Fehler, nur eine andere Wahl. */
+export function otherBookLine(fen: string, uci: string, ownId: string): string | null {
+  const after = playUci(fen, uci)?.after
+  if (!after) return null
+  const key = after.split(' ').slice(0, 4).join(' ')
+  const hit = LINES.find((l) => l.id !== ownId && l.fens.some((f) => f.split(' ').slice(0, 4).join(' ') === key))
+  return hit?.name ?? null
 }

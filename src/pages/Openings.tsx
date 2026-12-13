@@ -6,7 +6,7 @@ import { Board } from '../components/Board'
 import { MiniBoard } from '../components/MiniBoard'
 import { sanShow } from '../lib/explain'
 import { db } from '../lib/db'
-import { findDeviation, getOpeningCards, getSlips, gradeLine, LINES, type Slip, type PreparedLine } from '../lib/openings'
+import { findDeviation, getOpeningCards, otherBookLine, getSlips, gradeLine, LINES, type Slip, type PreparedLine } from '../lib/openings'
 import { addXp } from '../lib/progress'
 import { isDue, type Card } from '../lib/srs'
 
@@ -166,6 +166,7 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
   const [result, setResult] = useState<LineResult | null>(null)
   const [reveal, setReveal] = useState(0)
   const [wrong, setWrong] = useState<string | null>(null)
+  const [other, setOther] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [m, setM] = useState(mode)
   const noteIdx = [...Array(ply).keys()].reverse().find((i) => line.notes[i])
@@ -193,8 +194,9 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
             setPly(p)
             setWrong(null)
           }}
-          onWrong={(_, __, p) => {
+          onWrong={(uci, __, p, fen) => {
             setWrong(sanShow(line.san[p]))
+            setOther(otherBookLine(fen, uci, line.id))
             if (m === 'drill') setReveal((n) => n + 1)
           }}
           onResult={finish}
@@ -214,7 +216,7 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
           ))}
         </p>
         {noteIdx !== undefined && <div className="feedback"><p><strong>{sanShow(line.san[noteIdx])}:</strong> {line.notes[noteIdx]}</p></div>}
-        {wrong && !result && <div className="feedback bad"><p>Im Repertoire steht {wrong} ({m === 'learn' ? 'blauer' : 'grüner'} Pfeil).</p></div>}
+        {wrong && !result && <div className="feedback bad"><p>{other ? <>Dein Zug ist auch Theorie ({other}), aber in dieser Linie steht {wrong}</> : <>Im Repertoire steht {wrong}</>} ({m === 'learn' ? 'blauer' : 'grüner'} Pfeil).</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
             <p>{result.clean ? 'Fehlerfrei durchgespielt!' : `Geschafft mit ${result.mistakes} Fehler${result.mistakes === 1 ? '' : 'n'}. Die Linie kommt bald wieder.`}</p>
