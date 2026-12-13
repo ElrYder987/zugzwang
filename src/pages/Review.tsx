@@ -94,11 +94,17 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
     if (uci === cur.bestUci) loss = 0
     else {
       const after = playUci(cur.fenBefore, uci)?.after
-      if (!after) return
-      const ev = await getEngine().evaluate(after, 14)
+      const ev = after ? await getEngine().evaluate(after, 14).catch(() => null) : null
+      if (!ev) return setRetry({ ply, result: 'open' })
       loss = winBefore - (100 - winPercent(ev.score))
     }
     const san = sanShow(uciToSan(cur.fenBefore, uci) ?? uci)
+    // Der Partiezug ist nie die Verbesserung, auch wenn die neue Rechnung ihn knapp milder sieht.
+    if (uci === cur.uci) {
+      signalWrong()
+      setRetry({ ply, result: 'bad', tried: uci, text: `${san} hast du in der Partie gespielt. Such einen anderen Zug.` })
+      return
+    }
     if (loss < 6) {
       setRetry({ ply, result: 'good', tried: uci, text: `Richtig. ${san} hält die Stellung${uci === cur.bestUci ? ', das ist der beste Zug' : ''}.` })
       addXp(15)

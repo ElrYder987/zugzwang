@@ -136,7 +136,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     if (overRef.current) return true
     if (!c.isGameOver()) return false
     overRef.current = true
-    const res = c.isCheckmate() ? (c.turn() === userChar ? 'Checkmate. Du hast verloren.' : 'Checkmate! Du hast gewonnen.') : 'Draw.'
+    const res = c.isCheckmate() ? (c.turn() === userChar ? 'Checkmate. Du hast verloren.' : 'Checkmate! Du hast gewonnen.') : `Draw: ${c.isStalemate() ? 'Stalemate, wer am Zug ist, hat keinen legalen Zug.' : c.isInsufficientMaterial() ? 'zu wenig Material zum Mattsetzen.' : c.isThreefoldRepetition() ? 'dreimal dieselbe Stellung.' : '50 Züge ohne Schlag und ohne Pawn-Zug.'}`
     setOver(res)
     addXp(c.isCheckmate() && c.turn() !== userChar ? 40 : 20)
     finishGame(c.isCheckmate() ? (c.turn() === userChar ? 0 : 1) : 0.5)
