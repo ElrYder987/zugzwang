@@ -3,7 +3,7 @@
 // dass man sie in der Partie sofort sieht. Jeder Zyklus soll genauer und schneller werden.
 import { getSetting, setSetting } from './db'
 import { hashString } from './daily'
-import type { Puzzle } from './puzzles'
+import { mainTheme, type Puzzle } from './puzzles'
 
 export interface CycleAttempt {
   ok: boolean
@@ -40,7 +40,7 @@ export function buildSet(pool: Puzzle[], rating: number, size: number, seed: str
   // Nach Hauptmotiv gruppieren und reihum ziehen, damit kein Motiv das Set beherrscht.
   const groups = new Map<string, Puzzle[]>()
   for (const p of candidates) {
-    const k = p.themes[0] ?? 'mix'
+    const k = mainTheme(p) ?? 'mix'
     groups.set(k, [...(groups.get(k) ?? []), p])
   }
   for (const g of groups.values()) g.sort((a, b) => rank(a) - rank(b))

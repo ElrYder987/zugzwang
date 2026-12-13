@@ -23,3 +23,13 @@ describe('fmtCp', () => {
     expect(fmtCp(-10000)).toBe('Matt gegen dich')
   })
 })
+
+import { mainThemeName } from '../puzzles'
+describe('mainThemeName', () => {
+  it('nimmt das Motiv statt alphabetisch ersten Tag', () => {
+    expect(mainThemeName({ themes: ['crushing', 'fork', 'middlegame', 'short'] })).toBe('Fork')
+    expect(mainThemeName({ themes: ['fork', 'mate', 'mateIn2', 'middlegame'] })).toBe('Fork')
+    expect(mainThemeName({ themes: ['mate', 'mateIn2', 'smotheredMate'] })).toBe('Smothered Mate')
+    expect(mainThemeName({ themes: ['advantage', 'long'] })).toBe('Taktik')
+  })
+})

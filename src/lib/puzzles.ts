@@ -52,6 +52,21 @@ export const THEME_NAMES: Record<string, string> = {
   advancedPawn: 'Advanced Pawn',
 }
 
+// Lichess sortiert die Motive alphabetisch („advantage crushing fork …“). Für „Motiv: …“ zählt das aussagekräftigste.
+const SPECIFIC_FIRST = ['smotheredMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'hookMate', 'dovetailMate', 'backRankMate', 'doubleCheck', 'fork', 'pin', 'skewer', 'discoveredAttack', 'xRayAttack', 'hangingPiece', 'trappedPiece', 'deflection', 'attraction', 'capturingDefender', 'clearance', 'intermezzo', 'quietMove', 'sacrifice', 'defensiveMove', 'zugzwang', 'promotion', 'advancedPawn', 'exposedKing', 'kingsideAttack', 'mateIn1', 'mateIn2', 'mateIn3', 'pawnEndgame', 'rookEndgame', 'queenEndgame', 'knightEndgame', 'bishopEndgame', 'opening', 'middlegame', 'endgame']
+
+/** Das aussagekräftigste Motiv eines Puzzles (Lichess-Schlüssel) oder null. */
+export function mainTheme(p: Pick<Puzzle, 'themes'>): string | null {
+  for (const t of SPECIFIC_FIRST) if (p.themes.includes(t)) return t
+  return null
+}
+
+/** Anzeigename des Hauptmotivs, „Taktik“ wenn keins bekannt ist. */
+export function mainThemeName(p: Pick<Puzzle, 'themes'>): string {
+  const t = mainTheme(p)
+  return t ? THEME_NAMES[t] : 'Taktik'
+}
+
 type Compact = [string, string, string, number, string]
 
 const cache = new Map<string, Puzzle[]>()

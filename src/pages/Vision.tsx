@@ -606,10 +606,10 @@ function Memory({ onDone, onBack }: DrillProps) {
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N}</p>
         {phase === 'look' && <><h2>Präg dir die Stellung ein</h2><p>6 Sekunden. Wo stehen die Figuren?</p></>}
-        {phase !== 'look' && <h2>Wo stand {question.label.endsWith('Queen') ? 'die' : 'der'} {question.label}?</h2>}
+        {phase !== 'look' && <h2>Wo stand {isFem(question.label) ? 'die' : 'der'} {question.label}?</h2>}
         {phase === 'answered' && (
           <div className={`feedback ${last === question.square ? 'good' : 'bad'}`}>
-            <p>{last === question.square ? 'Richtig!' : `Er stand auf ${question.square}.`}</p>
+            <p>{last === question.square ? 'Richtig!' : `${isFem(question.label) ? 'Sie' : 'Er'} stand auf ${question.square}.`}</p>
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
@@ -622,7 +622,7 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
   const N = 8
   const positions = usePuzzlePositions('middlegame', N)
   const [i, setI] = useState(0)
-  const [truth, setTruth] = useState<{ win: number; cat: number } | null>(null)
+  const [truth, setTruth] = useState<{ win: number; cat: number; best: string | null } | null>(null)
   const [guess, setGuess] = useState<number | null>(null)
   const [score, setScore] = useState(0)
   const [finished, setFinished] = useState(false)
@@ -634,8 +634,9 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
     getEngine().evaluate(fen, 12).then((ev) => {
       if (!live) return // Antwort zu einer früheren Stellung
       const white = fen.split(' ')[1] === 'w' ? winPercent(ev.score) : 100 - winPercent(ev.score)
-      setTruth({ win: white, cat: white >= 65 ? 0 : white <= 35 ? 2 : 1 })
-    })
+      const best = ev.bestMove ? playUci(fen, ev.bestMove)?.san ?? null : null
+      setTruth({ win: white, cat: white >= 65 ? 0 : white <= 35 ? 2 : 1, best })
+    }).catch(() => undefined)
     return () => { live = false }
   }, [positions, i])
   if (!positions) return <p className="muted">Lade Stellungen …</p>
@@ -665,13 +666,18 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
         {!truth && <p className="muted">Stockfish bewertet …</p>}
         {guess !== null && truth && (
           <div className={`feedback ${guess === truth.cat ? 'good' : 'bad'}`}>
-            <p>Gewinnchance Weiß laut Stockfish: {truth.win.toFixed(0)} %.</p>
+            <p>Gewinnchance Weiß laut Stockfish: {truth.win.toFixed(0)} %.{truth.best && <> Bester Zug: <strong>{sanShow(truth.best)}</strong>.</>}</p>
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
       </aside>
     </div>
   )
+}
+
+/** „die“/„sie“ für die Queen, sonst „der“/„er“. */
+function isFem(label: string): boolean {
+  return label.includes('Queen')
 }
 
 function pieceLabel(key: string): string {
@@ -724,10 +730,10 @@ function BlindDrill({ onDone, onBack }: DrillProps) {
         <p className="muted">Runde {i + 1} von {N} · {round.moves.length} Halbzüge</p>
         <h2>Spiel im Kopf mit:</h2>
         <p className="blind-moves">{text}</p>
-        <p>Wo steht jetzt der <strong>{round.label}</strong>? Klicke das Feld an.</p>
+        <p>Wo steht jetzt {isFem(round.label) ? 'die' : 'der'} <strong>{round.label}</strong>? Klicke das Feld an.</p>
         {answer && (
           <div className={`feedback ${answer === round.end ? 'good' : 'bad'}`}>
-            <p>{answer === round.end ? 'Richtig gesehen!' : `Er steht auf ${round.end}.`}</p>
+            <p>{answer === round.end ? 'Richtig gesehen!' : `${isFem(round.label) ? 'Sie' : 'Er'} steht auf ${round.end}.`}</p>
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}

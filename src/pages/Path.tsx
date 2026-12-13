@@ -4,7 +4,7 @@ import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { LESSONS } from '../lessons/content'
 import { chapterDone, chapterProgress, chapterUnlocked, getPathState, nextStep, nodeDone, nodeTitle, PATH, recordNode, type PathNode, type PathState } from '../lib/path'
 import { addXp, completeLesson, getProgress, type Progress } from '../lib/progress'
-import { getPuzzleStats, loadTheme, pickPuzzle, recordPuzzle, THEME_NAMES, type Puzzle } from '../lib/puzzles'
+import { getPuzzleStats, loadTheme, pickPuzzle, recordPuzzle, mainThemeName, THEME_NAMES, type Puzzle } from '../lib/puzzles'
 import { LessonPlayer } from './LessonPlayer'
 import { PuzzleSession } from './Puzzles'
 import { DRILLS, Vision } from './Vision'
@@ -358,7 +358,7 @@ function ChapterTest({ node, onClose }: { node: Extract<PathNode, { kind: 'test'
   if (finished) {
     const score = results.filter(Boolean).length
     const passed = score >= need
-    const missed = puzzles.filter((_, k) => !results[k]).map((p) => THEME_NAMES[p.themes[0]] ?? p.themes[0])
+    const missed = puzzles.filter((_, k) => !results[k]).map((p) => mainThemeName(p))
     const weak = [...new Set(missed)]
     return (
       <div className="panel center">
@@ -410,7 +410,7 @@ function ChapterTest({ node, onClose }: { node: Extract<PathNode, { kind: 'test'
         {!current && <button className="secondary" onClick={fail}>Ich sehe es nicht</button>}
         {current && (
           <div className={`feedback ${current.clean ? 'good' : 'bad'}`}>
-            <p>{current.clean ? 'Richtig.' : `Leider falsch. Der grüne Pfeil zeigt die Lösung. Motiv: ${THEME_NAMES[p.themes[0]] ?? 'Taktik'}.`}</p>
+            <p>{current.clean ? 'Richtig.' : `Leider falsch. Der grüne Pfeil zeigt die Lösung. Motiv: ${mainThemeName(p)}.`}</p>
             <button className="primary" onClick={next}>{i + 1 >= puzzles.length ? 'Auswerten' : 'Weiter'}</button>
           </div>
         )}
