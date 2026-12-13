@@ -14,3 +14,8 @@
 .btrend__val { font-size: 12px; font-weight: 700; color: var(--text); align-self: end; }
 .btrend__label { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
 @media (max-width: 600px) { .btrend__bars { gap: 4px; } .btrend__label { font-size: 10px; } .btrend__val { font-size: 10.5px; } }
+
+/* Aufwärmen vor dem Spielen */
+.warmup { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+.warmup__list ol { margin: 8px 0 16px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; }
+.warmup__focus { margin: 0 0 4px; line-height: 1.45; }

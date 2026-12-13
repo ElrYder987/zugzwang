@@ -39,6 +39,7 @@ export function TrainingHub({ onOpen }: { onOpen: (v: View) => void }) {
     {
       title: 'Spielen',
       items: [
+        { view: { name: 'warmup' }, piece: 'bN', title: 'Aufwärmen vor dem Spielen', text: 'Drei Aufgaben zu deinem häufigsten Fehler und drei Fragen für die Partie. Zwei Minuten.' },
         { view: { name: 'play' }, piece: 'bK', title: 'Gegen den Bot', text: '12 Gegner von 250 bis 2300. Der Coach warnt vor Patzern.' },
       ],
     },
