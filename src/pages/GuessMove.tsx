@@ -7,7 +7,7 @@ import { playUci } from '../lib/analyze'
 import { classicGames, guessPoints, guessVerdict, parseRound, type GuessGame } from '../lib/guess'
 import { loadNews, loadRoundPgn } from '../lib/news'
 import { getEngine } from '../lib/pipeline'
-import { addXp } from '../lib/progress'
+import { addXp, signalRight, signalWrong } from '../lib/progress'
 import { winPercent } from '../lib/winprob'
 
 type Load = { state: 'loading' } | { state: 'ready'; games: GuessGame[]; source: 'live' | 'classic'; note?: string }
@@ -135,6 +135,8 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
       }
     }
     setFeedback({ guess: uci, points, san: playUci(current.fen, uci)?.san })
+    if (points >= 4) signalRight()
+    else if (points <= 1) signalWrong()
     setScore((s) => ({ points: s.points + points, tries: s.tries + 1, hits: s.hits + (matched ? 1 : 0) }))
   }
 

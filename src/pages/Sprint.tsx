@@ -4,7 +4,7 @@ import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { Board } from '../components/Board'
 import { getDailyState, loadMixed, pickDaily, pickSprint, setDailyDone, sprintTarget, type DailyState } from '../lib/daily'
 import { getSetting, setSetting } from '../lib/db'
-import { addXp, signalWrong, today } from '../lib/progress'
+import { addXp, signalRight, signalWrong, today } from '../lib/progress'
 import { THEME_NAMES, type Puzzle } from '../lib/puzzles'
 import type { Hint } from '../lib/hint'
 import { ToMove } from '../components/ToMove'
@@ -79,6 +79,7 @@ export function Sprint({ onBack }: { onBack?: () => void }) {
     const s = score + 1
     setScore(s)
     setFlash('good')
+    signalRight()
     window.setTimeout(() => { setFlash(null); nextPuzzle(s) }, 350)
   }
   const onWrong = () => {

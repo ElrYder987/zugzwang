@@ -214,5 +214,5 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
 
   useEffect(() => { apply.current() }, [fen, orientation, interactive, lastMove, arrows, badge, highlights, customDests])
 
-  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}`} data-fen={fen}><div ref={el} className="cg-board" /><KnightArrows arrows={arrows.filter(isKnightArrow)} orientation={orientation} /></div>
+  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}${onSquare && !interactive ? ' pick-mode' : ''}`} data-fen={fen}><div ref={el} className="cg-board" /><KnightArrows arrows={arrows.filter(isKnightArrow)} orientation={orientation} /></div>
 }
