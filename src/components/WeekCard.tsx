@@ -33,14 +33,13 @@ export function WeekCard({ days, onOpen, force }: { days: Record<string, number>
       <span className="eyebrow">Deine Woche · {weekRange()}</span>
       <ul className="tips">{review.lines.slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>
       {focus && (
-        <p className="home-week__focus">
-          <b>Fokus für die nächste Woche:</b> {focus.text} <span className="muted">({Math.round(focus.share * 100)} % deiner letzten Fehler)</span>
-        </p>
+        <div className="og-current week-focus">
+          <small>Fokus für die nächste Woche · {Math.round(focus.share * 100)} % deiner letzten Fehler</small>
+          <b>{focus.text}</b>
+          <button className="link" onClick={() => onOpen(focus.view)}>{focus.label} →</button>
+        </div>
       )}
-      <div className="row">
-        {focus && <button className="secondary" onClick={() => onOpen(focus.view)}>{focus.label}</button>}
-        <button className="link" onClick={hide}>Ausblenden</button>
-      </div>
+      <button className="link home-week__hide" onClick={hide}>Ausblenden</button>
     </section>
   )
 }
