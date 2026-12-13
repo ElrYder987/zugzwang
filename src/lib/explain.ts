@@ -1,5 +1,5 @@
 // Erklärt, warum ein Zug im Puzzle nicht klappt: Stockfish sucht die beste Antwort des Gegners,
-// daraus wird ein kurzer Satz wie "Nach Sxe5 schlägt Schwarz mit Dxd1 deine Dame."
+// daraus wird ein kurzer Satz wie "Nach Nxe5 schlägt Schwarz mit Qxd1 deine Dame."
 import { Chess, type PieceSymbol } from 'chess.js'
 import { playUci } from './analyze'
 import type { Evaluation } from './uci'
@@ -7,11 +7,10 @@ import { winPercent } from './winprob'
 
 const NAME_ACC: Record<PieceSymbol, string> = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer', r: 'deinen Turm', q: 'deine Dame', k: 'deinen König' }
 const NAME: Record<PieceSymbol, string> = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' }
-const DE: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D', K: 'K' }
 
-/** SAN mit deutschen Figurenbuchstaben (S, L, T, D, K), wie in den Lektionen. */
-export function sanDe(san: string): string {
-  return san.replace(/^[NBRQK]/, (c) => DE[c]).replace(/=([NBRQ])/, (_, c: string) => `=${DE[c]}`)
+/** SAN zur Anzeige: englische Figurenbuchstaben (K, Q, R, B, N) wie auf chess.com. */
+export function sanShow(san: string): string {
+  return san
 }
 
 export interface WrongExplanation {
@@ -33,8 +32,8 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
   const after = new Chess(mine.after)
   const them = after.turn() === 'w' ? 'Weiß' : 'Schwarz'
   const solHint = sol && withHint ? solutionHint(!!sol.captured, sol.san.includes('+') || sol.san.includes('#')) : ''
-  const my = sanDe(mine.san)
-  const solSan = sol ? sanDe(sol.san) : null
+  const my = sanShow(mine.san)
+  const solSan = sol ? sanShow(sol.san) : null
   if (after.isStalemate()) return { text: `${my} ist Patt, damit verschenkst du den Sieg. ${solHint}`, reply: null, win: 50 }
   if (after.isCheckmate()) return { text: `${my} setzt sogar matt. Die Aufgabe wollte trotzdem ${solSan ?? 'einen anderen Zug'}.`, reply: null, win: 100 }
   if (!evalAfter) return { text: `${my} ist nicht die Lösung. ${solHint}`, reply: null, win: 0 }
@@ -42,7 +41,7 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
   const win = 100 - winPercent(evalAfter.score)
   const reply = evalAfter.bestMove
   const r = reply ? playUci(mine.after, reply) : null
-  const rs = r ? sanDe(r.san) : null
+  const rs = r ? sanShow(r.san) : null
   const parts: string[] = []
   const mated = 'mate' in evalAfter.score && evalAfter.score.mate > 0
   if (mated) {

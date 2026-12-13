@@ -165,8 +165,8 @@ export const MORE_LESSONS: Lesson[] = [
         fen: 'r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 0 7',
         options: [
           { text: 'g4', correct: true, explain: 'Der Bauernzug reißt den Schutzschild auf: f3, h3 und die Diagonale zum König werden schwach.' },
-          { text: 'h3', correct: false, explain: 'Ein nützlicher Luftzug, er verhindert ...Lg4 und Grundreihenmatts.' },
-          { text: 'Sbd2', correct: false, explain: 'Normale Entwicklung, ganz ohne Risiko.' },
+          { text: 'h3', correct: false, explain: 'Ein nützlicher Luftzug, er verhindert ...Bg4 und Grundreihenmatts.' },
+          { text: 'Nbd2', correct: false, explain: 'Normale Entwicklung, ganz ohne Risiko.' },
         ],
       },
       {

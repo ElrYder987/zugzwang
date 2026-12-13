@@ -12,7 +12,7 @@ import { loadTheme, type Puzzle } from '../lib/puzzles'
 import { LINES } from '../lib/openings'
 import { forcingMoves, trackPieces, isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
 import { winPercent } from '../lib/winprob'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 
 type Drill = 'threat' | 'cct' | 'blind' | 'calc' | 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
 
@@ -377,8 +377,8 @@ function ThreatDrill({ onDone, onBack }: DrillProps) {
     return c.isCheckmate()
   }
   const correct = answer ? isCorrect(answer) : false
-  const bestSan = (() => { const c = new Chess(fen); try { return sanDe(c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san) } catch { return best } })()
-  const mySan = (() => { const c = new Chess(p.fen); try { return sanDe(c.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] }).san) } catch { return '' } })()
+  const bestSan = (() => { const c = new Chess(fen); try { return sanShow(c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san) } catch { return best } })()
+  const mySan = (() => { const c = new Chess(p.fen); try { return sanShow(c.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] }).san) } catch { return '' } })()
   const play = (uci: string) => {
     if (answer) return
     setAnswer(uci)
@@ -462,7 +462,7 @@ function CctDrill({ onDone, onBack }: DrillProps) {
     ...(checked ? all.filter((m) => !found.includes(m.uci)).map((m) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: 'yellow' as const })) : []),
   ]
   const missed = all.filter((m) => !found.includes(m.uci))
-  const sanOf = (u: string) => sanDe(all.find((m) => m.uci === u)?.san ?? u)
+  const sanOf = (u: string) => sanShow(all.find((m) => m.uci === u)?.san ?? u)
   return (
     <div className="train">
       <div className="train-board">
@@ -477,7 +477,7 @@ function CctDrill({ onDone, onBack }: DrillProps) {
           <button className="primary" onClick={check}><span className="emo">✅</span>Ich hab alle</button>
         ) : (
           <div className={`feedback ${!missed.length && !wrong.length ? 'good' : 'bad'}`}>
-            <p>{!missed.length ? (wrong.length ? 'Alle gefunden, aber auch ein paar ruhige Züge probiert.' : `Perfekt, alle ${all.length} gefunden.`) : `Übersehen (gelb): ${missed.map((m) => sanDe(m.san)).join(', ')}.`}</p>
+            <p>{!missed.length ? (wrong.length ? 'Alle gefunden, aber auch ein paar ruhige Züge probiert.' : `Perfekt, alle ${all.length} gefunden.`) : `Übersehen (gelb): ${missed.map((m) => sanShow(m.san)).join(', ')}.`}</p>
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
@@ -698,7 +698,7 @@ function BlindDrill({ onDone, onBack }: DrillProps) {
   }
   const highlights: Record<string, string> = { [round.start]: 'hl-pick' }
   if (answer) { highlights[round.end] = 'hl-good'; if (answer !== round.end) highlights[answer] = 'hl-bad' }
-  const text = round.moves.map((m, k) => (k % 2 === 0 ? `${k / 2 + 1}. ${sanDe(m)}` : sanDe(m))).join(' ')
+  const text = round.moves.map((m, k) => (k % 2 === 0 ? `${k / 2 + 1}. ${sanShow(m)}` : sanShow(m))).join(' ')
   return (
     <div className="train">
       <div className="train-board">
@@ -743,7 +743,7 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
   let hidden = shown
   for (let k = 1; k < ply; k++) hidden = playUci(hidden, p.moves[k])!.after
   const sanList: string[] = []
-  { let f = shown; for (let k = 1; k < ply; k++) { const m = playUci(f, p.moves[k])!; sanList.push(sanDe(m.san)); f = m.after } }
+  { let f = shown; for (let k = 1; k < ply; k++) { const m = playUci(f, p.moves[k])!; sanList.push(sanShow(m.san)); f = m.after } }
 
   const click = (sq: string) => {
     if (state !== 'run') return
@@ -762,7 +762,7 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
   const next = () => {
     if (i + 1 >= puzzles.length) { setFinished(true); onDone(score) } else { setI(i + 1); setPly(1); setPlayed([]); setFrom(null); setState('run') }
   }
-  const solution = (() => { let f = shown; return p.moves.slice(1).map((u) => { const m = playUci(f, u)!; f = m.after; return sanDe(m.san) }).join(' ') })()
+  const solution = (() => { let f = shown; return p.moves.slice(1).map((u) => { const m = playUci(f, u)!; f = m.after; return sanShow(m.san) }).join(' ') })()
   return (
     <div className="train">
       <div className="train-board">
@@ -773,8 +773,8 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
         <h2>{ply === 1 ? 'Dein erster Zug?' : 'Und jetzt, im Kopf?'}</h2>
         <p>Klicke erst das Startfeld, dann das Zielfeld. Das Brett zieht <strong>nicht</strong> mit: Den zweiten Zug spielst du aus der Stellung in deinem Kopf.</p>
         {sanList.length > 0 && <p className="blind-moves">Bisher: {sanList.join(' ')}</p>}
-        {state === 'good' && <div className="feedback good"><p>Matt im Kopf gefunden! {played.map(sanDe).join(' ')}</p><button className="primary" onClick={next}>Weiter</button></div>}
-        {state === 'bad' && <div className="feedback bad"><p>{sanDe(played[played.length - 1] ?? '')} war es nicht. Lösung: {solution}</p><button className="primary" onClick={next}>Weiter</button></div>}
+        {state === 'good' && <div className="feedback good"><p>Matt im Kopf gefunden! {played.map(sanShow).join(' ')}</p><button className="primary" onClick={next}>Weiter</button></div>}
+        {state === 'bad' && <div className="feedback bad"><p>{sanShow(played[played.length - 1] ?? '')} war es nicht. Lösung: {solution}</p><button className="primary" onClick={next}>Weiter</button></div>}
       </aside>
     </div>
   )

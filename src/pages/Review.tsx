@@ -1,6 +1,6 @@
 // Partie-Review: Züge durchschalten, Bewertung jedes Zuges, Gewinnchancen-Balken.
 import { createPortal } from 'react-dom'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Board, type Arrow } from '../components/Board'
@@ -98,7 +98,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
       const ev = await getEngine().evaluate(after, 14)
       loss = winBefore - (100 - winPercent(ev.score))
     }
-    const san = sanDe(uciToSan(cur.fenBefore, uci) ?? uci)
+    const san = sanShow(uciToSan(cur.fenBefore, uci) ?? uci)
     if (loss < 6) {
       setRetry({ ply, result: 'good', tried: uci, text: `Richtig. ${san} hält die Stellung${uci === cur.bestUci ? ', das ist der beste Zug' : ''}.` })
       addXp(15)
@@ -226,7 +226,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
                     )}
                     {retrying ? (
                       <div className={`feedback ${retry.result === 'good' ? 'good' : retry.result === 'bad' ? 'bad' : ''}`}>
-                        <p style={{ margin: 0 }}>{retry.text ?? 'Du bist am Zug. Finde einen besseren Zug als ' + sanDe(cur.san) + '.'}</p>
+                        <p style={{ margin: 0 }}>{retry.text ?? 'Du bist am Zug. Finde einen besseren Zug als ' + sanShow(cur.san) + '.'}</p>
                         <div className="row">
                           {retry.result === 'bad' && <button className="primary" onClick={() => setRetry({ ply, result: 'open' })}><span className="emo">🔁</span>Nochmal</button>}
                           <button className="secondary" onClick={() => setRetry(null)}>{retry.result === 'good' ? 'Weiter' : 'Abbrechen'}</button>
@@ -312,7 +312,7 @@ export function San({ san, white }: { san: string; white: boolean }) {
   if (!m) return <span className="san">{san}</span>
   const set = getLook().pieces
   const src = set === 'cburnett' ? null : `${import.meta.env.BASE_URL}pieces/${set}/${white ? 'w' : 'b'}${m[1]}.svg`
-  const letter = { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'S' }[m[1]]
+  const letter = m[1]
   return (
     <span className="san">
       {src ? <img className="san-piece" src={src} alt={letter} /> : letter}
@@ -375,8 +375,8 @@ function pvToSan(fen: string, pv: string[]): string {
   for (const [i, u] of pv.entries()) {
     const mv = playUci(pos, u)
     if (!mv) break
-    if (white) out.push(`${num}.${sanDe(mv.san)}`)
-    else out.push(i === 0 ? `${num}…${sanDe(mv.san)}` : sanDe(mv.san))
+    if (white) out.push(`${num}.${sanShow(mv.san)}`)
+    else out.push(i === 0 ? `${num}…${sanShow(mv.san)}` : sanShow(mv.san))
     if (!white) num++
     white = !white
     pos = mv.after

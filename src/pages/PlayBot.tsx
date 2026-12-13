@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { analyzeGame, playUci } from '../lib/analyze'
 import { clkComment, fmtClock, TIME_CONTROLS, timeReport, type TimeControl } from '../lib/clock'
 import { BOTS, botLine, botMove, getBotRecord, loadMirrorBot, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
@@ -420,8 +420,8 @@ function MoveList({ sans }: { sans: string[] }) {
       {Array.from({ length: Math.ceil(sans.length / 2) }, (_, r) => (
         <li key={r} className={r === Math.ceil(sans.length / 2) - 1 ? 'last' : ''}>
           <span className="move-no">{r + 1}.</span>
-          <span>{sanDe(sans[2 * r])}</span>
-          <span>{sans[2 * r + 1] ? sanDe(sans[2 * r + 1]) : ''}</span>
+          <span>{sanShow(sans[2 * r])}</span>
+          <span>{sans[2 * r + 1] ? sanShow(sans[2 * r + 1]) : ''}</span>
         </li>
       ))}
     </ol>

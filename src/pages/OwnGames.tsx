@@ -1,6 +1,6 @@
 // Stellungen weiterspielen: Gewinnstellungen verwerten, schlechtere Stellungen halten, Patzer erkennen.
 import { useLiveQuery } from 'dexie-react-hooks'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { View } from '../App'
 import { Board } from '../components/Board'
@@ -187,7 +187,7 @@ function SpotTheBlunder({ spot, game, onBack }: { spot: BlunderSpot; game: Store
     else signalWrong()
   }
   const arrows = finished && blunder.bestUci ? [{ from: blunder.bestUci.slice(0, 2), to: blunder.bestUci.slice(2, 4), color: 'green' as const }, { from: blunder.from, to: blunder.to, color: 'red' as const }] : []
-  const list = moves.slice(spot.startPly, shown).map((m) => (m.ply % 2 === 0 ? `${m.ply / 2 + 1}. ${sanDe(m.san)}` : sanDe(m.san))).join(' ')
+  const list = moves.slice(spot.startPly, shown).map((m) => (m.ply % 2 === 0 ? `${m.ply / 2 + 1}. ${sanShow(m.san)}` : sanShow(m.san))).join(' ')
   return (
     <div className="train">
       <div className="train-board">
@@ -201,7 +201,7 @@ function SpotTheBlunder({ spot, game, onBack }: { spot: BlunderSpot; game: Store
         {!finished && <button className="primary big-btn" onClick={stop}>Stopp! Das war ein Fehler</button>}
         {finished && (
           <div className={`feedback ${correct ? 'good' : 'bad'}`}>
-            <p>{correct ? 'Genau erkannt!' : stopped === null ? 'Durchgelaufen, ohne zu stoppen.' : stopped <= spot.blunderPly ? 'Zu früh gestoppt.' : 'Zu spät gestoppt.'} Der Patzer war {sanDe(blunder.san)} (rot). {blunder.bestSan ? `Besser war ${sanDe(blunder.bestSan)} (grün).` : ''}</p>
+            <p>{correct ? 'Genau erkannt!' : stopped === null ? 'Durchgelaufen, ohne zu stoppen.' : stopped <= spot.blunderPly ? 'Zu früh gestoppt.' : 'Zu spät gestoppt.'} Der Patzer war {sanShow(blunder.san)} (rot). {blunder.bestSan ? `Besser war ${sanShow(blunder.bestSan)} (grün).` : ''}</p>
             <button className="primary" onClick={onBack}>Weiter</button>
           </div>
         )}

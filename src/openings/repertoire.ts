@@ -22,7 +22,7 @@ export const REPERTOIRE: OpeningLine[] = [
   {
     id: 'w-italian-twoknights', name: 'Italienisch: Zweispringerspiel', color: 'white', group: '1.e4 e5',
     moves: 'e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Be7 O-O O-O Re1 d6 c3',
-    notes: { 6: 'Ruhig: Deckt e4. Sg5 ist möglich, aber riskant und theoretisch.', 8: 'Rochade zuerst, dann die Mitte.', 10: 'Turm hinter den e-Bauern.', 12: 'Bereitet d4 vor, gleicher Plan wie im Giuoco Piano.' },
+    notes: { 6: 'Ruhig: Deckt e4. Ng5 ist möglich, aber riskant und theoretisch.', 8: 'Rochade zuerst, dann die Mitte.', 10: 'Turm hinter den e-Bauern.', 12: 'Bereitet d4 vor, gleicher Plan wie im Giuoco Piano.' },
   },
   {
     id: 'w-philidor', name: 'Gegen Philidor (2...d6)', color: 'white', group: '1.e4 e5',
@@ -30,9 +30,9 @@ export const REPERTOIRE: OpeningLine[] = [
     notes: { 4: 'Schwarz spielt passiv, also öffnest du die Mitte.', 6: 'Zentraler Springer, mehr Raum für Weiß.', 8: 'Entwickeln und e4 decken.', 10: 'Bescheiden, aber solide. Rochade folgt.' },
   },
   {
-    id: 'w-petrov', name: 'Gegen Russisch (2...Sf6)', color: 'white', group: '1.e4 e5',
+    id: 'w-petrov', name: 'Gegen Russisch (2...Nf6)', color: 'white', group: '1.e4 e5',
     moves: 'e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 Nxe4 d4 d5 Bd3',
-    notes: { 4: 'Nimm den Bauern. Achtung: Nach 3...Sxe4?? kommt 4.De2! und Schwarz verliert Material.', 6: 'Erst zurück, dann schlägt Schwarz e4.', 8: 'Zentrum besetzen.', 10: 'Greift den Springer auf e4 an und entwickelt.' },
+    notes: { 4: 'Nimm den Bauern. Achtung: Nach 3...Nxe4?? kommt 4.Qe2! und Schwarz verliert Material.', 6: 'Erst zurück, dann schlägt Schwarz e4.', 8: 'Zentrum besetzen.', 10: 'Greift den Springer auf e4 an und entwickelt.' },
   },
   {
     id: 'w-sicilian-alapin', name: 'Sizilianisch: Alapin (2.c3)', color: 'white', group: '1.e4 andere',
@@ -62,7 +62,7 @@ export const REPERTOIRE: OpeningLine[] = [
   {
     id: 'b-spanish', name: 'Gegen Spanisch', color: 'black', group: 'Gegen 1.e4',
     moves: 'e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O',
-    notes: { 5: 'Stellt die Frage an den Läufer.', 7: 'Entwickeln und e4 angreifen.', 9: 'Bereitet die Rochade vor.', 11: 'Jetzt droht ...b4/...Sxe4 nicht mehr, der Läufer muss weg.', 13: 'Deckt e5.', 15: 'König in Sicherheit.' },
+    notes: { 5: 'Stellt die Frage an den Läufer.', 7: 'Entwickeln und e4 angreifen.', 9: 'Bereitet die Rochade vor.', 11: 'Jetzt droht ...b4/...Nxe4 nicht mehr, der Läufer muss weg.', 13: 'Deckt e5.', 15: 'König in Sicherheit.' },
   },
   {
     id: 'b-scotch', name: 'Gegen Schottisch', color: 'black', group: 'Gegen 1.e4',
@@ -75,14 +75,14 @@ export const REPERTOIRE: OpeningLine[] = [
     notes: { 3: 'Entwickeln und e5 decken.', 5: 'Stoppt das Matt auf f7 und vertreibt die Dame.', 7: 'Blockt die Dame und entwickelt. f7 ist sicher.', 9: 'Fianchetto: Der Läufer wird sehr stark.' },
   },
   {
-    id: 'b-early-queen', name: 'Gegen frühes Dh5', color: 'black', group: 'Gegen 1.e4',
+    id: 'b-early-queen', name: 'Gegen frühes Qh5', color: 'black', group: 'Gegen 1.e4',
     moves: 'e4 e5 Qh5 Nc6 Bc4 g6 Qf3 Nf6',
-    notes: { 3: 'Deckt e5. Nicht ...Sf6?? wegen Dxe5+.', 5: 'Jetzt droht Dxf7, also ...g6.', 7: 'Wieder blocken und entwickeln.' },
+    notes: { 3: 'Deckt e5. Nicht ...Nf6?? wegen Qxe5+.', 5: 'Jetzt droht Qxf7, also ...g6.', 7: 'Wieder blocken und entwickeln.' },
   },
   {
     id: 'b-qgd', name: 'Abgelehntes Damengambit', color: 'black', group: 'Gegen 1.d4',
     moves: 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 O-O Nf3 h6 Bh4 b6',
-    notes: { 1: 'Zentrum symmetrisch besetzen.', 3: 'Hält d5 fest. Den Bauern auf c4 nicht nehmen.', 5: 'Entwickeln.', 7: 'Hebt die Fesselung auf.', 9: 'Sicherheit.', 11: 'Fragt den Läufer.', 13: 'Plan: ...Lb7 und ...c5.' },
+    notes: { 1: 'Zentrum symmetrisch besetzen.', 3: 'Hält d5 fest. Den Bauern auf c4 nicht nehmen.', 5: 'Entwickeln.', 7: 'Hebt die Fesselung auf.', 9: 'Sicherheit.', 11: 'Fragt den Läufer.', 13: 'Plan: ...Bb7 und ...c5.' },
   },
   {
     id: 'b-london', name: 'Gegen das Londoner System', color: 'black', group: 'Gegen 1.d4',
@@ -90,34 +90,34 @@ export const REPERTOIRE: OpeningLine[] = [
     notes: { 5: 'Sofort Druck auf das Zentrum.', 7: 'Mehr Druck auf d4.', 9: 'Solide, öffnet den Läufer f8.', 11: 'Bietet den Tausch des gefährlichen Läufers auf f4 an.' },
   },
   {
-    id: 'b-colle', name: 'Gegen ruhiges 2.Sf3 und 3.e3', color: 'black', group: 'Gegen 1.d4',
+    id: 'b-colle', name: 'Gegen ruhiges 2.Nf3 und 3.e3', color: 'black', group: 'Gegen 1.d4',
     moves: 'd4 d5 Nf3 Nf6 e3 e6 Bd3 c5 c3 Nc6 O-O Bd6',
     notes: { 7: 'Gegen ruhige Aufbauten: ...c5 und aktiv entwickeln.', 11: 'Läufer auf die starke Diagonale.' },
   },
   {
-    id: 'b-english', name: 'Gegen Englisch (1.c4)', color: 'black', group: 'Gegen 1.c4 / 1.Sf3',
+    id: 'b-english', name: 'Gegen Englisch (1.c4)', color: 'black', group: 'Gegen 1.c4 / 1.Nf3',
     moves: 'c4 e5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nb6 Nf3 Nc6',
     notes: { 1: 'Wie Sizilianisch mit vertauschten Farben.', 5: 'Mitte besetzen.', 9: 'Der Springer steht auf b6 sicher.', 11: 'Entwickeln und e5 decken.' },
   },
   {
-    id: 'b-reti', name: 'Gegen 1.Sf3', color: 'black', group: 'Gegen 1.c4 / 1.Sf3',
+    id: 'b-reti', name: 'Gegen 1.Nf3', color: 'black', group: 'Gegen 1.c4 / 1.Nf3',
     moves: 'Nf3 d5 g3 Nf6 Bg2 c6 O-O Bg4',
     notes: { 1: 'Zentrum nehmen.', 5: 'Stützt d5 und öffnet die Dame.', 7: 'Aktiver Läufer vor ...e6.' },
   },
   {
-    id: 'w-london-main', name: 'London: gegen ...d5 und ...Sf6', color: 'white', group: '1.d4: London-System',
+    id: 'w-london-main', name: 'London: gegen ...d5 und ...Nf6', color: 'white', group: '1.d4: London-System',
     moves: 'd4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2',
-    notes: { 0: 'Zentrum besetzen. Im London-System spielst du fast immer denselben Aufbau.', 2: 'Der Läufer kommt vor e3 heraus, sonst wäre er eingesperrt.', 4: 'Stützt d4 und öffnet den Läufer f1.', 6: 'Entwickeln, deckt d4 und h2.', 8: 'Läufer gegen Läufer: Auf g3 tauschst du nicht freiwillig ab und behältst die Struktur.', 10: 'Der Läufer zielt auf h7, den König von Schwarz.', 12: 'Das Dreieck c3, d4, e3 ist dein Fundament.', 14: 'Springer über d2, damit c3 frei bleibt. Danach Rochade und eventuell Se5.' },
+    notes: { 0: 'Zentrum besetzen. Im London-System spielst du fast immer denselben Aufbau.', 2: 'Der Läufer kommt vor e3 heraus, sonst wäre er eingesperrt.', 4: 'Stützt d4 und öffnet den Läufer f1.', 6: 'Entwickeln, deckt d4 und h2.', 8: 'Läufer gegen Läufer: Auf g3 tauschst du nicht freiwillig ab und behältst die Struktur.', 10: 'Der Läufer zielt auf h7, den König von Schwarz.', 12: 'Das Dreieck c3, d4, e3 ist dein Fundament.', 14: 'Springer über d2, damit c3 frei bleibt. Danach Rochade und eventuell Ne5.' },
   },
   {
     id: 'w-london-kid', name: 'London: gegen Königsindisch (...g6)', color: 'white', group: '1.d4: London-System',
     moves: 'd4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5 c3',
-    notes: { 2: 'Gleicher Aufbau, egal was Schwarz macht.', 4: 'Stützt d4.', 6: 'Entwickeln.', 8: 'Gegen ...g6 steht der Läufer auf e2 besser: ...Sh5 kann ihn nicht jagen.', 10: 'Fluchtfeld für den Läufer f4, falls ...Sh5 kommt.', 12: 'Hält d4. Danach Rochade und Sbd2.' },
+    notes: { 2: 'Gleicher Aufbau, egal was Schwarz macht.', 4: 'Stützt d4.', 6: 'Entwickeln.', 8: 'Gegen ...g6 steht der Läufer auf e2 besser: ...Nh5 kann ihn nicht jagen.', 10: 'Fluchtfeld für den Läufer f4, falls ...Nh5 kommt.', 12: 'Hält d4. Danach Rochade und Nbd2.' },
   },
   {
     id: 'w-london-c5', name: 'London: gegen frühes ...c5', color: 'white', group: '1.d4: London-System',
     moves: 'd4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2 e6 Ngf3 Bd6 Bg3 O-O Bd3',
-    notes: { 4: 'Ruhig bleiben: Nicht auf c5 schlagen, einfach den Aufbau spielen.', 6: 'Das Dreieck steht, d4 ist sicher.', 8: 'Springer über d2, damit c3 gedeckt bleibt und Db6 keinen Bauern gewinnt.', 10: 'Entwickeln.', 12: 'Den Läufer nicht gegen d6 tauschen lassen, das würde deine Struktur verbiegen.', 14: 'Alle Figuren entwickelt. Als Nächstes Rochade.' },
+    notes: { 4: 'Ruhig bleiben: Nicht auf c5 schlagen, einfach den Aufbau spielen.', 6: 'Das Dreieck steht, d4 ist sicher.', 8: 'Springer über d2, damit c3 gedeckt bleibt und Qb6 keinen Bauern gewinnt.', 10: 'Entwickeln.', 12: 'Den Läufer nicht gegen d6 tauschen lassen, das würde deine Struktur verbiegen.', 14: 'Alle Figuren entwickelt. Als Nächstes Rochade.' },
   },
   {
     id: 'b-caro-advance', name: 'Caro-Kann: Vorstoß (3.e5)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
@@ -130,9 +130,9 @@ export const REPERTOIRE: OpeningLine[] = [
     notes: { 5: 'Mit dem c-Bauern zurückschlagen: Die Mitte bleibt bei dir.', 7: 'Entwickeln und d4 angreifen.', 9: 'Natürliche Entwicklung.', 11: 'Aktiv: Der Läufer kommt heraus, bevor ...e6 ihn einsperrt.', 13: 'Deckt b7 ohne Probleme. Danach ...e6 und Rochade.' },
   },
   {
-    id: 'b-caro-classical', name: 'Caro-Kann: Klassisch (3.Sc3)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
+    id: 'b-caro-classical', name: 'Caro-Kann: Klassisch (3.Nc3)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
     moves: 'e4 c6 d4 d5 Nc3 dxe4 Nxe4 Bf5 Ng3 Bg6 Nf3 Nd7 Bd3 Bxd3 Qxd3 e6',
-    notes: { 5: 'Schlagen, sonst gerät dein d-Bauer unter Druck.', 7: 'Der Läufer kommt mit Tempo heraus.', 9: 'Rückzug, der Läufer bleibt aktiv.', 11: 'Verhindert Se5 und bereitet ...Sgf6 vor.', 13: 'Einfach tauschen: Weiß verliert seinen besten Angreifer.', 15: 'Solide. Danach ...Sgf6, ...Le7 und Rochade.' },
+    notes: { 5: 'Schlagen, sonst gerät dein d-Bauer unter Druck.', 7: 'Der Läufer kommt mit Tempo heraus.', 9: 'Rückzug, der Läufer bleibt aktiv.', 11: 'Verhindert Ne5 und bereitet ...Ngf6 vor.', 13: 'Einfach tauschen: Weiß verliert seinen besten Angreifer.', 15: 'Solide. Danach ...Ngf6, ...Be7 und Rochade.' },
   },
   {
     id: 'b-caro-panov', name: 'Caro-Kann: Panow-Angriff (4.c4)', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
@@ -142,6 +142,6 @@ export const REPERTOIRE: OpeningLine[] = [
   {
     id: 'b-caro-twoknights', name: 'Caro-Kann: Zwei Springer', color: 'black', group: 'Gegen 1.e4: Caro-Kann',
     moves: 'e4 c6 Nc3 d5 Nf3 Bg4 h3 Bxf3 Qxf3 e6 d4 Nf6',
-    notes: { 3: 'Wie immer: ...d5.', 5: 'Der Läufer fesselt den Springer.', 7: 'Tauschen. Das Läuferpaar ist hier weniger wichtig als eine gesunde Struktur.', 9: 'Solide Mitte.', 11: 'Entwickeln. Danach ...Sbd7, ...Le7 und Rochade.' },
+    notes: { 3: 'Wie immer: ...d5.', 5: 'Der Läufer fesselt den Springer.', 7: 'Tauschen. Das Läuferpaar ist hier weniger wichtig als eine gesunde Struktur.', 9: 'Solide Mitte.', 11: 'Entwickeln. Danach ...Nbd7, ...Be7 und Rochade.' },
   },
 ]

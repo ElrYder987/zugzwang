@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { Board } from '../components/Board'
 import { MiniBoard } from '../components/MiniBoard'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { db } from '../lib/db'
 import { findDeviation, getOpeningCards, getSlips, gradeLine, LINES, type Slip, type PreparedLine } from '../lib/openings'
 import { addXp } from '../lib/progress'
@@ -91,7 +91,7 @@ function Overview({ cards, slips, due, games, onOpen, onDue }: { cards: Record<s
           <div className="og-current">
             <small>{sel.group}</small>
             <b>{sel.name}</b>
-            <p className="op-moves">{sel.san.map((m, i) => `${i % 2 === 0 ? `${i / 2 + 1}.` : ''}${sanDe(m)}`).join(' ')}</p>
+            <p className="op-moves">{sel.san.map((m, i) => `${i % 2 === 0 ? `${i / 2 + 1}.` : ''}${sanShow(m)}`).join(' ')}</p>
             {slips[sel.id] && <SlipNote slip={slips[sel.id]} />}
             {idea && <p className="op-idea">{idea}</p>}
             <small>{!c ? `${sel.san.length} Halbzüge, etwa 3 Minuten` : selDue ? 'Heute fällig' : `Gelernt · wieder am ${new Date(c.due).toLocaleDateString('de-DE')}`}</small>
@@ -126,7 +126,7 @@ function Overview({ cards, slips, due, games, onOpen, onDue }: { cards: Record<s
                             <MiniBoard san={l.san} flip={color === 'black'} />
                             <span>
                               <b>{l.name}</b>
-                              <small>{l.san.slice(0, 4).map(sanDe).join(' ')} …</small>
+                              <small>{l.san.slice(0, 4).map(sanShow).join(' ')} …</small>
                             </span>
                             {status(l)}
                           </button>
@@ -154,7 +154,7 @@ function FromGames({ games, onPick }: { games: Games; onPick: (lineName: string)
       {deviations.map(({ g, d }) => (
         <button key={g.id} className="op-dev" onClick={() => onPick(d!.lineName)}>
           <b>Zug {Math.floor(d!.ply / 2) + 1} gegen {g.opponent}</b>
-          <small>{d!.who === 'you' ? `Du spieltest ${sanDe(d!.played)}, im Repertoire steht ${d!.expected.map(sanDe).join(' oder ')}.` : `Gegner spielte ${sanDe(d!.played)}. Dafür hast du noch keine Linie.`}</small>
+          <small>{d!.who === 'you' ? `Du spieltest ${sanShow(d!.played)}, im Repertoire steht ${d!.expected.map(sanShow).join(' oder ')}.` : `Gegner spielte ${sanShow(d!.played)}. Dafür hast du noch keine Linie.`}</small>
         </button>
       ))}
     </div>
@@ -194,7 +194,7 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
             setWrong(null)
           }}
           onWrong={(_, __, p) => {
-            setWrong(sanDe(line.san[p]))
+            setWrong(sanShow(line.san[p]))
             if (m === 'drill') setReveal((n) => n + 1)
           }}
           onResult={finish}
@@ -210,10 +210,10 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
         <div className="og-progress"><span><b>{Math.min(ply, line.san.length)}</b> von {line.san.length} Halbzügen</span><span className="og-bar"><i style={{ width: `${(100 * Math.min(ply, line.san.length)) / line.san.length}%` }} /></span></div>
         <p className="moves-line">
           {line.san.slice(0, ply).map((s, i) => (
-            <span key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ''}{sanDe(s)} </span>
+            <span key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ''}{sanShow(s)} </span>
           ))}
         </p>
-        {noteIdx !== undefined && <div className="feedback"><p><strong>{sanDe(line.san[noteIdx])}:</strong> {line.notes[noteIdx]}</p></div>}
+        {noteIdx !== undefined && <div className="feedback"><p><strong>{sanShow(line.san[noteIdx])}:</strong> {line.notes[noteIdx]}</p></div>}
         {wrong && !result && <div className="feedback bad"><p>Im Repertoire steht {wrong} (grüner Pfeil).</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
@@ -235,7 +235,7 @@ function SlipNote({ slip }: { slip: Slip }) {
   const pre = slip.ply % 2 === 0 ? `${no}.` : `${no}...`
   return (
     <p className="op-slip">
-      In deiner Partie vom {new Date(slip.at * 1000).toLocaleDateString('de-DE')}: <b>{pre}{sanDe(slip.played)}</b> statt <b>{pre}{sanDe(slip.expected)}</b>
+      In deiner Partie vom {new Date(slip.at * 1000).toLocaleDateString('de-DE')}: <b>{pre}{sanShow(slip.played)}</b> statt <b>{pre}{sanShow(slip.expected)}</b>
     </p>
   )
 }

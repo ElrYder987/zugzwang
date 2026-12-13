@@ -1,6 +1,6 @@
 // "Zug raten": Eine aktuelle Profipartie (Lichess-Übertragung) nachspielen und jeden Zug einer Seite selbst finden.
 import { useEffect, useRef, useState } from 'react'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { ToMove } from '../components/ToMove'
 import { Board, type Arrow } from '../components/Board'
 import { playUci } from '../lib/analyze'
@@ -171,14 +171,14 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
         </div>
         {!done && !feedback && (
           <>
-            {prev && <p className="muted">Zuletzt: {sanDe(prev.san)}</p>}
+            {prev && <p className="muted">Zuletzt: {sanShow(prev.san)}</p>}
             {busy && <p className="muted">Stockfish prüft deinen Zug …</p>}
           </>
         )}
         {feedback && (
           <div className={`feedback ${feedback.points >= 3 ? 'good' : 'bad'}`}>
             <p><strong>{guessVerdict(feedback.points)}</strong> (+{feedback.points})</p>
-            {feedback.points < 5 && <p>Du: {feedback.san ? sanDe(feedback.san) : ''}. In der Partie kam {sanDe(current.san)} (grün).</p>}
+            {feedback.points < 5 && <p>Du: {feedback.san ? sanShow(feedback.san) : ''}. In der Partie kam {sanShow(current.san)} (grün).</p>}
           </div>
         )}
         {done && (

@@ -34,7 +34,7 @@ export function PgnPaste({ username, onProgress, onDone }: { username: string; o
   return (
     <div className="pgn-paste">
       <label className="muted" htmlFor="pgn-text">PGN von Lichess, einem Turnier oder deiner Partie am Brett. Mehrere Partien gehen auch.</label>
-      <textarea id="pgn-text" rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Sf3 …'} />
+      <textarea id="pgn-text" rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'} />
       <div className="row">
         <label className="toggle">Ich war
           <select value={side} onChange={(e) => setSide(e.target.value as Side)}>
