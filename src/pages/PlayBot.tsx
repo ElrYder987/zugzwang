@@ -111,11 +111,12 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
       const left = clock.current[side] - (Date.now() - turnStart.current)
       if (left <= 0 && !overRef.current) {
         clock.current[side] = 0
-        // Kann die andere Seite gar nicht mehr mattsetzen (nur König), ist es Remis.
+        // Hat die andere Seite kein Mate-Material mehr (nur King, oder King mit einem Bishop oder Knight), ist es Draw wie auf chess.com.
         const other = side === 'w' ? 'b' : 'w'
-        const onlyKing = game.board().flat().filter((p) => p && p.color === other).length === 1
+        const rest = game.board().flat().filter((p) => p && p.color === other && p.type !== 'k')
+        const onlyKing = rest.length === 0 || (rest.length === 1 && (rest[0]!.type === 'b' || rest[0]!.type === 'n'))
         overRef.current = true
-        if (onlyKing) { setOver('Zeit abgelaufen, aber Draw: Es ist kein Mate-Material mehr da.'); finishGame(0.5) }
+        if (onlyKing) { setOver('Zeit abgelaufen, aber Draw: Der Gegenseite fehlt das Material zum Checkmate.'); finishGame(0.5) }
         else if (side === userChar) { setOver('Zeit abgelaufen. Verloren.'); finishGame(0) }
         else { setOver(`Zeit abgelaufen bei ${level.name}. Gewonnen!`); finishGame(1) }
       }
@@ -258,6 +259,8 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
 
   const showThreat = async () => {
     if (!game) return
+    // Im Check ist die Drohung klar, und mit vertauschtem Zugrecht wäre die Stellung ungültig.
+    if (game.inCheck()) return
     // Was würde der Gegner spielen, wenn er jetzt am Zug wäre?
     const parts = game.fen().split(' ')
     parts[1] = parts[1] === 'w' ? 'b' : 'w'
@@ -392,7 +395,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
             </div>
           </div>
         )}
-        {myTurn && <button className="secondary" onClick={showThreat}>Was droht der Gegner?</button>}
+        {myTurn && !game?.inCheck() && <button className="secondary" onClick={showThreat}>Was droht der Gegner?</button>}
         {!over && <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Check, Schlag, Drohung?</p>}
         <MoveList sans={game.history()} />
         {over && timed && myTimes.current.length > 0 && <TimeSummary times={myTimes.current} base={tc.baseMs} left={clock.current[userChar]} firstMoveNo={1} />}
