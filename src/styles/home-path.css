@@ -572,3 +572,4 @@ th { white-space: nowrap; }
 .op-slip b { font-family: var(--font-sans); }
 .vis-tile .vis-text { align-self: start; padding-top: 2px; }
 .op-moves { font: 500 14px/1.55 var(--font-sans) !important; }
+.og-row .pz-pips i:not(.on) { background: rgba(255,255,255,.14); }
