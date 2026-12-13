@@ -194,7 +194,7 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
             setWrong(null)
           }}
           onWrong={(_, __, p) => {
-            setWrong(line.san[p])
+            setWrong(sanDe(line.san[p]))
             if (m === 'drill') setReveal((n) => n + 1)
           }}
           onResult={finish}
@@ -210,10 +210,10 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
         <div className="og-progress"><span><b>{Math.min(ply, line.san.length)}</b> von {line.san.length} Halbzügen</span><span className="og-bar"><i style={{ width: `${(100 * Math.min(ply, line.san.length)) / line.san.length}%` }} /></span></div>
         <p className="moves-line">
           {line.san.slice(0, ply).map((s, i) => (
-            <span key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ''}{s} </span>
+            <span key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ''}{sanDe(s)} </span>
           ))}
         </p>
-        {noteIdx !== undefined && <div className="feedback"><p><strong>{line.san[noteIdx]}:</strong> {line.notes[noteIdx]}</p></div>}
+        {noteIdx !== undefined && <div className="feedback"><p><strong>{sanDe(line.san[noteIdx])}:</strong> {line.notes[noteIdx]}</p></div>}
         {wrong && !result && <div className="feedback bad"><p>Im Repertoire steht {wrong} (grüner Pfeil).</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
