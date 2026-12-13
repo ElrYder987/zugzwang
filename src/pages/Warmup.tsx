@@ -34,7 +34,7 @@ export function Warmup({ onOpen }: { onOpen: (v: View) => void }) {
   const theme = THEME_FOR[focus?.kind ?? 'hanging']
 
   if (stage === 'puzzles') {
-    return <PuzzleSession theme={theme} limit={3} onFinished={(solved, total) => { setScore({ solved, total }); setStage('go') }} />
+    return <PuzzleSession theme={theme} limit={3} easier={250} onFinished={(solved, total) => { setScore({ solved, total }); setStage('go') }} />
   }
   return (
     <div className="train train--preview">
