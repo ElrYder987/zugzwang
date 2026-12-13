@@ -52,7 +52,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
   // Schritte, die hier eingebettet laufen, haken sich am Ende selbst ab. Alles andere öffnet die Seite.
   if (active) {
     const v = active.view.name
-    if (active.view.name === 'train') return <Train onOpen={onOpen} limit={active.view.kind ? active.minutes : 6} kind={active.view.kind} onFinished={() => finish(active)} />
+    if (active.view.name === 'train') return <Train key={active.id} onOpen={onOpen} limit={active.view.kind ? active.minutes : 6} kind={active.view.kind} onFinished={() => finish(active)} />
     if (v === 'puzzles') return <PuzzleSession theme={state.theme} limit={6} onBack={back} onFinished={() => finish(active)} />
     if (v === 'openings') return <Openings onlyDue={state.openingDue > 0} onFinished={() => finish(active)} onAbort={back} />
     if (v === 'vision') return <Vision initial={active.id === 'schwaeche' ? 'hanging' : state.vision} onFinished={() => finish(active)} onAbort={back} />

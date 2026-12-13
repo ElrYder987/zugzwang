@@ -35,6 +35,13 @@ describe('planSession', () => {
     expect(s[0].done).toBe(true)
     expect(s[1].done).toBe(false)
   })
+  it('erledigte Schritte bleiben mit festem Titel stehen, auch wenn nichts mehr fällig ist', () => {
+    const s = planSession({ ...base, mistakesDue: 0, openingsDue: 0, doneIds: ['fehler', 'wiederholung', 'bestrafen'], punish: { available: 0, share: 0.3 } })
+    expect(s.filter((x) => x.done).map((x) => x.title)).toEqual(['Eigene Fehler geübt', 'Gegnerfehler bestraft', 'Eröffnungslinien wiederholt'])
+    const before = planSession({ ...base, mistakesDue: 6, doneIds: ['fehler'] })
+    const after = planSession({ ...base, mistakesDue: 2, doneIds: ['fehler'] })
+    expect(before[0].title).toBe(after[0].title)
+  })
 })
 
 describe('Gegnerfehler bestrafen', () => {

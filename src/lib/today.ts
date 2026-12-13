@@ -56,29 +56,40 @@ function weaknessStep(w: NonNullable<SessionInput['weakest']>): Omit<SessionStep
   return { id: 'schwaeche', area: AREA_OF_VIEW[w.train.name] ?? 'taktik', title: w.trainLabel, reason: why, minutes: 5, view: w.train }
 }
 
+const DONE_TITLE: Record<string, string> = {
+  fehler: 'Eigene Fehler geübt',
+  bestrafen: 'Gegnerfehler bestraft',
+  wiederholung: 'Eröffnungslinien wiederholt',
+}
+
 export function planSession(input: SessionInput): SessionStep[] {
   const steps: Omit<SessionStep, 'done'>[] = []
   if (!input.hasGames) {
     steps.push({ id: 'import', area: 'fehler', title: 'Partien importieren', reason: 'Erst mit deinen chess.com-Partien finde ich deine typischen Fehler.', minutes: 2, view: { name: 'home' } })
-  } else if (input.mistakesDue > 0) {
-    const n = Math.min(input.mistakesDue, 6)
+  } else if (input.mistakesDue > 0 || input.doneIds.includes('fehler')) {
+    const n = Math.max(1, Math.min(input.mistakesDue, 6))
     steps.push({ id: 'fehler', area: 'fehler', title: `${n} eigene Fehler`, reason: 'Stellungen aus deinen Partien, in denen es einen besseren Zug gab. Die teuersten zuerst.', minutes: n, view: { name: 'train' } })
   }
   // Ab etwa jedem fünften Fehler ein eigener Block: der Gegner hat etwas eingestellt, du hast es nicht genommen.
-  if (input.hasGames && input.punish && input.punish.available >= 3 && input.punish.share >= 0.2) {
-    const n = input.punish.available
-    steps.push({ id: 'bestrafen', area: 'fehler', title: 'Gegnerfehler bestrafen', reason: `${Math.round(input.punish.share * 100)} % deiner Fehler sind verpasste Chancen: Der Gegner hat etwas eingestellt, und du hast es nicht genommen. Hier suchst du den Zug, der das bestraft.`, minutes: n, view: { name: 'train', kind: 'missed_punish' } })
+  if (input.hasGames && (input.doneIds.includes('bestrafen') || (input.punish && input.punish.available >= 3 && input.punish.share >= 0.2))) {
+    const n = Math.max(3, input.punish?.available ?? 0)
+    steps.push({ id: 'bestrafen', area: 'fehler', title: 'Gegnerfehler bestrafen', reason: `${Math.round((input.punish?.share ?? 0) * 100)} % deiner Fehler sind verpasste Chancen: Der Gegner hat etwas eingestellt, und du hast es nicht genommen. Hier suchst du den Zug, der das bestraft.`, minutes: n, view: { name: 'train', kind: 'missed_punish' } })
   }
   if (input.weakest && input.weakest.score !== null) steps.push(weaknessStep(input.weakest))
   if (input.path) steps.push({ id: 'pfad', area: 'pfad', title: input.path.title, reason: `Nächste Station im Lernpfad, Kapitel „${input.path.chapter}“.`, minutes: 6, view: { name: 'path' } })
-  if (input.openingsDue > 0) {
-    const n = Math.min(input.openingsDue, 5)
+  if (input.openingsDue > 0 || input.doneIds.includes('wiederholung')) {
+    const n = Math.max(1, Math.min(input.openingsDue, 5))
     steps.push({ id: 'wiederholung', area: 'eroeffnung', title: `${n} Eröffnungslinie${n === 1 ? '' : 'n'} wiederholen`, reason: input.openingSlips ? `Heute fällig. Bei ${input.openingSlips === 1 ? 'einer davon' : `${input.openingSlips} davon`} bist du in einer eigenen Partie abgewichen.` : 'Heute fällig, damit die Züge im Gedächtnis bleiben.', minutes: Math.max(2, n), view: { name: 'openings' } })
   }
   const total = () => steps.reduce((s, x) => s + x.minutes, 0)
   if (total() < TARGET_MINUTES - 4 && !steps.some((s) => s.area === 'taktik'))
     steps.push({ id: 'taktik', area: 'taktik', title: 'Taktik-Puzzles', reason: 'Kurze Taktik hält die Mustererkennung wach.', minutes: Math.min(8, TARGET_MINUTES - total()), view: { name: 'puzzles' } })
-  return steps.slice(0, MAX_STEPS).map((s) => ({ ...s, done: input.doneIds.includes(s.id) }))
+  // Erledigte Schritte behalten einen festen Titel ohne Zahl: Die Zahl stammt aus der Planung und
+  // würde sich sonst nach dem Üben ändern.
+  return steps.slice(0, MAX_STEPS).map((s) => {
+    const done = input.doneIds.includes(s.id)
+    return { ...s, title: done ? (DONE_TITLE[s.id] ?? s.title) : s.title, done }
+  })
 }
 
 export async function buildSession(now = new Date()): Promise<SessionStep[]> {
