@@ -573,3 +573,7 @@ th { white-space: nowrap; }
 .vis-tile .vis-text { align-self: start; padding-top: 2px; }
 .op-moves { font: 500 14px/1.55 var(--font-sans) !important; }
 .og-row .pz-pips i:not(.on) { background: rgba(255,255,255,.14); }
+/* Look: Auswahl grün wie überall, kein Messing */
+.look-choice.on { box-shadow: inset 0 0 0 2px #81b64c !important; background: rgba(129,182,76,.14) !important; }
+.look-choice:hover img { transform: none; }
+.board-swatch.on { box-shadow: 0 0 0 3px #81b64c !important; }
