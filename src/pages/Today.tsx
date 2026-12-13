@@ -107,7 +107,7 @@ export function Today({ onOpen }: { onOpen: (v: View) => void }) {
                 {done ? `Weiter: ${next.title}` : `Starten · etwa ${minutesLeft} Minuten`}
               </button>
             ) : (
-              <p className="muted home-plan__done">Heute {xpToday} XP gesammelt. Alles Weitere ist Bonus, zum Beispiel ein Puzzle-Sprint.</p>
+              <p className="muted home-plan__done">Heute {xpToday} XP gesammelt. Alles Weitere ist Bonus. <button className="link" onClick={() => onOpen({ name: 'sprint' })}>Puzzle-Sprint starten</button></p>
             )}
           </section>
           <LastGame game={lastGame} onOpen={onOpen} />
