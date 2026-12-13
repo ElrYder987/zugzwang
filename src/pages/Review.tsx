@@ -226,7 +226,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
                     )}
                     {retrying ? (
                       <div className={`feedback ${retry.result === 'good' ? 'good' : retry.result === 'bad' ? 'bad' : ''}`}>
-                        <p style={{ margin: 0 }}>{retry.text ?? 'Du bist am Zug. Finde einen besseren Zug als ' + cur.san + '.'}</p>
+                        <p style={{ margin: 0 }}>{retry.text ?? 'Du bist am Zug. Finde einen besseren Zug als ' + sanDe(cur.san) + '.'}</p>
                         <div className="row">
                           {retry.result === 'bad' && <button className="primary" onClick={() => setRetry({ ply, result: 'open' })}><span className="emo">🔁</span>Nochmal</button>}
                           <button className="secondary" onClick={() => setRetry(null)}>{retry.result === 'good' ? 'Weiter' : 'Abbrechen'}</button>
@@ -375,8 +375,8 @@ function pvToSan(fen: string, pv: string[]): string {
   for (const [i, u] of pv.entries()) {
     const mv = playUci(pos, u)
     if (!mv) break
-    if (white) out.push(`${num}.${mv.san}`)
-    else out.push(i === 0 ? `${num}…${mv.san}` : mv.san)
+    if (white) out.push(`${num}.${sanDe(mv.san)}`)
+    else out.push(i === 0 ? `${num}…${sanDe(mv.san)}` : sanDe(mv.san))
     if (!white) num++
     white = !white
     pos = mv.after
