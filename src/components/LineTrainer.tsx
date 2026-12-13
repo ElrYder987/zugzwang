@@ -42,6 +42,7 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
   const [ply, setPly] = useState(0)
   const [pos, setPos] = useState(fen)
   const [last, setLast] = useState<[string, string] | null>(null)
+  const [flashing, setFlashing] = useState(false)
   const [wrongArrow, setWrongArrow] = useState<Arrow | null>(null)
   const [hintArrow, setHintArrow] = useState<Arrow | null>(null)
   const [done, setDone] = useState(false)
@@ -128,13 +129,16 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
     const after = playUci(pos, uci)?.after
     if (after) setPos(after)
     setWrongArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: 'red' })
+    // Während der falsche Zug kurz stehen bleibt, ist der Gegner am Zug: Brett so lange sperren.
+    setFlashing(true)
     window.setTimeout(() => {
       setPos(pos)
       setWrongArrow(null)
+      setFlashing(false)
     }, 700)
   }
 
-  const userTurn = !done && ply < line.length && (ply % 2 === 0) !== firstIsOpponent
+  const userTurn = !done && !flashing && ply < line.length && (ply % 2 === 0) !== firstIsOpponent
   const guideArrow: Arrow | null = guide && userTurn ? { from: line[ply].slice(0, 2), to: line[ply].slice(2, 4), color: 'blue' } : null
   const arrows = useMemo(() => [wrongArrow, hintArrow, guideArrow].filter((a): a is Arrow => !!a), [wrongArrow, hintArrow, guideArrow?.from, guideArrow?.to]) // eslint-disable-line react-hooks/exhaustive-deps
   return <Board fen={pos} orientation={color} interactive={userTurn} onMove={onMove} lastMove={last} arrows={arrows} />
