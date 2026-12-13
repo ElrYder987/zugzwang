@@ -6,6 +6,8 @@ import { getDailyState, loadMixed, pickDaily, pickSprint, setDailyDone, sprintTa
 import { getSetting, setSetting } from '../lib/db'
 import { addXp, signalWrong, today } from '../lib/progress'
 import { THEME_NAMES, type Puzzle } from '../lib/puzzles'
+import type { Hint } from '../lib/hint'
+import { ToMove } from '../components/ToMove'
 
 const SECONDS = 180
 const LIVES = 3
@@ -157,6 +159,11 @@ export function DailyPuzzle({ compact, onOpen }: { compact?: boolean; onOpen?: (
   const [state, setState] = useState<DailyState | null>(null)
   const [result, setResult] = useState<LineResult | null>(null)
   const [reveal, setReveal] = useState(0)
+  const [hintN, setHintN] = useState(0)
+  const [hint, setHint] = useState<Hint | null>(null)
+  const [wrong, setWrong] = useState(false)
+  const [shown, setShown] = useState(false)
+  const [round, setRound] = useState(0)
 
   useEffect(() => {
     loadMixed().then((l) => setPuzzle(pickDaily(l, today())))
@@ -178,29 +185,43 @@ export function DailyPuzzle({ compact, onOpen }: { compact?: boolean; onOpen?: (
 
   const onResult = async (r: LineResult) => {
     setResult(r)
+    setHint(null)
     if (!state.done) {
       await setDailyDone(r.clean)
       await addXp(r.clean ? 25 : 5)
       setState({ ...state, done: true, clean: r.clean })
     }
   }
+  const color = sideOf(puzzle)
+  const again = () => { setResult(null); setHint(null); setHintN(0); setWrong(false); setShown(false); setRound((n) => n + 1) }
 
   return (
     <div className="train">
       <div className="train-board">
-        <LineTrainer key={puzzle.id} fen={puzzle.fen} line={puzzle.moves} color={sideOf(puzzle)} acceptAnyMate revealSignal={reveal} onResult={onResult} />
+        <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={color} acceptAnyMate revealSignal={reveal} hintSignal={hintN} onHint={setHint} onWrong={() => { setWrong(true); signalWrong() }} onResult={onResult} />
       </div>
-      <aside className="panel train-side">
-        <p className="eyebrow">Rätsel des Tages · {new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h2>{sideOf(puzzle) === 'white' ? 'Weiß' : 'Schwarz'} am Zug</h2>
-        <p className="muted">Wertung {puzzle.rating}. Nimm dir Zeit: Hier zählt nur, dass du es ohne Fehlversuch schaffst.</p>
-        {result ? (
+      <aside className="panel train-side og-side">
+        <p className="eyebrow dp-date">Rätsel des Tages · {new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <ToMove color={color} task="Finde den besten Zug. Nur der erste Versuch zählt." state={result ? (result.clean ? 'good' : 'bad') : wrong ? 'bad' : null} />
+        <p className="muted pz-meta">Aufgabe {puzzle.rating}{state.done && !result ? ' · heute schon erledigt' : ''}</p>
+        {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
-            <p>{result.clean ? 'Gelöst! +25 XP.' : 'Hier ist die Lösung.'} Motiv: {name ?? 'Taktik'}.</p>
+            <p>{result.clean ? (state.clean ? 'Gelöst! Morgen gibt es ein neues.' : 'Gelöst.') : 'Das war die Lösung. Merk dir das Muster.'}</p>
+            <p className="muted">Motiv: {name ?? 'Taktik'}</p>
           </div>
-        ) : (
-          state.done ? <p className="muted">Heute schon erledigt. Spiel es gern nochmal durch.</p> : <button className="secondary" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>
         )}
+        {!result && shown && <div className="feedback"><p>Der grüne Pfeil zeigt den Zug. Spiel ihn nach, damit sich das Muster einprägt.</p></div>}
+        {!result && hint && !shown && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
+        <div className="row pz-actions">
+          {result ? (
+            <button className="secondary" onClick={again}>Nochmal</button>
+          ) : (
+            <>
+              {(hint?.level ?? 0) < 2 && <button className="secondary" onClick={() => setHintN((n) => n + 1)}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
+              <button className="link" onClick={() => { setShown(true); setReveal((n) => n + 1) }}>Lösung zeigen</button>
+            </>
+          )}
+        </div>
       </aside>
     </div>
   )
