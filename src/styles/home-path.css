@@ -541,3 +541,5 @@ th { white-space: nowrap; }
   .train-shell .shell-actions:not(:empty) { padding-left: 12px; padding-right: 12px; border-radius: 10px; }
   .train-shell .shell-actions > button { flex: 1; }
 }
+/* Bot-Partie: keine Bewertung während des Spiels (wie chess.com), erst nach dem Ende */
+.play-board:not(.is-over) .evalbar { visibility: hidden; }
