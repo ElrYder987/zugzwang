@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StoredGame } from '../db'
-import { blundersByWeek, blunderTrendText, weekFocus, weekReview } from '../week'
+import { blundersByWeek, blunderTrendText, focusFollowUp, weekFocus, weekReview } from '../week'
 
 const NOW = Date.parse('2026-12-12T20:00:00Z') / 1000
 const g = (daysAgo: number, result: StoredGame['result'], rating: number, blunders: number): StoredGame => ({
@@ -48,4 +48,29 @@ describe('Blunder-Kurve', () => {
     expect(blunderTrendText(w)).toContain('Weniger grobe Fehler: 2,7 pro Partie in den letzten 4 Wochen, davor 4,0')
   })
   it('ohne Partien', () => { expect(blunderTrendText(blundersByWeek([], 8))).toBeNull() })
+})
+
+describe('Fokus nachverfolgen', () => {
+  const mk = (daysAgo: number, i: number) => ({ ...g(daysAgo, 'loss', 560, 1), id: `f${daysAgo}-${i}` })
+  // vor dem Fokus: 4 Partien vor 9 bis 12 Tagen, danach 3 Partien in den letzten Tagen
+  const before = [mk(9, 0), mk(10, 1), mk(11, 2), mk(12, 3)]
+  const after = [mk(1, 4), mk(2, 5), mk(3, 6)]
+  const games = [...before, ...after]
+  const cards = [
+    ...before.flatMap((x) => [{ gameId: x.id, kind: 'missed_punish' as const }, { gameId: x.id, kind: 'missed_punish' as const }]),
+    { gameId: after[0].id, kind: 'missed_punish' as const },
+    { gameId: after[1].id, kind: 'hanging' as const },
+  ]
+  it('misst die Fehlerart der Vorwoche vorher und nachher', () => {
+    const f = focusFollowUp(games, cards, NOW)!
+    expect(f.kind).toBe('missed_punish')
+    expect(f.before).toBe(2)
+    expect(f.now).toBeCloseTo(1 / 3)
+    expect(f.text).toBe('Letzter Fokus „Gegnerfehler nicht bestraft“: nur noch 0,3 pro Partie statt 2,0.')
+  })
+  it('braucht genug Partien auf beiden Seiten und ignoriert Bot-Partien', () => {
+    expect(focusFollowUp(games.slice(0, 6), cards, NOW)).toBeNull()
+    const bots = after.map((x) => ({ ...x, id: `local-${x.id}` }))
+    expect(focusFollowUp([...before, ...bots], cards, NOW)).toBeNull()
+  })
 })
