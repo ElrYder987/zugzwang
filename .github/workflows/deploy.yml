@@ -41,6 +41,11 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: build
+    # Schnell aufeinanderfolgende Merges: Deploys warten aufeinander statt mit
+    # "in progress deployment" zu scheitern (überholte wartende Deploys werden übersprungen).
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
