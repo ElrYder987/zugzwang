@@ -570,3 +570,4 @@ th { white-space: nowrap; }
 @media (max-width: 720px) { .iso-bar { bottom: 84px; } }
 @media (max-width: 720px) { .topbar { z-index: 1000 !important; } }
 .op-slip b { font-family: var(--font-sans); }
+.vis-tile .vis-text { align-self: start; padding-top: 2px; }
