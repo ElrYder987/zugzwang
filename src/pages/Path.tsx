@@ -310,7 +310,7 @@ function PuzzleStep({ node, onClose }: { node: Extract<PathNode, { kind: 'puzzle
   }
   return (
     <div>
-      <div className="panel"><button className="link" onClick={onClose}>← Lernpfad</button><h2 style={{ marginTop: 8 }}>{node.title}</h2><p className="muted">{node.pass} von {node.count} ohne Fehlversuch lösen.</p></div>
+      <div className="panel"><button className="link" onClick={onClose}>← Lernpfad</button><h2 style={{ marginTop: 8 }}>{node.title}</h2><p className="muted">{node.pass} von {node.count} ohne Fehlversuch und ohne Tipp lösen.</p></div>
       <PuzzleSession theme={node.theme} limit={node.count} onFinished={async (solved, total) => {
         await recordNode(node.id, { passed: solved >= node.pass, score: solved, total })
         setResult({ solved, total })
