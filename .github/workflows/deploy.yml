@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,15 +42,19 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: build
-    # Schnell aufeinanderfolgende Merges: Deploys warten aufeinander statt mit
-    # "in progress deployment" zu scheitern (überholte wartende Deploys werden übersprungen).
+    # GitHub Pages verträgt keine parallelen Deployments und nur etwa 10 pro Stunde.
+    # Merges kurz hintereinander werden gesammelt: Ein neuer Lauf bricht den wartenden ab,
+    # nur der letzte veröffentlicht, nach 10 Minuten Ruhe.
     concurrency:
       group: pages
-      cancel-in-progress: false
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Weitere Merges abwarten (10 Minuten)
+        if: github.event_name == 'push'
+        run: sleep 600
       - id: deployment
         uses: actions/deploy-pages@v4
