@@ -6,6 +6,7 @@ import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Key } from '@lichess-org/chessground/types'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { playSound, soundForFen } from '../lib/sound'
+import { getLook } from '../lib/theme'
 import '@lichess-org/chessground/assets/chessground.base.css'
 import '@lichess-org/chessground/assets/chessground.brown.css'
 import '@lichess-org/chessground/assets/chessground.cburnett.css'
@@ -100,6 +101,25 @@ function KnightArrows({ arrows, orientation }: { arrows: Arrow[]; orientation: '
   )
 }
 
+/** Auswahl bei der Umwandlung wie auf chess.com: vier Figuren in der Spalte des Zielfelds. */
+function PromoPicker({ dest, color, orientation, onPick }: { dest: string; color: 'w' | 'b'; orientation: 'white' | 'black'; onPick: (role: string | null) => void }) {
+  const file = 'abcdefgh'.indexOf(dest[0])
+  const col = orientation === 'white' ? file : 7 - file
+  const atTop = (dest[1] === '8') === (orientation === 'white')
+  const set = getLook().pieces
+  const base = import.meta.env.BASE_URL
+  const roles: [string, string, string][] = [['q', 'Q', 'Queen'], ['n', 'N', 'Knight'], ['r', 'R', 'Rook'], ['b', 'B', 'Bishop']]
+  return (
+    <div className="promo-veil" onPointerDown={(e) => { if (e.target === e.currentTarget) onPick(null) }}>
+      {roles.map(([role, letter, name], i) => (
+        <button key={role} className="promo-choice" aria-label={`Umwandeln in ${name}`} style={{ left: `${col * 12.5}%`, top: `${(atTop ? i : 7 - i) * 12.5}%` }} onClick={() => onPick(role)}>
+          <img src={`${base}pieces/${set}/${color}${letter}.svg`} alt="" />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export function Board({ fen, orientation, interactive = false, onMove, lastMove, arrows = [], badge, onSquare, highlights, hidePieces, coordinates = true, customDests, customColor }: BoardProps) {
   const el = useRef<HTMLDivElement>(null)
   const api = useRef<Api | null>(null)
@@ -129,6 +149,16 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
   }
   // Neue Stellung: eigene Pfeile weg, wie bei Chessground nach einem Zug
   useEffect(() => { setUserKnight([]) }, [fen])
+  // Umwandlung: Der Nutzer wählt die Figur selbst (wichtig für Unterverwandlungen in Puzzles und gegen Stalemate).
+  const [promo, setPromo] = useState<{ orig: string; dest: string; color: 'w' | 'b' } | null>(null)
+  useEffect(() => { setPromo(null) }, [fen])
+  const choosePromo = (role: string | null) => {
+    const p = promo
+    setPromo(null)
+    if (!p) return
+    if (!role) return apply.current() // abgebrochen: Pawn zurück aufs Ausgangsfeld
+    onMoveRef.current?.(`${p.orig}${p.dest}${role}`)
+  }
   const update = () => {
     if (!api.current) return
     if (customDests) {
@@ -177,8 +207,11 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
         events: {
           after: (orig, dest) => {
             const piece = chess?.get(orig as never)
-            const promo = piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1') ? 'q' : ''
-            onMoveRef.current?.(`${orig}${dest}${promo}`)
+            if (piece?.type === 'p' && (dest[1] === '8' || dest[1] === '1')) {
+              setPromo({ orig, dest, color: piece.color })
+              return
+            }
+            onMoveRef.current?.(`${orig}${dest}`)
           },
         },
       },
@@ -242,5 +275,5 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
 
   useEffect(() => { apply.current() }, [fen, orientation, interactive, lastMove, arrows, badge, highlights, customDests])
 
-  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}${onSquare && !interactive ? ' pick-mode' : ''}`} data-fen={fen} onPointerDown={(e) => { if (e.button === 0 && userKnight.length) setUserKnight([]) }}><div ref={el} className="cg-board" /><KnightArrows arrows={[...arrows.filter(isKnightArrow), ...userKnight]} orientation={orientation} /></div>
+  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}${onSquare && !interactive ? ' pick-mode' : ''}`} data-fen={fen} onPointerDown={(e) => { if (e.button === 0 && userKnight.length) setUserKnight([]) }}><div ref={el} className="cg-board" /><KnightArrows arrows={[...arrows.filter(isKnightArrow), ...userKnight]} orientation={orientation} />{promo && <PromoPicker {...promo} orientation={orientation} onPick={choosePromo} />}</div>
 }
