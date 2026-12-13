@@ -548,3 +548,10 @@ th { white-space: nowrap; }
   .train-shell > .shell-head h2 { font-size: 18px; margin-top: 2px !important; margin-bottom: 0; }
   .train-shell > .shell-head .steps-dots { margin-top: 8px; }
 }
+/* Handy: Platz für die feste Tab-Leiste unten (arena.css setzt sonst 16px) */
+@media (max-width: 720px) {
+  .app:has(main .train), .app:has(main .arena) { padding-bottom: 104px; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .train-shell .shell-actions:not(:empty), .train-side .pz-actions, .train-side .tr-actions { bottom: 8px; }
+}
