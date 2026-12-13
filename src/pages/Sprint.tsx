@@ -139,15 +139,17 @@ export function Sprint({ onBack }: { onBack?: () => void }) {
       <div className={`train-board ${flash === 'good' ? 'flash-good' : ''}`}>
         {puzzle && <LineTrainer key={puzzle.id} fen={puzzle.fen} line={puzzle.moves} color={sideOf(puzzle)} acceptAnyMate onResult={onResult} onWrong={onWrong} />}
       </div>
-      <aside className="panel train-side">
-        <div className="sprint-head">
-          <div className="stat"><span className="big">{score}</span><span className="muted">gelöst</span></div>
-          <div className="stat"><span className={`big ${left <= 20 ? 'danger' : ''}`}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</span><span className="muted">Zeit</span></div>
-          <div className="stat"><span className="big lives">{'●'.repeat(LIVES - misses.length)}<span className="lost">{'●'.repeat(misses.length)}</span></span><span className="muted">Leben</span></div>
+      <aside className="panel train-side og-side">
+        {puzzle && <ToMove color={sideOf(puzzle)} task="Finde den besten Zug. Schnell, aber sicher." state={flash} />}
+        <div className="gs-stats sp-stats">
+          <span><b>{score}</b><small>gelöst</small></span>
+          <span><b className={left <= 20 ? 'danger' : ''}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</b><small>Zeit</small></span>
+          <span><b className="lives">{'●'.repeat(LIVES - misses.length)}<span className="lost">{'●'.repeat(misses.length)}</span></b><small>Leben</small></span>
         </div>
-        {puzzle && <h2>{sideOf(puzzle) === 'white' ? 'Weiß' : 'Schwarz'} am Zug</h2>}
         <p className="muted">Ein falscher Zug kostet ein Leben, dann kommt sofort das nächste Puzzle.</p>
-        <button className="secondary" onClick={() => finish(score)}>Beenden</button>
+        <div className="row pz-actions cy-act">
+          <button className="secondary" onClick={() => finish(score)}>Beenden</button>
+        </div>
       </aside>
     </div>
   )
