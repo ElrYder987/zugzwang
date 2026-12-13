@@ -72,7 +72,7 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         <div>
           <button className="link" onClick={() => onOpen({ name: 'home' })}>← Partien</button>
           <h1>Deine Statistik</h1>
-          <p className="muted">{s.all.games} Partien, davon {s.analyzed} analysiert. Punkte: {scorePct(s.all)} %.</p>
+          <p className="muted">{s.all.games} {s.all.games === 1 ? 'Partie' : 'Partien'}, davon {s.analyzed} analysiert. Punkte: {scorePct(s.all)} %.</p>
         </div>
         <div style={{ minWidth: 260, flex: '0 1 360px' }}><Wdl t={s.all} /></div>
       </section>
@@ -242,8 +242,11 @@ function WeekPanel({ lines, focus, onOpen }: { lines: string[]; focus: WeekFocus
       <ul className="tips">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
       {focus && (
         <>
-          <p><b>Fokus für die nächste Woche:</b> {focus.text} <span className="muted">({Math.round(focus.share * 100)} % deiner letzten Fehler)</span></p>
-          <button className="link" onClick={() => onOpen(focus.view)}>{focus.label}</button>
+          <div className="og-current week-focus">
+            <small>Fokus für die nächste Woche · {Math.round(focus.share * 100)} % deiner letzten Fehler</small>
+            <b>{focus.text}</b>
+            <button className="link" onClick={() => onOpen(focus.view)}>{focus.label} →</button>
+          </div>
         </>
       )}
     </section>

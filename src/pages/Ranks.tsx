@@ -75,7 +75,7 @@ export function Ranks() {
                 <div className="rank-tier__head">
                   <h2>{t.name}</h2>
                   {state === 'done' && <span className="rank-tier__tag">✓ geschafft</span>}
-                  {state === 'now' && <span className="rank-tier__tag rank-tier__tag--now">📍 Du bist hier</span>}
+                  {state === 'now' && <span className="rank-tier__tag rank-tier__tag--now">Du bist hier</span>}
                   {state === 'locked' && <span className="rank-tier__tag">ab {fmt(xpForLevel(i * 3 + 1))} XP</span>}
                 </div>
                 <p>{t.motto}</p>
