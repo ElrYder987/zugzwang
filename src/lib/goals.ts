@@ -59,3 +59,29 @@ export function checkGoal(goal: Goal, fen: string, user: 'w' | 'b', movesPlayed:
   if (movesPlayed >= maxMoves) return { state: 'failed', reason: `Nach ${maxMoves} Zügen ist das Ziel nicht erreicht. Versuch es mit einem Plan.` }
   return { state: 'running' }
 }
+
+/** Index des eigenen Zugs mit dem größten Bewertungsverlust. Ohne Bewertungen: der letzte Zug. */
+export function culpritIndex(startCp: number | null, cps: (number | null)[]): number {
+  let best = cps.length - 1
+  let worst = -Infinity
+  let prev = startCp
+  cps.forEach((cp, i) => {
+    if (prev !== null && cp !== null) {
+      const drop = Math.max(-2000, Math.min(2000, prev)) - Math.max(-2000, Math.min(2000, cp))
+      if (drop > worst) {
+        worst = drop
+        best = i
+      }
+    }
+    if (cp !== null) prev = cp
+  })
+  return Math.max(0, best)
+}
+
+/** „+5,2“ aus Sicht des Nutzers. */
+export function fmtCp(cp: number | null): string {
+  if (cp === null) return '?'
+  if (Math.abs(cp) >= 9000) return cp > 0 ? 'Matt für dich' : 'Matt gegen dich'
+  const v = (cp / 100).toFixed(1).replace('.', ',')
+  return cp > 0 ? `+${v}` : v
+}
