@@ -4,7 +4,7 @@ import { Chessground } from '@lichess-org/chessground'
 import type { Api } from '@lichess-org/chessground/api'
 import type { DrawShape } from '@lichess-org/chessground/draw'
 import type { Key } from '@lichess-org/chessground/types'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { playSound, soundForFen } from '../lib/sound'
 import '@lichess-org/chessground/assets/chessground.base.css'
 import '@lichess-org/chessground/assets/chessground.brown.css'
@@ -51,6 +51,12 @@ function legalDests(chess: Chess): Map<Key, Key[]> {
 const BRUSH: Record<Arrow['color'], string> = { green: 'green', red: 'red', blue: 'blue', yellow: 'yellow' }
 // Farben wie die Chessground-Pinsel, damit Springerpfeile genauso aussehen wie die geraden Pfeile.
 const BRUSH_COLOR: Record<Arrow['color'], string> = { green: '#15781B', red: '#882020', blue: '#003088', yellow: '#e68f00' }
+
+/** Pinsel eines selbst gezeichneten Pfeils (Rechtsklick, mit Shift/Alt andere Farben) als Pfeilfarbe. */
+function colorOfBrush(brush: string | undefined): Arrow['color'] {
+  const b = (brush ?? 'green').toLowerCase()
+  return b.includes('red') ? 'red' : b.includes('blue') ? 'blue' : b.includes('yellow') ? 'yellow' : 'green'
+}
 
 /** Springerzug? Dann zeichnen wir den Pfeil als L wie auf chess.com. */
 export function isKnightArrow(a: Arrow): boolean {
@@ -101,6 +107,28 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
   const onSquareRef = useRef(onSquare)
 
   const apply = useRef<() => void>(() => {})
+  // Selbst gezeichnete Pfeile mit L-Form zeichnen wir selbst (eckig), Chessground bekommt nur die geraden.
+  const [userKnight, setUserKnight] = useState<Arrow[]>([])
+  const onDrawRef = useRef<(shapes: DrawShape[]) => void>(() => {})
+  onDrawRef.current = (shapes) => {
+    const isK = (sh: DrawShape) => !!sh.dest && isKnightArrow({ from: sh.orig, to: sh.dest, color: 'green' })
+    const knights = shapes.filter(isK)
+    if (!knights.length) return
+    setUserKnight((list) => {
+      let next = [...list]
+      for (const k of knights) {
+        const color = colorOfBrush(k.brush)
+        const same = next.find((x) => x.from === k.orig && x.to === k.dest)
+        next = next.filter((x) => !(x.from === k.orig && x.to === k.dest))
+        // Gleicher Pfeil in gleicher Farbe nochmal: entfernen (wie Chessground), sonst hinzufügen oder umfärben
+        if (!same || same.color !== color) next.push({ from: k.orig, to: k.dest!, color })
+      }
+      return next
+    })
+    api.current?.setShapes(shapes.filter((sh) => !isK(sh)))
+  }
+  // Neue Stellung: eigene Pfeile weg, wie bei Chessground nach einem Zug
+  useEffect(() => { setUserKnight([]) }, [fen])
   const update = () => {
     if (!api.current) return
     if (customDests) {
@@ -194,7 +222,7 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
   // Brett einmal anlegen und sofort mit dem aktuellen Stand füllen.
   useEffect(() => {
     if (!el.current) return
-    api.current = Chessground(el.current, { coordinates, animation: { enabled: true, duration: 180 } })
+    api.current = Chessground(el.current, { coordinates, animation: { enabled: true, duration: 180 }, drawable: { onChange: (shapes) => onDrawRef.current(shapes) } })
     apply.current()
     // Chessground merkt sich die Brettmaße. Nach Layout-Änderungen (Schriften geladen, Seitenwechsel,
     // Raster passt sich an) neu messen, sonst sitzen Figuren und Markierungen neben den Feldern.
@@ -214,5 +242,5 @@ export function Board({ fen, orientation, interactive = false, onMove, lastMove,
 
   useEffect(() => { apply.current() }, [fen, orientation, interactive, lastMove, arrows, badge, highlights, customDests])
 
-  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}${onSquare && !interactive ? ' pick-mode' : ''}`} data-fen={fen}><div ref={el} className="cg-board" /><KnightArrows arrows={arrows.filter(isKnightArrow)} orientation={orientation} /></div>
+  return <div className={`board-wrap${hidePieces ? ' hide-pieces' : ''}${onSquare && !interactive ? ' pick-mode' : ''}`} data-fen={fen} onPointerDown={(e) => { if (e.button === 0 && userKnight.length) setUserKnight([]) }}><div ref={el} className="cg-board" /><KnightArrows arrows={[...arrows.filter(isKnightArrow), ...userKnight]} orientation={orientation} /></div>
 }
