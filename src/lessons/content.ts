@@ -324,7 +324,7 @@ export const LESSONS: Lesson[] = [
         text: 'Nach 1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6. Was ist jetzt am wichtigsten?',
         fen: 'r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6',
         options: [
-          { text: '6.0-0', correct: true, explain: 'Castling bringt den King in Sicherheit und den Rook ins Spiel.' },
+          { text: '6.O-O', correct: true, explain: 'Castling bringt den King in Sicherheit und den Rook ins Spiel.' },
           { text: '6.Ng5', correct: false, explain: 'Ein Angriff mit nur zwei Figuren, während der King noch in der Mitte steht.' },
           { text: '6.h3', correct: false, explain: 'Manchmal nützlich, aber zuerst kommt die King-Sicherheit.' },
         ],

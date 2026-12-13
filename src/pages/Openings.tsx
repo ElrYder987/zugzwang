@@ -229,7 +229,7 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
   )
 }
 
-/** Abweichung aus einer echten Partie: „In deiner Partie: 4.0-0 statt 4.c3“. */
+/** Abweichung aus einer echten Partie: „In deiner Partie: 4.O-O statt 4.c3“. */
 function SlipNote({ slip }: { slip: Slip }) {
   const no = Math.floor(slip.ply / 2) + 1
   const pre = slip.ply % 2 === 0 ? `${no}.` : `${no}...`
