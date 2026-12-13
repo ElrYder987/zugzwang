@@ -118,7 +118,7 @@ export const MORE_LESSONS: Lesson[] = [
       {
         kind: 'squares',
         text: 'Klicke den **isolierten** weißen Pawn an.',
-        fen: '6k1/pp3ppp/4p3/8/3P4/8/P4PPP/6K1 w - - 0 1',
+        fen: '6k1/pp3ppp/4p3/8/3P4/8/PP3PPP/6K1 w - - 0 1',
         answer: ['d4'],
         success: 'Genau. Auf c- und e-Linie gibt es keine weißen Pawns, d4 steht allein.',
       },

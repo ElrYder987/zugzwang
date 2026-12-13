@@ -68,13 +68,13 @@ function coachSummary(a: GameAnalysis, me: 'white' | 'black', mine: MoveReview[]
   if (a.accuracy >= 85) parts.push('Sehr saubere Partie.')
   else if (a.accuracy >= 70) parts.push('Solide gespielt.')
   else parts.push('Eine wilde Partie.')
-  if (c.brilliant) parts.push(`${c.brilliant}× brillant, stark.`)
-  else if (c.great) parts.push(`${c.great} starke Züge dabei.`)
+  if (c.brilliant) parts.push(c.brilliant === 1 ? 'Ein Brilliant Move!' : `${c.brilliant} Brilliant Moves!`)
+  else if (c.great) parts.push(c.great === 1 ? 'Ein Great Move dabei.' : `${c.great} Great Moves dabei.`)
   if (good) parts.push(`${good} von ${mine.length} Zügen waren bester oder ausgezeichneter Zug.`)
   if (bad.length) {
     const phases = new Set(bad.map((m) => phaseOf(m.fenBefore, m.ply)))
     const phase = phases.size === 1 ? { opening: 'in der Eröffnung', middlegame: 'im Mittelspiel', endgame: 'im Endspiel' }[[...phases][0]] : 'verteilt über die Partie'
-    parts.push(`Die Punkte gingen bei ${bad.length === 1 ? 'einem Blunder' : `${bad.length} Blundern`} verloren, ${phase}.`)
+    parts.push(`Dabei ${bad.length === 1 ? 'ein Blunder' : `${bad.length} Blunder`}, ${phase}.`)
   } else parts.push('Kein einziger Blunder.')
   if (fastBlunders) parts.push(`${fastBlunders === 1 ? 'Ein Fehler kam' : `${fastBlunders} Fehler kamen`} in unter 5 Sekunden: hier hilft der Blunder-Check.`)
   return parts.join(' ')

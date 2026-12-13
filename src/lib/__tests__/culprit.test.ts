@@ -33,3 +33,11 @@ describe('mainThemeName', () => {
     expect(mainThemeName({ themes: ['advantage', 'long'] })).toBe('Taktik')
   })
 })
+
+import { endReason } from '../stats'
+describe('endReason', () => {
+  it('Draw durch Zeit gegen ungenügendes Material ist ein Draw', () => {
+    expect(endReason('[Termination "Game drawn by timeout vs insufficient material"]')).toBe('remis')
+    expect(endReason('[Termination "ElrYder won on time"]')).toBe('zeit')
+  })
+})
