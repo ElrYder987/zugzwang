@@ -311,7 +311,7 @@ th { white-space: nowrap; }
 .op-idea { margin: 4px 0 2px; font-size: 13.5px; line-height: 1.45; color: var(--text-muted); }
 .og-current p { margin: 0; }
 .op-due-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, #f5b83d 14%, transparent); font-size: 14px; }
-.op-due-bar .link { font-weight: 700; }
+.op-due-bar .link { font-weight: 700; white-space: nowrap; padding: 0 !important; color: #f5b83d; flex: none; }
 .op-due { font-style: normal; font-size: 12px; font-weight: 700; color: #f5b83d; }
 .op-groups { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 6px; }
 .op-group-head { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 8px !important; background: none !important; box-shadow: none !important; transform: none !important; color: var(--text); font: 700 14px/1.2 var(--font-sans); text-align: left; border-radius: 8px; }
@@ -533,3 +533,11 @@ th { white-space: nowrap; }
 .ranks-road__track i { background: #81b64c; }
 .home-week__hide { position: absolute; top: 12px; right: 14px; font-size: 13px; } .home-week { position: relative; }
 .ab-book { gap: 2px; } .ab-book .op-idea { font-size: 13px; }
+/* Handy: Hauptaktion bleibt über der Tab-Leiste sichtbar (wie chess.com-App) */
+@media (max-width: 900px) {
+  .train-shell .shell-actions:not(:empty), .train-side .pz-actions, .train-side .tr-actions { position: sticky; bottom: 84px; z-index: 6; background: var(--surface-1); padding-top: 8px; padding-bottom: 8px; }
+}
+@media (max-width: 900px) {
+  .train-shell .shell-actions:not(:empty) { padding-left: 12px; padding-right: 12px; border-radius: 10px; }
+  .train-shell .shell-actions > button { flex: 1; }
+}
