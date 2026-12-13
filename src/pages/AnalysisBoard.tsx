@@ -5,7 +5,7 @@ import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
 import { formatScore } from '../lib/analyze'
 import { loadPosition, positions, pvText, START_FEN } from '../lib/board'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { getEngine } from '../lib/pipeline'
 import type { Evaluation } from '../lib/uci'
 import { negate, winPercent, type Score } from '../lib/winprob'
@@ -116,7 +116,7 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
           {line.length > 1 ? line.slice(1).map((p, i) => (
             <button key={i} className={`board-move ${cursor === i + 1 ? 'on' : ''}`} onClick={() => setCursor(i + 1)}>
               {((start.split(' ')[1] === 'w' ? i : i + 1) % 2 === 0) && <span className="move-no">{Math.floor((start.split(' ')[1] === 'w' ? i : i + 1) / 2) + Number(start.split(' ')[5] ?? 1)}.</span>}
-              {sanDe(p.san ?? '')}
+              {sanShow(p.san ?? '')}
             </button>
           )) : <p className="muted">Zieh beliebige Züge für beide Seiten. Stockfish zeigt die Bewertung und die drei besten Fortsetzungen, der blaue Pfeil den besten Zug.</p>}
         </div>
@@ -147,8 +147,8 @@ function bookInfo(fen: string): { name: string; color: 'white' | 'black'; note: 
 
 function overText(fen: string): string | null {
   const c = new Chess(fen)
-  if (c.isCheckmate()) return `Matt. ${c.turn() === 'w' ? 'Schwarz' : 'Weiß'} gewinnt.`
-  if (c.isStalemate()) return 'Patt. Remis.'
-  if (c.isDraw()) return 'Remis.'
+  if (c.isCheckmate()) return `Checkmate. ${c.turn() === 'w' ? 'Schwarz' : 'Weiß'} gewinnt.`
+  if (c.isStalemate()) return 'Stalemate. Draw.'
+  if (c.isDraw()) return 'Draw.'
   return null
 }

@@ -24,7 +24,7 @@ export function TrainingHub({ onOpen }: { onOpen: (v: View) => void }) {
       title: 'Lernen',
       items: [
         { view: { name: 'path' }, piece: 'wK', title: 'Lernpfad', text: next ? `Kapitel ${next.index + 1}: ${next.chapter.title}` : 'Alle Kapitel bestanden', meta: next ? `Als Nächstes: ${nodeTitle(next.node)}` : undefined, pct: pathPct },
-        { view: { name: 'lessons' }, piece: 'wB', title: 'Lektionen', text: 'Kurze Einheiten zu Taktik, Matt, Endspiel und Strategie.', meta: `${lessonsDone} von ${LESSONS.length} geschafft` },
+        { view: { name: 'lessons' }, piece: 'wB', title: 'Lektionen', text: 'Kurze Einheiten zu Taktik, Checkmate, Endspiel und Strategie.', meta: `${lessonsDone} von ${LESSONS.length} geschafft` },
       ],
     },
     {

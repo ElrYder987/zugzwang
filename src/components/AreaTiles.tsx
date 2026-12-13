@@ -13,7 +13,7 @@ export type Area = 'fehler' | 'taktik' | 'eroeffnung' | 'endspiel' | 'brettblick
 
 export const VISION_ROTATION = ['threat', 'hanging', 'cct', 'blind', 'threat', 'calc', 'knight', 'cct', 'memory', 'threat', 'blind', 'coords', 'calc', 'colors', 'eval'] as const
 const VISION_NAMES: Record<(typeof VISION_ROTATION)[number], string> = {
-  threat: 'Was droht?', cct: 'Schach & Schlag', blind: 'Blindpartie', calc: 'Vorausrechnen', hanging: 'Hängende Figuren', coords: 'Koordinaten', knight: 'Springer-Wege', memory: 'Stellungsgedächtnis', colors: 'Feldfarben', eval: 'Bewertung schätzen',
+  threat: 'Was droht?', cct: 'Check & Schlag', blind: 'Blindpartie', calc: 'Vorausrechnen', hanging: 'Hanging Pieces', coords: 'Koordinaten', knight: 'Knight-Wege', memory: 'Stellungsgedächtnis', colors: 'Feldfarben', eval: 'Bewertung schätzen',
 }
 
 export function dayNumber() {
@@ -68,7 +68,7 @@ export function AreaTiles({ state, onPick }: { state: TrainingState; onPick: (a:
     { area: 'fehler', name: 'Meine Fehler', count: state.mistakesDue ? `${state.mistakesDue} für heute` : 'Nichts fällig' },
     { area: 'taktik', name: 'Taktik', count: `Wertung ${Math.round(state.stats?.rating ?? 900)}` },
     { area: 'eroeffnung', name: 'Eröffnungen', count: state.openingDue ? `${state.openingDue} wiederholen` : `${state.openingNew} zu lernen` },
-    { area: 'endspiel', name: 'Matt & Endspiel', count: `Lektion ${state.endgameIndex} von ${state.endgameTotal}` },
+    { area: 'endspiel', name: 'Checkmate & Endspiel', count: `Lektion ${state.endgameIndex} von ${state.endgameTotal}` },
     { area: 'brettblick', name: 'Brettblick', count: '2 Minuten' },
   ]
   return (

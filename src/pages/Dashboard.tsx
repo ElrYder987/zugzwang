@@ -134,7 +134,7 @@ export function Dashboard({ onOpen }: { onOpen: (v: View) => void }) {
               <tr key={g.id}>
                 <td>{new Date(g.endTime * 1000).toLocaleDateString('de-DE')}</td>
                 <td>{g.opponent}{g.opponentRating ? ` (${g.opponentRating})` : ''}</td>
-                <td className={g.result}>{g.result === 'win' ? 'Sieg' : g.result === 'loss' ? 'Niederlage' : 'Remis'}</td>
+                <td className={g.result}>{g.result === 'win' ? 'Sieg' : g.result === 'loss' ? 'Niederlage' : 'Draw'}</td>
                 <td>{g.analysis ? g.analysis.accuracy.toFixed(1) : '…'}</td>
                 <td>{g.analysis ? g.analysis.counts.blunder : '…'}</td>
                 <td>{g.analysis && <button className="link" onClick={() => onOpen({ name: 'review', gameId: g.id })}>Analyse</button>}</td>

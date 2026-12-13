@@ -12,8 +12,8 @@ import { useKeys } from '../lib/useKeys'
 
 const GROUPS: { title: string; themes: string[] }[] = [
   { title: 'Grundmotive', themes: ['hangingPiece', 'fork', 'pin', 'skewer', 'discoveredAttack', 'trappedPiece', 'xRayAttack'] },
-  { title: 'Matt finden', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'doubleCheck', 'exposedKing', 'kingsideAttack'] },
-  { title: 'Mattmuster', themes: ['smotheredMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'hookMate', 'dovetailMate'] },
+  { title: 'Checkmate finden', themes: ['mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'doubleCheck', 'exposedKing', 'kingsideAttack'] },
+  { title: 'Mate-Muster', themes: ['smotheredMate', 'anastasiaMate', 'arabianMate', 'bodenMate', 'hookMate', 'dovetailMate'] },
   { title: 'Fortgeschritten', themes: ['deflection', 'attraction', 'sacrifice', 'capturingDefender', 'intermezzo', 'quietMove', 'clearance', 'defensiveMove', 'zugzwang'] },
   { title: 'Nach Phase', themes: ['opening', 'middlegame', 'endgame', 'pawnEndgame', 'rookEndgame', 'queenEndgame', 'knightEndgame', 'bishopEndgame', 'advancedPawn', 'promotion'] },
 ]
@@ -25,17 +25,17 @@ const THEME_TEXT: Record<string, string> = {
   skewer: 'Die wertvolle Figur muss weg, dahinter fällt eine andere.',
   discoveredAttack: 'Eine Figur zieht weg und öffnet die Linie für eine andere.',
   trappedPiece: 'Eine Figur hat kein sicheres Feld mehr.',
-  mateIn1: 'Ein Zug, und der König ist matt.',
-  mateIn2: 'Zwei Züge bis Matt. Schach zuerst prüfen.',
-  mateIn3: 'Drei Züge bis Matt. Rechne alle Antworten durch.',
-  backRankMate: 'Der König steckt hinter seinen eigenen Bauern fest.',
-  doubleCheck: 'Zwei Figuren geben gleichzeitig Schach. Nur der König kann ziehen.',
+  mateIn1: 'Ein Zug, und es ist Checkmate.',
+  mateIn2: 'Zwei Züge bis Checkmate. Check zuerst prüfen.',
+  mateIn3: 'Drei Züge bis Checkmate. Rechne alle Antworten durch.',
+  backRankMate: 'Der King steckt hinter seinen eigenen Pawns fest.',
+  doubleCheck: 'Zwei Figuren geben gleichzeitig Check. Nur der King kann ziehen.',
   deflection: 'Lenk den Verteidiger von seiner Aufgabe ab.',
-  attraction: 'Lock den König oder eine Figur auf ein schlechtes Feld.',
+  attraction: 'Lock den King oder eine Figur auf ein schlechtes Feld.',
   sacrifice: 'Gib Material, um mehr zu bekommen.',
   defensiveMove: 'Finde den Zug, der die Drohung des Gegners stoppt.',
   endgame: 'Wenig Material, jeder Zug zählt.',
-  promotion: 'Bring einen Bauern durch zur Dame.',
+  promotion: 'Bring einen Pawn durch zur Queen.',
 }
 
 function Overview({ index, stats, onStart }: { index: Record<string, number>; stats: PuzzleStats | null; onStart: (t: string) => void }) {

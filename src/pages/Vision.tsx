@@ -12,7 +12,7 @@ import { loadTheme, type Puzzle } from '../lib/puzzles'
 import { LINES } from '../lib/openings'
 import { forcingMoves, trackPieces, isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
 import { winPercent } from '../lib/winprob'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 
 type Drill = 'threat' | 'cct' | 'blind' | 'calc' | 'coords' | 'colors' | 'knight' | 'hanging' | 'memory' | 'eval'
 
@@ -20,12 +20,12 @@ type Drill = 'threat' | 'cct' | 'blind' | 'calc' | 'coords' | 'colors' | 'knight
 export const DRILLS: { id: Drill; title: string; text: string }[] = [
   { id: 'threat', title: 'Was droht?', text: 'Du hast gerade gezogen. Finde die stärkste Antwort deines Gegners, bevor er sie spielt.' },
   { id: 'blind', title: 'Blindpartie', text: 'Nur Züge als Text, das Brett bleibt in der Grundstellung. Wo steht die Figur jetzt?' },
-  { id: 'calc', title: 'Vorausrechnen', text: 'Matt in 2: Das Brett bewegt sich nicht mit. Spiel die ganze Lösung im Kopf.' },
-  { id: 'cct', title: 'Schach & Schlag', text: 'Finde alle Schachgebote und Schlagzüge. Die Gewohnheit, die Blunder verhindert.' },
+  { id: 'calc', title: 'Vorausrechnen', text: 'Mate in 2: Das Brett bewegt sich nicht mit. Spiel die ganze Lösung im Kopf.' },
+  { id: 'cct', title: 'Check & Schlag', text: 'Finde alle Checks und Schlagzüge. Die Gewohnheit, die Blunder verhindert.' },
   { id: 'coords', title: 'Koordinaten', text: 'Klicke so schnell wie möglich das genannte Feld. 30 Sekunden.' },
   { id: 'colors', title: 'Feldfarbe', text: 'Hell oder dunkel? Ohne Brett, nur im Kopf. 30 Sekunden.' },
-  { id: 'knight', title: 'Springer-Wege', text: 'Bring den Springer auf kürzestem Weg ans Ziel. Ab Runde 4 lauert eine Dame.' },
-  { id: 'hanging', title: 'Gefahren-Scan', text: 'Finde alle hängenden Figuren beider Farben in echten Partiestellungen.' },
+  { id: 'knight', title: 'Knight-Wege', text: 'Bring den Knight auf kürzestem Weg ans Ziel. Ab Runde 4 lauert eine Queen.' },
+  { id: 'hanging', title: 'Gefahren-Scan', text: 'Finde alle Hanging Pieces beider Farben in echten Partiestellungen.' },
   { id: 'memory', title: 'Stellungsgedächtnis', text: 'Präg dir die Stellung ein. Dann verschwinden die Figuren.' },
   { id: 'eval', title: 'Bewertung schätzen', text: 'Wer steht besser? Trainiert dein Stellungsgefühl.' },
 ]
@@ -279,7 +279,7 @@ function KnightRoutes({ onDone, onBack }: DrillProps) {
   const onMove = (uci: string) => {
     const to = uci.slice(2, 4)
     if (state.forbidden.has(to)) {
-      setMessage('Die Dame schlägt deinen Springer! Zurück zum Start dieser Runde.')
+      setMessage('Die Queen schlägt deinen Knight! Zurück zum Start dieser Runde.')
       setPos(state.from)
       setMoves((m) => m + 1)
       return
@@ -312,9 +312,9 @@ function KnightRoutes({ onDone, onBack }: DrillProps) {
       </div>
       <aside className="panel train-side">
         <p className="muted">Runde {round + 1} von {ROUNDS}</p>
-        <h2>Springer nach {state.to}</h2>
+        <h2>Knight nach {state.to}</h2>
         <p>Kürzester Weg: <strong>{state.optimal} Züge</strong>. Bisher: {moves}.</p>
-        {state.queen && <p className="muted">Lande nie auf einem Feld, das die Dame auf {state.queen} angreift. Die Felder sind nicht markiert, stell sie dir vor.</p>}
+        {state.queen && <p className="muted">Lande nie auf einem Feld, das die Queen auf {state.queen} angreift. Die Felder sind nicht markiert, stell sie dir vor.</p>}
         {message && <div className="feedback"><p>{message}</p></div>}
       </aside>
     </div>
@@ -377,8 +377,8 @@ function ThreatDrill({ onDone, onBack }: DrillProps) {
     return c.isCheckmate()
   }
   const correct = answer ? isCorrect(answer) : false
-  const bestSan = (() => { const c = new Chess(fen); try { return sanDe(c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san) } catch { return best } })()
-  const mySan = (() => { const c = new Chess(p.fen); try { return sanDe(c.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] }).san) } catch { return '' } })()
+  const bestSan = (() => { const c = new Chess(fen); try { return sanShow(c.move({ from: best.slice(0, 2), to: best.slice(2, 4), promotion: best[4] }).san) } catch { return best } })()
+  const mySan = (() => { const c = new Chess(p.fen); try { return sanShow(c.move({ from: p.moves[0].slice(0, 2), to: p.moves[0].slice(2, 4), promotion: p.moves[0][4] }).san) } catch { return '' } })()
   const play = (uci: string) => {
     if (answer) return
     setAnswer(uci)
@@ -405,10 +405,10 @@ function ThreatDrill({ onDone, onBack }: DrillProps) {
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N} · Treffer {score}</p>
         <h2>Du hast {mySan} gespielt. Was droht jetzt?</h2>
-        <p>Zieh für deinen Gegner. Welche Antwort bestraft deinen Zug am härtesten? Denk an Schach, Schlagzüge und Angriffe auf ungedeckte Figuren.</p>
+        <p>Zieh für deinen Gegner. Welche Antwort bestraft deinen Zug am härtesten? Denk an Check, Schlagzüge und Angriffe auf ungedeckte Figuren.</p>
         {answer && (
           <div className={`feedback ${correct ? 'good' : 'bad'}`}>
-            <p>{correct ? `Genau. ${bestSan} hätte dich erwischt. Diese Frage vor jedem Zug spart dir die meisten Punkte.` : `Die Strafe wäre ${bestSan} gewesen (grüner Pfeil). Vor jedem Zug: Was kann der Gegner danach schlagen oder mit Schach machen?`}</p>
+            <p>{correct ? `Genau. ${bestSan} hätte dich erwischt. Diese Frage vor jedem Zug spart dir die meisten Punkte.` : `Die Strafe wäre ${bestSan} gewesen (grüner Pfeil). Vor jedem Zug: Was kann der Gegner danach schlagen oder mit Check machen?`}</p>
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
@@ -462,7 +462,7 @@ function CctDrill({ onDone, onBack }: DrillProps) {
     ...(checked ? all.filter((m) => !found.includes(m.uci)).map((m) => ({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), color: 'yellow' as const })) : []),
   ]
   const missed = all.filter((m) => !found.includes(m.uci))
-  const sanOf = (u: string) => sanDe(all.find((m) => m.uci === u)?.san ?? u)
+  const sanOf = (u: string) => sanShow(all.find((m) => m.uci === u)?.san ?? u)
   return (
     <div className="train">
       <div className="train-board">
@@ -470,14 +470,14 @@ function CctDrill({ onDone, onBack }: DrillProps) {
       </div>
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {positions.length} · {me === 'white' ? 'Weiß' : 'Schwarz'} am Zug</p>
-        <h2>Finde alle Schachs und Schlagzüge</h2>
+        <h2>Finde alle Checks und Schlagzüge</h2>
         <p>Zieh jeden einzeln auf dem Brett. Gefundene bleiben als grüner Pfeil stehen. Gute Spieler machen diesen Scan vor jedem Zug, für sich und für den Gegner.</p>
         <p className="muted">Gefunden: {found.length ? found.map(sanOf).join(', ') : 'noch keiner'}{wrong.length ? ` · Daneben: ${wrong.length}` : ''}</p>
         {!checked ? (
           <button className="primary" onClick={check}><span className="emo">✅</span>Ich hab alle</button>
         ) : (
           <div className={`feedback ${!missed.length && !wrong.length ? 'good' : 'bad'}`}>
-            <p>{!missed.length ? (wrong.length ? 'Alle gefunden, aber auch ein paar ruhige Züge probiert.' : `Perfekt, alle ${all.length} gefunden.`) : `Übersehen (gelb): ${missed.map((m) => sanDe(m.san)).join(', ')}.`}</p>
+            <p>{!missed.length ? (wrong.length ? 'Alle gefunden, aber auch ein paar ruhige Züge probiert.' : `Perfekt, alle ${all.length} gefunden.`) : `Übersehen (gelb): ${missed.map((m) => sanShow(m.san)).join(', ')}.`}</p>
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
@@ -521,7 +521,7 @@ function HangingScan({ onDone, onBack }: DrillProps) {
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N} · {turn} am Zug</p>
         <h2>Welche Figuren hängen?</h2>
-        <p>Beide Farben. Hängend heißt: angegriffen und ungedeckt, oder von einer billigeren Figur angegriffen. Bauern und Könige zählen nicht.</p>
+        <p>Beide Farben. Hängend heißt: angegriffen und ungedeckt, oder von einer billigeren Figur angegriffen. Pawns und Kings zählen nicht.</p>
         {!checked ? (
           <button className="primary" onClick={() => { setChecked(true); if (correct) setScore((s) => s + 1) }}>Prüfen</button>
         ) : (
@@ -535,7 +535,7 @@ function HangingScan({ onDone, onBack }: DrillProps) {
   )
 }
 
-const PIECE_NAMES: Record<string, string> = { k: 'König', q: 'Dame', r: 'Turm', b: 'Läufer', n: 'Springer', p: 'Bauer' }
+const PIECE_NAMES: Record<string, string> = { k: 'King', q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight', p: 'Pawn' }
 
 function Memory({ onDone, onBack }: DrillProps) {
   const N = 6
@@ -593,7 +593,7 @@ function Memory({ onDone, onBack }: DrillProps) {
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N}</p>
         {phase === 'look' && <><h2>Präg dir die Stellung ein</h2><p>6 Sekunden. Wo stehen die Figuren?</p></>}
-        {phase !== 'look' && <h2>Wo stand {question.label.endsWith('Dame') ? 'die' : 'der'} {question.label}?</h2>}
+        {phase !== 'look' && <h2>Wo stand {question.label.endsWith('Queen') ? 'die' : 'der'} {question.label}?</h2>}
         {phase === 'answered' && (
           <div className={`feedback ${last === question.square ? 'good' : 'bad'}`}>
             <p>{last === question.square ? 'Richtig!' : `Er stand auf ${question.square}.`}</p>
@@ -640,7 +640,7 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N} · {positions[i].split(' ')[1] === 'w' ? 'Weiß' : 'Schwarz'} am Zug</p>
         <h2>Wer steht besser?</h2>
-        <p className="muted">Zähle Material, prüfe Drohungen und Königssicherheit.</p>
+        <p className="muted">Zähle Material, prüfe Drohungen und King-Sicherheit.</p>
         <div className="choices">
           {OPTIONS.map((o, k) => (
             <button key={k} disabled={guess !== null || !truth} className={`choice ${guess !== null && truth ? (k === truth.cat ? 'right' : k === guess ? 'wrong' : '') : ''}`} onClick={() => { setGuess(k); if (truth && k === truth.cat) setScore((s) => s + 1) }}>{o}</button>
@@ -698,7 +698,7 @@ function BlindDrill({ onDone, onBack }: DrillProps) {
   }
   const highlights: Record<string, string> = { [round.start]: 'hl-pick' }
   if (answer) { highlights[round.end] = 'hl-good'; if (answer !== round.end) highlights[answer] = 'hl-bad' }
-  const text = round.moves.map((m, k) => (k % 2 === 0 ? `${k / 2 + 1}. ${sanDe(m)}` : sanDe(m))).join(' ')
+  const text = round.moves.map((m, k) => (k % 2 === 0 ? `${k / 2 + 1}. ${sanShow(m)}` : sanShow(m))).join(' ')
   return (
     <div className="train">
       <div className="train-board">
@@ -735,7 +735,7 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
   const [score, setScore] = useState(0)
   const [finished, setFinished] = useState(false)
   if (!puzzles) return <p className="muted">Lade Aufgaben …</p>
-  if (finished || !puzzles.length) return <Result score={score} label={`von ${puzzles.length} Matts im Kopf gefunden`} onAgain={onBack} onBack={onBack} />
+  if (finished || !puzzles.length) return <Result score={score} label={`von ${puzzles.length} Mates im Kopf gefunden`} onAgain={onBack} onBack={onBack} />
   const p = puzzles[i]
   const shown = playUci(p.fen, p.moves[0])!.after
   const me: 'white' | 'black' = new Chess(shown).turn() === 'w' ? 'white' : 'black'
@@ -743,7 +743,7 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
   let hidden = shown
   for (let k = 1; k < ply; k++) hidden = playUci(hidden, p.moves[k])!.after
   const sanList: string[] = []
-  { let f = shown; for (let k = 1; k < ply; k++) { const m = playUci(f, p.moves[k])!; sanList.push(sanDe(m.san)); f = m.after } }
+  { let f = shown; for (let k = 1; k < ply; k++) { const m = playUci(f, p.moves[k])!; sanList.push(sanShow(m.san)); f = m.after } }
 
   const click = (sq: string) => {
     if (state !== 'run') return
@@ -762,19 +762,19 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
   const next = () => {
     if (i + 1 >= puzzles.length) { setFinished(true); onDone(score) } else { setI(i + 1); setPly(1); setPlayed([]); setFrom(null); setState('run') }
   }
-  const solution = (() => { let f = shown; return p.moves.slice(1).map((u) => { const m = playUci(f, u)!; f = m.after; return sanDe(m.san) }).join(' ') })()
+  const solution = (() => { let f = shown; return p.moves.slice(1).map((u) => { const m = playUci(f, u)!; f = m.after; return sanShow(m.san) }).join(' ') })()
   return (
     <div className="train">
       <div className="train-board">
         <Board fen={state === 'run' ? shown : hidden} orientation={me} highlights={from ? { [from]: 'hl-pick' } : {}} onSquare={click} lastMove={[p.moves[0].slice(0, 2), p.moves[0].slice(2, 4)]} />
       </div>
       <aside className="panel train-side">
-        <p className="muted">Aufgabe {i + 1} von {puzzles.length} · {me === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Matt in 2</p>
+        <p className="muted">Aufgabe {i + 1} von {puzzles.length} · {me === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Mate in 2</p>
         <h2>{ply === 1 ? 'Dein erster Zug?' : 'Und jetzt, im Kopf?'}</h2>
         <p>Klicke erst das Startfeld, dann das Zielfeld. Das Brett zieht <strong>nicht</strong> mit: Den zweiten Zug spielst du aus der Stellung in deinem Kopf.</p>
         {sanList.length > 0 && <p className="blind-moves">Bisher: {sanList.join(' ')}</p>}
-        {state === 'good' && <div className="feedback good"><p>Matt im Kopf gefunden! {played.map(sanDe).join(' ')}</p><button className="primary" onClick={next}>Weiter</button></div>}
-        {state === 'bad' && <div className="feedback bad"><p>{sanDe(played[played.length - 1] ?? '')} war es nicht. Lösung: {solution}</p><button className="primary" onClick={next}>Weiter</button></div>}
+        {state === 'good' && <div className="feedback good"><p>Checkmate im Kopf gefunden! {played.map(sanShow).join(' ')}</p><button className="primary" onClick={next}>Weiter</button></div>}
+        {state === 'bad' && <div className="feedback bad"><p>{sanShow(played[played.length - 1] ?? '')} war es nicht. Lösung: {solution}</p><button className="primary" onClick={next}>Weiter</button></div>}
       </aside>
     </div>
   )

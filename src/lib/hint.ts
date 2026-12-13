@@ -4,7 +4,7 @@
 //   Stufe 3 ist die Lösung selbst und liegt beim Aufrufer.
 import { Chess } from 'chess.js'
 
-const PIECE: Record<string, string> = { p: 'einem Bauern', n: 'dem Springer', b: 'dem Läufer', r: 'dem Turm', q: 'der Dame', k: 'dem König' }
+const PIECE: Record<string, string> = { p: 'einem Pawn', n: 'dem Knight', b: 'dem Bishop', r: 'dem Rook', q: 'der Queen', k: 'dem King' }
 
 export type HintLevel = 1 | 2
 
@@ -27,22 +27,22 @@ export function hintFor(fen: string, uci: string, level: HintLevel = 2): Hint | 
   let motif: string
   let kind: string
   if (c.isCheckmate()) {
-    motif = 'Es gibt ein Matt in einem Zug. Prüfe jedes Schach.'
-    kind = 'Damit ist es Matt.'
+    motif = 'Es gibt ein Mate in 1. Prüfe jeden Check.'
+    kind = 'Damit ist es Checkmate.'
   } else if (mv.promotion) {
-    motif = 'Ein Bauer kann umwandeln.'
-    kind = 'Der Bauer wird umgewandelt.'
+    motif = 'Ein Pawn kann umwandeln.'
+    kind = 'Der Pawn wird umgewandelt.'
   } else if (check && mv.captured) {
-    motif = 'Gesucht ist ein Schlagzug, der zugleich Schach gibt.'
-    kind = 'Der Zug schlägt etwas und gibt Schach.'
+    motif = 'Gesucht ist ein Schlagzug, der zugleich Check gibt.'
+    kind = 'Der Zug schlägt etwas und gibt Check.'
   } else if (check) {
-    motif = 'Gesucht ist ein Zug, der Schach gibt.'
-    kind = 'Der Zug gibt Schach.'
+    motif = 'Gesucht ist ein Zug, der Check gibt.'
+    kind = 'Der Zug gibt Check.'
   } else if (mv.captured) {
     motif = 'Gesucht ist ein Schlagzug. Was steht ungedeckt?'
     kind = 'Der Zug schlägt etwas.'
   } else {
-    motif = 'Es ist ein ruhiger Zug ohne Schlag und ohne Schach. Frag dich: Was droht der Gegner, und was verbessert der Zug?'
+    motif = 'Es ist ein ruhiger Zug ohne Schlag und ohne Check. Frag dich: Was droht der Gegner, und was verbessert der Zug?'
     kind = motif
   }
   const square = uci.slice(0, 2)

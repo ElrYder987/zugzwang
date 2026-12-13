@@ -1,7 +1,7 @@
 // Analysebrett: Stellung aus FEN oder PGN laden, Varianten als UCI-Liste.
 import { Chess } from 'chess.js'
 import { playUci } from './analyze'
-import { sanDe } from './explain'
+import { sanShow } from './explain'
 
 export const START_FEN = new Chess().fen()
 
@@ -43,7 +43,7 @@ export function pvText(fen: string, pv: string[], max = 8): string {
   for (const [i, u] of pv.slice(0, max).entries()) {
     const mv = playUci(pos, u)
     if (!mv) break
-    const san = sanDe(mv.san)
+    const san = sanShow(mv.san)
     out.push(white ? `${num}. ${san}` : i === 0 ? `${num}… ${san}` : san)
     if (!white) num++
     white = !white

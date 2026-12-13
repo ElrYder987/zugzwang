@@ -29,11 +29,11 @@ export function checkGoal(goal: Goal, fen: string, user: 'w' | 'b', movesPlayed:
   const c = new Chess(fen)
   const userToMove = c.turn() === user
   if (c.isCheckmate()) {
-    return userToMove ? { state: 'failed', reason: 'Du bist matt.' } : goal === 'draw' ? { state: 'success', reason: 'Sogar gewonnen!' } : { state: 'success', reason: 'Matt!' }
+    return userToMove ? { state: 'failed', reason: 'Checkmate. Du hast verloren.' } : goal === 'draw' ? { state: 'success', reason: 'Sogar gewonnen!' } : { state: 'success', reason: 'Checkmate!' }
   }
   if (c.isDraw() || c.isStalemate()) {
-    if (goal === 'draw' || goal === 'hold') return { state: 'success', reason: 'Remis gehalten.' }
-    return { state: 'failed', reason: c.isStalemate() ? 'Patt! Achte darauf, dem König immer ein Feld zu lassen.' : 'Remis. Der Gewinn ist weg.' }
+    if (goal === 'draw' || goal === 'hold') return { state: 'success', reason: 'Draw gehalten.' }
+    return { state: 'failed', reason: c.isStalemate() ? 'Stalemate! Achte darauf, dem King immer ein Feld zu lassen.' : 'Draw. Der Gewinn ist weg.' }
   }
   // Vorteil verwerten: aus einer Gewinnstellung einen entscheidenden Vorteil machen.
   if (goal === 'convert') {
@@ -50,12 +50,12 @@ export function checkGoal(goal: Goal, fen: string, user: 'w' | 'b', movesPlayed:
   }
   if (goal === 'draw') {
     if (cp !== null && cp < -300) return { state: 'failed', reason: 'Die Stellung ist jetzt verloren.' }
-    if (movesPlayed >= maxMoves) return { state: 'success', reason: `${maxMoves} Züge gehalten, das Remis steht.` }
+    if (movesPlayed >= maxMoves) return { state: 'success', reason: `${maxMoves} Züge gehalten, das Draw steht.` }
     return { state: 'running' }
   }
   if (cp !== null && cp < 300) return { state: 'failed', reason: 'Der Vorteil ist weg. Versuch es noch einmal.' }
   if ((goal === 'promote' || goal === 'win') && promoted && (cp === null || cp >= 500)) return { state: 'success', reason: 'Umgewandelt, der Gewinn ist sicher.' }
-  if (goal === 'win' && cp !== null && cp >= 9000) return { state: 'success', reason: 'Das Matt ist nicht mehr aufzuhalten.' }
+  if (goal === 'win' && cp !== null && cp >= 9000) return { state: 'success', reason: 'Das Checkmate ist nicht mehr aufzuhalten.' }
   if (movesPlayed >= maxMoves) return { state: 'failed', reason: `Nach ${maxMoves} Zügen ist das Ziel nicht erreicht. Versuch es mit einem Plan.` }
   return { state: 'running' }
 }

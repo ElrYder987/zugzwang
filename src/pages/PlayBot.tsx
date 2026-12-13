@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { EvalBar } from '../components/EvalBar'
-import { sanDe } from '../lib/explain'
+import { sanShow } from '../lib/explain'
 import { analyzeGame, playUci } from '../lib/analyze'
 import { clkComment, fmtClock, TIME_CONTROLS, timeReport, type TimeControl } from '../lib/clock'
 import { BOTS, botLine, botMove, getBotRecord, loadMirrorBot, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
@@ -115,7 +115,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
         const other = side === 'w' ? 'b' : 'w'
         const onlyKing = game.board().flat().filter((p) => p && p.color === other).length === 1
         overRef.current = true
-        if (onlyKing) { setOver('Zeit abgelaufen, aber Remis: Es ist kein Mattmaterial mehr da.'); finishGame(0.5) }
+        if (onlyKing) { setOver('Zeit abgelaufen, aber Draw: Es ist kein Mate-Material mehr da.'); finishGame(0.5) }
         else if (side === userChar) { setOver('Zeit abgelaufen. Verloren.'); finishGame(0) }
         else { setOver(`Zeit abgelaufen bei ${level.name}. Gewonnen!`); finishGame(1) }
       }
@@ -136,7 +136,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     if (overRef.current) return true
     if (!c.isGameOver()) return false
     overRef.current = true
-    const res = c.isCheckmate() ? (c.turn() === userChar ? 'Du wurdest mattgesetzt.' : 'Matt! Du hast gewonnen.') : 'Remis.'
+    const res = c.isCheckmate() ? (c.turn() === userChar ? 'Checkmate. Du hast verloren.' : 'Checkmate! Du hast gewonnen.') : 'Draw.'
     setOver(res)
     addXp(c.isCheckmate() && c.turn() !== userChar ? 40 : 20)
     finishGame(c.isCheckmate() ? (c.turn() === userChar ? 0 : 1) : 0.5)
@@ -278,7 +278,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     game.header('White', color === 'white' ? 'Du' : `Bot ${level.name}`, 'Black', color === 'black' ? 'Du' : `Bot ${level.name}`)
     const id = `local-${Date.now()}`
     const pgn = game.pgn()
-    const result = over?.includes('gewonnen') ? 'win' : over === 'Remis.' ? 'draw' : 'loss'
+    const result = over?.includes('gewonnen') ? 'win' : over === 'Draw.' ? 'draw' : 'loss'
     await db.games.put({ id, url: '', pgn, endTime: Math.floor(Date.now() / 1000), timeClass: 'training', timeControl: '-', color, opponent: `Bot ${level.name}`, opponentRating: level.rating, rating: 0, result, rated: false })
     const analysis = await analyzeGame({ id, pgn, color }, engine)
     await db.games.update(id, { analysis, analyzedAt: Date.now() })
@@ -393,7 +393,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           </div>
         )}
         {myTurn && <button className="secondary" onClick={showThreat}>Was droht der Gegner?</button>}
-        {!over && <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Schach, Schlag, Drohung?</p>}
+        {!over && <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Check, Schlag, Drohung?</p>}
         <MoveList sans={game.history()} />
         {over && timed && myTimes.current.length > 0 && <TimeSummary times={myTimes.current} base={tc.baseMs} left={clock.current[userChar]} firstMoveNo={1} />}
         <div className="row">
@@ -420,8 +420,8 @@ function MoveList({ sans }: { sans: string[] }) {
       {Array.from({ length: Math.ceil(sans.length / 2) }, (_, r) => (
         <li key={r} className={r === Math.ceil(sans.length / 2) - 1 ? 'last' : ''}>
           <span className="move-no">{r + 1}.</span>
-          <span>{sanDe(sans[2 * r])}</span>
-          <span>{sans[2 * r + 1] ? sanDe(sans[2 * r + 1]) : ''}</span>
+          <span>{sanShow(sans[2 * r])}</span>
+          <span>{sans[2 * r + 1] ? sanShow(sans[2 * r + 1]) : ''}</span>
         </li>
       ))}
     </ol>

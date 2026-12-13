@@ -9,16 +9,16 @@ describe('Brettblick', () => {
     expect(isLight('e4')).toBe(true)
     expect(isLight('d4')).toBe(false)
   })
-  it('kennt Springerzüge', () => {
+  it('kennt Knight-Züge', () => {
     expect(knightMoves('a1').sort()).toEqual(['b3', 'c2'])
     expect(knightMoves('e4')).toHaveLength(8)
   })
-  it('findet kürzeste Springerwege', () => {
+  it('findet kürzeste Knight-Wege', () => {
     expect(knightDistance('a1', 'b3')).toBe(1)
     expect(knightDistance('a1', 'h8')).toBe(6)
     expect(knightDistance('a1', 'b2')).toBe(4)
   })
-  it('meidet von der Dame angegriffene Felder', () => {
+  it('meidet von der Queen angegriffene Felder', () => {
     const forbidden = queenAttacks('d4')
     expect(forbidden.has('d8')).toBe(true)
     expect(knightDistance('b1', 'g8', forbidden)).toBeGreaterThanOrEqual(knightDistance('b1', 'g8'))
@@ -33,7 +33,7 @@ describe('Brettblick', () => {
 })
 
 describe('Blindpartie', () => {
-  it('verfolgt Figuren inklusive Rochade und Schlagen', () => {
+  it('verfolgt Figuren inklusive Castling und Schlagen', () => {
     const t = trackPieces(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'O-O', 'Nxe4'])
     const find = (start: string) => t.find((x) => x.start === start)
     expect(find('g1')?.end).toBe('f3')

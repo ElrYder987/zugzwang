@@ -7,12 +7,12 @@ const ROMAN = ['I', 'II', 'III']
 const piece = (p: string) => `${import.meta.env.BASE_URL}pieces/celtic/${p}.svg`
 
 const TIERS: { name: string; art: string; color: string; motto: string }[] = [
-  { name: 'Bauer', art: 'wP', color: 'var(--area-brettblick)', motto: 'Jeder fängt hier an. Regeln sitzen, jetzt kommt der Blick fürs Brett.' },
-  { name: 'Springer', art: 'wN', color: 'var(--area-taktik)', motto: 'Du siehst Gabeln und hängende Figuren immer öfter.' },
-  { name: 'Läufer', art: 'wB', color: 'var(--area-eroeffnung)', motto: 'Lange Diagonalen, klare Eröffnungen, weniger Patzer.' },
-  { name: 'Turm', art: 'wR', color: 'var(--area-endspiel)', motto: 'Offene Linien und saubere Endspiele.' },
-  { name: 'Dame', art: 'wQ', color: 'var(--area-fehler)', motto: 'Kombinationen über mehrere Züge werden normal.' },
-  { name: 'König', art: 'wK', color: 'var(--brass)', motto: 'Fast oben. Du spielst mit Plan statt mit Hoffnung.' },
+  { name: 'Pawn', art: 'wP', color: 'var(--area-brettblick)', motto: 'Jeder fängt hier an. Regeln sitzen, jetzt kommt der Blick fürs Brett.' },
+  { name: 'Knight', art: 'wN', color: 'var(--area-taktik)', motto: 'Du siehst Forks und Hanging Pieces immer öfter.' },
+  { name: 'Bishop', art: 'wB', color: 'var(--area-eroeffnung)', motto: 'Lange Diagonalen, klare Eröffnungen, weniger Patzer.' },
+  { name: 'Rook', art: 'wR', color: 'var(--area-endspiel)', motto: 'Offene Linien und saubere Endspiele.' },
+  { name: 'Queen', art: 'wQ', color: 'var(--area-fehler)', motto: 'Kombinationen über mehrere Züge werden normal.' },
+  { name: 'King', art: 'wK', color: 'var(--brass)', motto: 'Fast oben. Du spielst mit Plan statt mit Hoffnung.' },
 ]
 
 const WAYS: { emo: string; what: string; xp: string }[] = [

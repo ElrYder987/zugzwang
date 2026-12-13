@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { forcingMoves } from '../vision'
 
 describe('forcingMoves', () => {
-  it('findet Schach und Schlag', () => {
-    // Weiß: Dh5 kann f7 schlagen (mit Schach), Lc4 nichts zu schlagen
+  it('findet Check und Schlag', () => {
+    // Weiß: Qh5 kann f7 schlagen (mit Schach), Bc4 nichts zu schlagen
     const fen = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 2 3'
     const m = forcingMoves(fen)
     const sans = m.map((x) => x.san)

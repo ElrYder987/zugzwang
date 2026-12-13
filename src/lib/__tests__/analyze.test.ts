@@ -5,7 +5,7 @@ import { createNodeEngine } from './nodeEngine'
 const engine = createNodeEngine()
 afterAll(() => engine.terminate())
 
-// Schäfermatt: Schwarz übersieht mit 3...Sf6?? das Matt auf f7.
+// Schäfermatt: Schwarz übersieht mit 3...Nf6?? das Matt auf f7.
 const PGN = `[Event "Test"]
 [White "Gegner"]
 [Black "ElrYder"]

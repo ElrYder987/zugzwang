@@ -115,7 +115,7 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
         <>
           <Text text={step.text} />
           <p className="muted">Du spielst {color === 'white' ? 'Weiß' : 'Schwarz'}.</p>
-          {!result && wrong > 0 && <div className="feedback bad"><p>Noch nicht. {step.hint ?? 'Schau nach Schachs, Schlägen und Drohungen.'}</p></div>}
+          {!result && wrong > 0 && <div className="feedback bad"><p>Noch nicht. {step.hint ?? 'Schau nach Checks, Schlägen und Drohungen.'}</p></div>}
           {!result && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
           {result && <div className={`feedback ${result.clean ? 'good' : ''}`}><Text text={step.success} /></div>}
           <div className="row">

@@ -7,8 +7,8 @@ import { classify, moveAccuracy, negate, winForMover, winPercent, type Score, ty
 
 export type MistakeKind =
   | 'hanging' // Material eingestellt: der Gegner kann direkt etwas schlagen
-  | 'allowed_mate' // ein Matt zugelassen
-  | 'missed_mate' // ein eigenes Matt verpasst
+  | 'allowed_mate' // ein Checkmate zugelassen
+  | 'missed_mate' // ein eigenes Checkmate verpasst
   | 'missed_punish' // einen Fehler des Gegners nicht bestraft
   | 'other' // sonstiger Stellungsfehler
 
@@ -266,8 +266,8 @@ export async function analyzeGame(
 
 export const KIND_TEXT: Record<MistakeKind, string> = {
   hanging: 'Material eingestellt',
-  allowed_mate: 'Matt zugelassen',
-  missed_mate: 'Matt verpasst',
+  allowed_mate: 'Checkmate zugelassen',
+  missed_mate: 'Checkmate verpasst',
   missed_punish: 'Gegnerfehler nicht bestraft',
   other: 'Stellungsfehler',
 }

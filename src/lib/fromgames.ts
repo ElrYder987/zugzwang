@@ -35,7 +35,7 @@ export function findScenarios(games: StoredGame[]): Scenario[] {
     if (g.result !== 'win') {
       const hit = mine.find((m) => myWin(g, m.winWhite) >= 85 && myWin(g, m.winWhite) <= 97)
       if (hit) {
-        const end = g.result === 'draw' ? 'endete aber Remis' : 'ging aber verloren'
+        const end = g.result === 'draw' ? 'endete aber mit einem Draw' : 'ging aber verloren'
         out.push({ id: `${g.id}-c`, gameId: g.id, kind: 'convert', fen: hit.fenAfter, ply: hit.ply + 1, win: myWin(g, hit.winWhite), opponent: g.opponent, date: g.endTime, result: g.result, story: `Hier standest du klar auf Gewinn, die Partie ${end}.` })
       }
     }
