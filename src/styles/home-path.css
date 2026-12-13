@@ -529,3 +529,5 @@ th { white-space: nowrap; }
 .pz-actions.cy-act { grid-template-columns: 1fr; }
 .cy-play .pz-count { margin-top: 0 !important; order: 0; }
 .dp-date { margin: 0; }
+@media (max-width: 560px) { .skill-row { grid-template-columns: 1fr 32px; grid-template-areas: "name val" "bar bar" "detail detail"; row-gap: 4px; } }
+.ranks-road__track i { background: #81b64c; }
