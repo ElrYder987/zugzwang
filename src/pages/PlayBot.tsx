@@ -354,7 +354,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   const clockFor = (c: 'w' | 'b') => (!over && game.turn() === c ? clock.current[c] - (Date.now() - turnStart.current) : clock.current[c])
   return (
     <div className="train">
-      <div className="train-board play-board">
+      <div className={`train-board play-board ${over ? "is-over" : ""}`}>
         <PlayerLine
           avatar={<span className="player-avatar bot-avatar" style={{ ['--hue' as string]: level.hue }}>{level.name.replace(/^(Opa|Frau|Professor) /, '')[0]}</span>}
           name={level.name}
