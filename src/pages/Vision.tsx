@@ -324,12 +324,21 @@ function KnightRoutes({ onDone, onBack }: DrillProps) {
   )
 }
 
+/** Letzter Zug, der zu einer Übungsstellung geführt hat (für die Markierung auf dem Brett). */
+const LAST_MOVE = new Map<string, [string, string]>()
+const lastOf = (fen: string) => LAST_MOVE.get(fen) ?? null
+
 function usePuzzlePositions(theme: string, n: number) {
   const [list, setList] = useState<string[] | null>(null)
   useEffect(() => {
     loadTheme(theme).then((ps: Puzzle[]) => {
       const shuffled = [...ps].sort(() => Math.random() - 0.5).slice(0, n)
-      setList(shuffled.map((p) => playUci(p.fen, p.moves[0])?.after ?? p.fen))
+      setList(shuffled.map((p) => {
+        const m = playUci(p.fen, p.moves[0])
+        if (!m) return p.fen
+        LAST_MOVE.set(m.after, [m.from, m.to])
+        return m.after
+      }))
     })
   }, [theme, n])
   return list
@@ -470,7 +479,7 @@ function CctDrill({ onDone, onBack }: DrillProps) {
   return (
     <div className="train">
       <div className="train-board">
-        <Board key={`${i}-${found.length}-${wrong.length}-${checked}`} fen={fen} orientation={me} interactive={!checked} onMove={play} arrows={arrows} />
+        <Board key={`${i}-${found.length}-${wrong.length}-${checked}`} fen={fen} orientation={me} interactive={!checked} onMove={play} arrows={arrows} lastMove={lastOf(fen)} />
       </div>
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {positions.length} · {me === 'white' ? 'Weiß' : 'Schwarz'} am Zug</p>
@@ -520,7 +529,7 @@ function HangingScan({ onDone, onBack }: DrillProps) {
   return (
     <div className="train">
       <div className="train-board">
-        <Board fen={fen} orientation="white" highlights={highlights} onSquare={(sq) => !checked && setPicked((p) => (p.includes(sq) ? p.filter((x) => x !== sq) : [...p, sq]))} />
+        <Board fen={fen} orientation="white" lastMove={lastOf(fen)} highlights={highlights} onSquare={(sq) => !checked && setPicked((p) => (p.includes(sq) ? p.filter((x) => x !== sq) : [...p, sq]))} />
       </div>
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N} · {turn} am Zug</p>
@@ -653,7 +662,7 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
   if (finished) return <Result score={score} label={`von ${N} richtig eingeschätzt`} onAgain={onBack} onBack={onBack} />
   return (
     <div className="train">
-      <div className="train-board"><Board fen={positions[i]} orientation="white" /></div>
+      <div className="train-board"><Board fen={positions[i]} orientation="white" lastMove={lastOf(positions[i])} /></div>
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N} · {positions[i].split(' ')[1] === 'w' ? 'Weiß' : 'Schwarz'} am Zug</p>
         <h2>Wer steht besser?</h2>
