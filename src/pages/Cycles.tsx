@@ -6,6 +6,8 @@ import { loadMixed } from '../lib/daily'
 import { explainMove } from '../lib/explainEngine'
 import { addXp, signalWrong, today } from '../lib/progress'
 import { getPuzzleStats, recordPuzzle, THEME_NAMES } from '../lib/puzzles'
+import { Board } from '../components/Board'
+import { ToMove } from '../components/ToMove'
 
 export function Cycles() {
   const [set, setSet] = useState<CycleSet | null | undefined>(undefined)
@@ -68,39 +70,51 @@ export function Cycles() {
   const sums = set.cycles.map((_, i) => summarize(set, i))
   const cur = sums[sums.length - 1]
   const running = cur && !cur.finished
+  const preview = nextPuzzle(set) ?? set.puzzles[0]
+  const pColor = preview.fen.split(' ')[1] === 'w' ? 'black' : 'white'
   return (
-    <div className="page cycles-page">
-      <span className="eyebrow">Taktik-Set vom {new Date(set.created).toLocaleDateString('de-DE')} · {set.puzzles.length} Aufgaben um {set.rating}</span>
-      <h1>{running ? `Durchgang ${cur.index + 1}: ${cur.done} von ${cur.total}` : `${sums.length} ${sums.length === 1 ? 'Durchgang' : 'Durchgänge'} geschafft`}</h1>
-      <p className="cycles-advice">{advice(set)}</p>
-      <div className="row" style={{ gap: 10, margin: '14px 0 22px' }}>
-        {running ? (
-          <button className="primary big-btn" onClick={() => setPlaying(true)}>{cur.done ? 'Weitermachen' : 'Durchgang starten'}</button>
-        ) : (
-          <button className="primary big-btn" onClick={async () => { await update(startCycle(set, today())); setPlaying(true) }}>Durchgang {sums.length + 1} starten</button>
-        )}
-        <button className="link" onClick={() => { if (window.confirm('Neues Set anlegen? Der Verlauf dieses Sets wird gelöscht.')) void update(null) }}>Neues Set</button>
+    <div className="train train--preview">
+      <div className="train-board">
+        <Board fen={preview.fen} orientation={pColor} />
       </div>
-      <table className="cycles-table">
-        <thead>
-          <tr><th>Durchgang</th><th>Erledigt</th><th>Richtig</th><th>Ø pro Aufgabe</th><th>Gesamtzeit</th></tr>
-        </thead>
-        <tbody>
-          {sums.map((s, i) => {
-            const prev = sums[i - 1]
-            const faster = prev?.finished && s.done ? prev.avgMs - s.avgMs : 0
-            return (
-              <tr key={i} className={s.finished ? '' : 'running'}>
-                <td>{i + 1}</td>
-                <td>{s.done}/{s.total}</td>
-                <td>{s.done ? `${Math.round(s.accuracy * 100)} %` : '–'}</td>
-                <td>{s.done ? fmtTime(s.avgMs) : '–'}{faster > 1000 && <span className="cycles-delta"> −{fmtTime(faster)}</span>}</td>
-                <td>{s.done ? fmtTime(s.totalMs) : '–'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <aside className="panel train-side og-side cy-side">
+        <h1 className="og-title">Taktik-Set</h1>
+        <p className="muted cy-meta">{set.puzzles.length} Aufgaben um {set.rating} · seit {new Date(set.created).toLocaleDateString('de-DE')}</p>
+        <div className="og-body">
+          {cur && (
+            <div className="og-progress"><span>{running ? <>Durchgang {cur.index + 1}: <b>{cur.done}</b> von {cur.total}</> : <><b>{sums.length}</b> {sums.length === 1 ? 'Durchgang' : 'Durchgänge'} geschafft</>}</span><span className="og-bar"><i style={{ width: `${running ? (100 * cur.done) / cur.total : 100}%` }} /></span></div>
+          )}
+          <div className="og-current"><p className="op-idea">{advice(set)}</p></div>
+          {running ? (
+            <button className="primary big-btn og-go" onClick={() => setPlaying(true)}>{cur.done ? 'Weitermachen' : 'Durchgang starten'}</button>
+          ) : (
+            <button className="primary big-btn og-go" onClick={async () => { await update(startCycle(set, today())); setPlaying(true) }}>Durchgang {sums.length + 1} starten</button>
+          )}
+          <p className="og-sub">Deine Durchgänge</p>
+          <table className="cy-table">
+            <thead>
+              <tr><th>#</th><th>Erledigt</th><th>Richtig</th><th>Ø Zeit</th></tr>
+            </thead>
+            <tbody>
+              {sums.map((s, i) => {
+                const prev = sums[i - 1]
+                const faster = prev?.finished && s.done ? prev.avgMs - s.avgMs : 0
+                return (
+                  <tr key={i} className={s.finished ? '' : 'running'}>
+                    <td>{i + 1}</td>
+                    <td>{s.done}/{s.total}</td>
+                    <td>{s.done ? `${Math.round(s.accuracy * 100)} %` : '–'}</td>
+                    <td>{s.done ? fmtTime(s.avgMs) : '–'}{faster > 1000 && <span className="cycles-delta"> −{fmtTime(faster)}</span>}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="tr-links cy-links">
+          <button className="link" onClick={() => { if (window.confirm('Neues Set anlegen? Der Verlauf dieses Sets wird gelöscht.')) void update(null) }}>Neues Set anlegen</button>
+        </div>
+      </aside>
     </div>
   )
 }
@@ -122,7 +136,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
 
   if (!p) {
     return (
-      <div className="panel center">
+      <div className="panel center cy-done">
         <span className="eyebrow">Durchgang {cycleNo} fertig</span>
         <div className="big">{Math.round(c.accuracy * 100)} %</div>
         <p>{c.correct} von {c.total} richtig, {fmtTime(c.avgMs)} pro Aufgabe.</p>
@@ -151,21 +165,20 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
       <div className="train-board">
         <LineTrainer key={p.id} fen={p.fen} line={p.moves} color={color} acceptAnyMate onResult={(r: LineResult) => void finish(r.clean)} onWrong={(uci, expected, _ply, fen) => { const id = p.id; void finish(false); void explainMove(fen, uci, expected, false).then((text) => setWhy({ id, text })) }} revealSignal={result === 'fail' ? 1 : 0} />
       </div>
-      <aside className="panel train-side">
-        <button className="link" onClick={onStop}>← Pause</button>
-        <p className="muted">Durchgang {cycleNo} · Aufgabe {c.done + 1} von {c.total} · {c.correct} richtig</p>
-        <div className="cycles-progress"><i style={{ width: `${(100 * c.done) / c.total}%` }} /></div>
-        <h2>{color === 'white' ? 'Weiß' : 'Schwarz'} am Zug</h2>
-        {!result && <p className="muted">Erst sehen, dann ziehen. Nur der erste Versuch zählt.</p>}
-        {!result && <button className="secondary" onClick={() => void finish(false)}>Ich sehe es nicht</button>}
-        {result === 'ok' && <div className="feedback good"><p>Richtig.</p></div>}
+      <aside className="panel train-side og-side cy-play">
+        <button className="link sp-back" onClick={onStop}>← Pause</button>
+        <ToMove color={color} task={result ? `Motiv: ${THEME_NAMES[p.themes[0]] ?? 'Taktik'}` : 'Erst sehen, dann ziehen. Nur der erste Versuch zählt.'} state={result === 'ok' ? 'good' : result === 'fail' ? 'bad' : null} />
+        <div className="og-progress pz-count"><span>Durchgang {cycleNo} · <b>{c.done + 1}</b> von {c.total} · {c.correct} richtig</span><span className="og-bar"><i style={{ width: `${(100 * c.done) / c.total}%` }} /></span></div>
         {result === 'fail' && (
           <div className="feedback bad">
             {why?.id === p.id && <p>{why.text}</p>}
-            <p>Der grüne Pfeil zeigt die Lösung. Motiv: {THEME_NAMES[p.themes[0]] ?? 'Taktik'}. Im nächsten Durchgang kommt diese Stellung wieder.</p>
-            <button className="primary" onClick={() => void onChange(record(set, p.id, false, failMs.current, today()))}>Weiter</button>
+            <p>Der grüne Pfeil zeigt die Lösung. Im nächsten Durchgang kommt diese Stellung wieder.</p>
           </div>
         )}
+        <div className="row pz-actions cy-act">
+          {!result && <button className="secondary" onClick={() => void finish(false)}>Ich sehe es nicht</button>}
+          {result === 'fail' && <button className="primary" onClick={() => void onChange(record(set, p.id, false, failMs.current, today()))}>Weiter</button>}
+        </div>
       </aside>
     </div>
   )

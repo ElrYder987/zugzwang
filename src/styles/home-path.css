@@ -515,3 +515,16 @@ th { white-space: nowrap; }
 .wu-side .og-body { flex: 1; }
 .wu-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 .wu-actions .tr-links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.week-focus { margin-top: 12px; gap: 4px; }
+.week-focus .link { align-self: flex-start; padding: 0; color: #81b64c; font-weight: 700; }
+/* Taktik-Set Übersicht */
+.cy-meta { margin: -6px 0 0; font-size: 13px; }
+.cy-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cy-table th { text-align: left; font-size: 12px; color: var(--text-muted); font-weight: 700; padding: 4px 6px; border-bottom: 1px solid var(--border, #3c3a36); }
+.cy-table td { padding: 6px; border-bottom: 1px solid var(--border, #3c3a36); font-variant-numeric: tabular-nums; }
+.cy-table tr.running td { color: var(--text); font-weight: 700; }
+.cy-side .og-body { flex: 1; overflow-y: auto; }
+.cy-links { display: flex; justify-content: center; }
+.cy-done { max-width: 520px; margin: 40px auto; }
+.pz-actions.cy-act { grid-template-columns: 1fr; }
+.cy-play .pz-count { margin-top: 0 !important; order: 0; }
