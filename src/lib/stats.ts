@@ -42,8 +42,9 @@ export function endReason(pgn: string): EndReason {
   const t = /\[Termination "([^"]*)"\]/.exec(pgn)?.[1]?.toLowerCase() ?? ''
   if (t.includes('checkmate')) return 'matt'
   if (t.includes('resignation')) return 'aufgabe'
-  if (t.includes('time')) return 'zeit'
+  // Vor „time“ prüfen: „Game drawn by timeout vs insufficient material“ ist ein Draw.
   if (t.includes('drawn') || t.includes('draw') || t.includes('stalemate') || t.includes('repetition') || t.includes('agreement')) return 'remis'
+  if (t.includes('time')) return 'zeit'
   return 'sonstiges'
 }
 
