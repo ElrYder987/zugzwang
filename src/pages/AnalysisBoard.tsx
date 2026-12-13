@@ -9,6 +9,7 @@ import { sanDe } from '../lib/explain'
 import { getEngine } from '../lib/pipeline'
 import type { Evaluation } from '../lib/uci'
 import { negate, winPercent, type Score } from '../lib/winprob'
+import { LINES } from '../lib/openings'
 
 export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
   const [start, setStart] = useState(() => loadPosition(initialFen ?? '')?.fen ?? START_FEN)
@@ -23,6 +24,7 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
   const line = useMemo(() => positions(start, moves), [start, moves])
   const fen = line[Math.min(cursor, line.length - 1)].fen
   const whiteToMove = fen.split(' ')[1] === 'w'
+  const book = useMemo(() => bookInfo(fen), [fen])
 
   useEffect(() => {
     let alive = true
@@ -91,6 +93,13 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
             {loadError && <p className="feedback bad">{loadError}</p>}
           </div>
         )}
+        {book && (
+          <div className="og-current ab-book">
+            <small>Eröffnung · {book.color === 'white' ? 'dein Weiß-Repertoire' : 'dein Schwarz-Repertoire'}</small>
+            <b>{book.name}</b>
+            {book.note && <p className="op-idea">{book.note}</p>}
+          </div>
+        )}
         <div className="ab-engine">
           {current?.lines?.length ? (
             <ol className="engine-lines">
@@ -120,6 +129,20 @@ export function AnalysisBoard({ initialFen }: { initialFen?: string }) {
       </aside>
     </div>
   )
+}
+
+/** Stellung aus einer Repertoire-Linie (auch über Zugumstellung): Name und Idee des letzten Zugs. */
+function bookInfo(fen: string): { name: string; color: 'white' | 'black'; note: string | null } | null {
+  const key = fen.split(' ').slice(0, 4).join(' ')
+  let best: { name: string; color: 'white' | 'black'; note: string | null; ply: number } | null = null
+  for (const l of LINES) {
+    for (let k = l.fens.length - 1; k >= 1; k--) {
+      if (l.fens[k].split(' ').slice(0, 4).join(' ') !== key) continue
+      if (!best || k > best.ply) best = { name: l.name, color: l.color, note: l.notes[k - 1] ?? null, ply: k }
+      break
+    }
+  }
+  return best
 }
 
 function overText(fen: string): string | null {
