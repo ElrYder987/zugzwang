@@ -1,6 +1,7 @@
 // "Zug raten": Eine aktuelle Profipartie (Lichess-Übertragung) nachspielen und jeden Zug einer Seite selbst finden.
 import { useEffect, useRef, useState } from 'react'
 import { sanDe } from '../lib/explain'
+import { ToMove } from '../components/ToMove'
 import { Board, type Arrow } from '../components/Board'
 import { playUci } from '../lib/analyze'
 import { classicGames, guessPoints, guessVerdict, parseRound, type GuessGame } from '../lib/guess'
@@ -150,6 +151,7 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
       ]
     : []
   const moveNo = Math.floor(ply / 2) + 1
+  const myTotal = game.moves.filter((_, i) => i >= firstPly && myTurn(i)).length
   const pct = score.tries ? Math.round((100 * score.points) / (5 * score.tries)) : 0
 
   return (
@@ -157,35 +159,37 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
       <div className="train-board">
         <Board fen={fen} orientation={side} interactive={!feedback && !done && !busy} onMove={onMove} lastMove={!feedback && prev ? [prev.uci.slice(0, 2), prev.uci.slice(2, 4)] : null} arrows={arrows} />
       </div>
-      <aside className="panel train-side">
-        <button className="link" onClick={onBack}>← Andere Partie</button>
-        <p className="muted">{game.white} – {game.black}</p>
-        <div className="guess-score">
-          <span><strong>{score.points}</strong> Punkte</span>
-          <span>{score.hits}/{score.tries} genau getroffen</span>
-          <span>{pct} %</span>
+      <aside className="panel train-side og-side">
+        <button className="link sp-back" onClick={onBack}>← Andere Partie</button>
+        <ToMove color={side} task={done ? `Partie zu Ende (${game.result})` : `Zug ${moveNo}: Was spielte ${side === 'white' ? game.white : game.black}?`} state={feedback ? (feedback.points >= 3 ? 'good' : 'bad') : null} />
+        <p className="muted pz-meta">{game.white} – {game.black}{game.event ? ` · ${game.event}` : ''}</p>
+        <div className="og-progress"><span><b>{Math.min(score.tries, myTotal)}</b> von {myTotal} Zügen</span><span className="og-bar"><i style={{ width: `${(100 * score.tries) / Math.max(1, myTotal)}%` }} /></span></div>
+        <div className="gs-stats">
+          <span><b>{score.points}</b><small>Punkte</small></span>
+          <span><b>{score.hits}/{score.tries}</b><small>genau getroffen</small></span>
+          <span><b>{pct} %</b><small>der Punkte</small></span>
         </div>
         {!done && !feedback && (
           <>
-            <h2>Zug {moveNo}: Was spielst du?</h2>
             {prev && <p className="muted">Zuletzt: {sanDe(prev.san)}</p>}
             {busy && <p className="muted">Stockfish prüft deinen Zug …</p>}
           </>
         )}
         {feedback && (
           <div className={`feedback ${feedback.points >= 3 ? 'good' : 'bad'}`}>
-            <p>
-              <strong>{guessVerdict(feedback.points)}</strong> (+{feedback.points})
-            </p>
+            <p><strong>{guessVerdict(feedback.points)}</strong> (+{feedback.points})</p>
             {feedback.points < 5 && <p>Du: {feedback.san ? sanDe(feedback.san) : ''}. In der Partie kam {sanDe(current.san)} (grün).</p>}
-            <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
         {done && (
           <div className="feedback good">
-            <p><strong>Partie zu Ende ({game.result}).</strong></p>
             <p>{score.points} Punkte aus {score.tries} Zügen, {pct} % der möglichen Punkte. {pct >= 70 ? 'Du denkst schon wie die Profis.' : pct >= 45 ? 'Solide. Achte bei Abweichungen auf den Plan hinter dem Partiezug.' : 'Schau dir die grünen Pfeile an: Was wollte der Profi damit?'}</p>
-            <button className="primary" onClick={onBack}>Nächste Partie</button>
+          </div>
+        )}
+        {(feedback || done) && (
+          <div className="row pz-actions cy-act">
+            {feedback && <button className="primary" onClick={next}>Weiter</button>}
+            {done && <button className="primary" onClick={onBack}>Nächste Partie</button>}
           </div>
         )}
       </aside>
