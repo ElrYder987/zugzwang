@@ -1,7 +1,7 @@
 // Training: Stellungen vor deinen eigenen Fehlern, bis der bessere Zug sitzt.
 import { Chess } from 'chess.js'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { View } from '../App'
 import { Board, type Arrow } from '../components/Board'
 import { ToMove } from '../components/ToMove'
@@ -28,16 +28,24 @@ const ACCEPT_LOSS = 5
 
 export function Train({ onOpen, limit, onFinished, kind }: { onOpen: (v: View) => void; limit?: number; onFinished?: () => void; kind?: MistakeKind }) {
   const cards = useLiveQuery(() => db.cards.toArray(), [])
-  const due = useMemo(
-    () => (kind === 'missed_punish' ? punishQueue(cards ?? []) : cardQueue(cards ?? []).due),
-    [cards, kind],
-  )
+  // Der Block „Gegnerfehler bestrafen“ hält seine Auswahl fest: Sonst rückt nach jeder Karte eine neue nach
+  // und der Zähler bleibt stehen.
+  const [snapshot, setSnapshot] = useState<string[] | null>(null)
+  const [finished, setFinished] = useState<string[]>([])
+  useEffect(() => {
+    if (kind === 'missed_punish' && cards && snapshot === null) setSnapshot(punishQueue(cards).map((c) => c.id))
+  }, [cards, kind, snapshot])
+  const due = useMemo(() => {
+    if (kind !== 'missed_punish') return cardQueue(cards ?? []).due
+    const byId = new Map((cards ?? []).map((c) => [c.id, c]))
+    return (snapshot ?? []).filter((id) => !finished.includes(id)).map((id) => byId.get(id)).filter((c) => c !== undefined)
+  }, [cards, kind, snapshot, finished])
   // Eine angefangene Karte bleibt stehen, auch wenn sie nach dem Bewerten nicht mehr fällig ist.
   const [pinned, setPinned] = useState<string | null>(null)
   const [solved, setSolved] = useState(0)
   const current = (cards ?? []).find((c) => c.id === pinned) ?? due[0]
 
-  if (!cards) return <p className="muted">Lade Karten …</p>
+  if (!cards || (kind === 'missed_punish' && snapshot === null)) return <p className="muted">Lade Karten …</p>
   if (onFinished && limit !== undefined && solved >= limit) {
     return (
       <div className="panel center">
@@ -55,7 +63,7 @@ export function Train({ onOpen, limit, onFinished, kind }: { onOpen: (v: View) =
       </div>
     )
   }
-  return <Puzzle key={current.id} card={current} remaining={due.length} onPin={setPinned} onDone={() => { setPinned(null); setSolved((n) => n + 1) }} onOpen={onOpen} />
+  return <Puzzle key={current.id} card={current} remaining={due.length} onPin={setPinned} onDone={() => { setFinished((f) => [...f, current.id]); setPinned(null); setSolved((n) => n + 1) }} onOpen={onOpen} />
 }
 
 function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard; remaining: number; onPin: (id: string) => void; onDone: () => void; onOpen: (v: View) => void }) {
@@ -122,7 +130,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
 
   useKeys({
     h: (state.step === 'solve' || state.step === 'wrong') && (hint?.level ?? 0) < 2 && showHint,
-    l: state.step === 'wrong' && showSolution,
+    l: (state.step === 'wrong' || (state.step === 'solve' && hint?.level === 2)) && showSolution,
     r: state.step === 'wrong' && retry,
     Enter: (state.step === 'solved' || state.step === 'shown') && onDone,
   })
@@ -148,7 +156,13 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         <p className="muted og-tip">{card.kind === 'missed_punish' ? 'Der letzte Zug des Gegners war ein Fehler. Was hat er ungedeckt gelassen oder übersehen?' : 'Prüfe zuerst: Was droht der Gegner? Hängt etwas?'}</p>
 
         {state.step === 'solve' && hint && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
-        {state.step === 'solve' && (hint?.level ?? 0) < 2 && <div className="row pz-actions tr-actions"><button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button></div>}
+        {state.step === 'solve' && (
+          <div className="row pz-actions tr-actions">
+            {(hint?.level ?? 0) < 2
+              ? <button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>
+              : <button className="link" onClick={showSolution}>Lösung zeigen</button>}
+          </div>
+        )}
         {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
         {state.step === 'wrong' && (
           <div className="feedback bad">
