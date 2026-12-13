@@ -9,6 +9,7 @@ import { analyzeGame, playUci } from '../lib/analyze'
 import { clkComment, fmtClock, TIME_CONTROLS, timeReport, type TimeControl } from '../lib/clock'
 import { BOTS, botLine, botMove, getBotRecord, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
 import { getSetting, setSetting } from '../lib/db'
+import { coachThreshold, getCoachHistory, LOUD, QUIET, recordCoach } from '../lib/coach'
 import { db } from '../lib/db'
 import { getEngine } from '../lib/pipeline'
 import { addXp } from '../lib/progress'
@@ -57,6 +58,9 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   }
   const [color, setColor] = useState<'white' | 'black'>('white')
   const [coach, setCoach] = useState(true)
+  // Patzer-Schwelle: sinkt auf „leise“, wenn du die letzten Warnungen meist selbst gelöst hast
+  const [threshold, setThreshold] = useState(LOUD)
+  useEffect(() => { void getCoachHistory().then((h) => setThreshold(coachThreshold(h))) }, [])
   const [game, setGame] = useState<Chess | null>(null)
   const [fen, setFen] = useState('')
   const [last, setLast] = useState<[string, string] | null>(null)
@@ -210,7 +214,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     setThinking(false)
     const winAfter = afterChess.isCheckmate() ? 100 : evAfter ? winForMover(evAfter.score) : 50
     const loss = winPercent(before) - winAfter
-    if (loss >= 20) {
+    if (loss >= threshold) {
       setWarnings((w) => w + 1)
       setFen(after.after)
       setPending({ uci, loss, reply: evAfter?.bestMove ?? null, winAfter, stage: evAfter?.bestMove ? 'find' : 'shown', tries: 0, guess: null })
@@ -235,9 +239,11 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
     if (right) {
       setSelfFound((n) => n + 1)
       setPending({ ...pending, stage: 'found', guess: g })
+      void recordCoach(true).then((h) => setThreshold(coachThreshold(h)))
     } else {
       const tries = pending.tries + 1
       setPending({ ...pending, tries, guess: null, stage: tries >= 2 ? 'shown' : 'find' })
+      if (tries >= 2) void recordCoach(false).then((h) => setThreshold(coachThreshold(h)))
     }
   }
 
@@ -361,7 +367,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
       </div>
       <aside className="panel train-side og-side pb-game">
         {speech && <p className="bot-bubble" key={speech}><strong>{level.name}:</strong> {speech}</p>}
-        <p className="muted">{coach ? `Coach an · ${warnings} ${warnings === 1 ? 'Warnung' : 'Warnungen'}${warnings ? ` · ${selfFound} selbst erkannt` : ''}` : 'Coach aus'}</p>
+        <p className="muted">{coach ? `${threshold === QUIET ? 'Coach leise, nur große Patzer' : 'Coach an'} · ${warnings} ${warnings === 1 ? 'Warnung' : 'Warnungen'}${warnings ? ` · ${selfFound} selbst erkannt` : ''}` : 'Coach aus'}</p>
         {eloChange !== null && <p className="feedback good">Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
         <h2>{over ?? (pending ? 'Prüf deinen Zug' : thinking ? 'Denke …' : game.turn() === userChar ? 'Du bist am Zug' : 'Gegner am Zug')}</h2>
         {pending && (
@@ -371,7 +377,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
             {pending.stage === 'shown' && <p><strong>Halt!</strong> Dieser Zug kostet dich etwa {Math.round(pending.loss)} Prozentpunkte Gewinnchance. Der rote Pfeil zeigt die Antwort des Gegners.</p>}
             <div className="row">
               {pending.stage === 'find'
-                ? <button className="secondary" onClick={() => setPending({ ...pending, stage: 'shown' })}>Zeig es mir</button>
+                ? <button className="secondary" onClick={() => { setPending({ ...pending, stage: 'shown' }); void recordCoach(false).then((h) => setThreshold(coachThreshold(h))) }}>Zeig es mir</button>
                 : <button className="primary" onClick={takeBack}>Zurücknehmen</button>}
               <button className="link" onClick={() => commit(pending.uci)}>Trotzdem spielen</button>
             </div>
