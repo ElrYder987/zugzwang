@@ -528,3 +528,4 @@ th { white-space: nowrap; }
 .cy-done { max-width: 520px; margin: 40px auto; }
 .pz-actions.cy-act { grid-template-columns: 1fr; }
 .cy-play .pz-count { margin-top: 0 !important; order: 0; }
+.dp-date { margin: 0; }
