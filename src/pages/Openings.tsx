@@ -214,7 +214,7 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
           ))}
         </p>
         {noteIdx !== undefined && <div className="feedback"><p><strong>{sanShow(line.san[noteIdx])}:</strong> {line.notes[noteIdx]}</p></div>}
-        {wrong && !result && <div className="feedback bad"><p>Im Repertoire steht {wrong} (grüner Pfeil).</p></div>}
+        {wrong && !result && <div className="feedback bad"><p>Im Repertoire steht {wrong} ({m === 'learn' ? 'blauer' : 'grüner'} Pfeil).</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
             <p>{result.clean ? 'Fehlerfrei durchgespielt!' : `Geschafft mit ${result.mistakes} Fehler${result.mistakes === 1 ? '' : 'n'}. Die Linie kommt bald wieder.`}</p>

@@ -39,7 +39,7 @@ export function hintFor(fen: string, uci: string, level: HintLevel = 2): Hint | 
     motif = 'Gesucht ist ein Zug, der Check gibt.'
     kind = 'Der Zug gibt Check.'
   } else if (mv.captured) {
-    motif = 'Gesucht ist ein Schlagzug. Was steht ungedeckt?'
+    motif = 'Gesucht ist ein Schlagzug. Was kannst du mit Gewinn schlagen?'
     kind = 'Der Zug schlägt etwas.'
   } else {
     motif = 'Es ist ein ruhiger Zug ohne Schlag und ohne Check. Frag dich: Was droht der Gegner, und was verbessert der Zug?'

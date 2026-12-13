@@ -5,7 +5,7 @@ import { advice, buildSet, fmtTime, getCycleSet, nextPuzzle, record, saveCycleSe
 import { loadMixed } from '../lib/daily'
 import { explainMove } from '../lib/explainEngine'
 import { addXp, signalWrong, today } from '../lib/progress'
-import { getPuzzleStats, recordPuzzle, THEME_NAMES } from '../lib/puzzles'
+import { getPuzzleStats, recordPuzzle, mainThemeName } from '../lib/puzzles'
 import { Board } from '../components/Board'
 import { ToMove } from '../components/ToMove'
 
@@ -167,7 +167,7 @@ function CyclePlay({ set, onChange, onStop }: { set: CycleSet; onChange: (s: Cyc
       </div>
       <aside className="panel train-side og-side cy-play">
         <button className="link sp-back" onClick={onStop}>← Pause</button>
-        <ToMove color={color} task={result ? `Motiv: ${THEME_NAMES[p.themes[0]] ?? 'Taktik'}` : 'Erst sehen, dann ziehen. Nur der erste Versuch zählt.'} state={result === 'ok' ? 'good' : result === 'fail' ? 'bad' : null} />
+        <ToMove color={color} task={result ? `Motiv: ${mainThemeName(p)}` : 'Erst sehen, dann ziehen. Nur der erste Versuch zählt.'} state={result === 'ok' ? 'good' : result === 'fail' ? 'bad' : null} />
         <div className="og-progress pz-count"><span>Durchgang {cycleNo} · <b>{c.done + 1}</b> von {c.total} · {c.correct} richtig</span><span className="og-bar"><i style={{ width: `${(100 * c.done) / c.total}%` }} /></span></div>
         {result === 'fail' && (
           <div className="feedback bad">

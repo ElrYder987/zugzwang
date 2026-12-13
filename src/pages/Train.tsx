@@ -105,10 +105,17 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
       await finish(attempts === 0 && !hint ? 'solved_first_try' : 'solved_after_retry')
       return
     }
+    // Der Zug aus der Partie ist nie die Lösung, auch wenn eine flache Engine ihn knapp durchwinkt.
+    const repeated = san === card.playedSan
     setState({ step: 'checking' })
-    const ev = await getEngine().evaluate(after, 12)
+    const ev = await getEngine().evaluate(after, 12).catch(() => null)
+    if (!ev) {
+      setFen(card.fenBefore)
+      setState({ step: 'solve' })
+      return
+    }
     const loss = card.winBefore - winForMover(ev.score)
-    if (loss <= ACCEPT_LOSS) {
+    if (!repeated && loss <= ACCEPT_LOSS) {
       setState({ step: 'solved', tried: san, exact: false })
       await finish(attempts === 0 && !hint ? 'solved_first_try' : 'solved_after_retry')
     } else {
@@ -166,7 +173,7 @@ function Puzzle({ card, remaining, onPin, onDone, onOpen }: { card: TrainingCard
         {state.step === 'checking' && <p>Prüfe deinen Zug …</p>}
         {state.step === 'wrong' && (
           <div className="feedback bad">
-            <p><strong>{sanShow(state.tried)}</strong> reicht nicht.{state.reply && <> Der Gegner antwortet <strong>{sanShow(uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply)}</strong> (roter Pfeil).</>}</p>
+            <p><strong>{sanShow(state.tried)}</strong> {state.tried === card.playedSan ? 'hast du in der Partie gespielt. Genau der war das Problem.' : 'reicht nicht.'}{state.reply && <> Der Gegner antwortet <strong>{sanShow(uciToSan(uciAfter(card.fenBefore, uciFromSan(card.fenBefore, state.tried)), state.reply) ?? state.reply)}</strong> (roter Pfeil).</>}</p>
             <div className="row">
               <button onClick={retry}>Nochmal versuchen</button>
               {(hint?.level ?? 0) < 2 && <button className="secondary" onClick={showHint}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
