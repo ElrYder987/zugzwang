@@ -39,3 +39,13 @@ cg-board square.hl-miss { background: rgba(255, 196, 0, 0.35); box-shadow: inset
 /* Ergebnis nach „Prüfen“ bleibt kräftig stehen (das Aufblitzen blendete es auf 35 % aus). */
 .board-wrap.pick-mode cg-board square.hl-good,
 .board-wrap.pick-mode cg-board square.hl-bad { animation: none; }
+
+/* Diese Brett-Markierungen standen schon in index.css, wurden aber vom Chessground-Theme (brown.css)
+   mit gleichem Selektor überschrieben: Der letzte Zug war hellgrün und auf grünen Brettern kaum zu sehen.
+   Mit .board-wrap davor gewinnen unsere Farben. */
+.board-wrap cg-board square.last-move { background-color: var(--board-move); }
+.board-wrap cg-board square.selected { background-color: rgba(245, 184, 61, 0.6); }
+.board-wrap cg-board square.move-dest { background: radial-gradient(rgba(11, 17, 32, 0.30) 22%, transparent 23%); }
+.board-wrap cg-board square.move-dest:hover { background: rgba(245, 184, 61, 0.35); }
+.board-wrap cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 78%, rgba(11, 17, 32, 0.32) 80%); }
+.board-wrap cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 84, 104, 1) 0%, rgba(255, 84, 104, 0.6) 30%, rgba(255, 84, 104, 0) 75%); }
