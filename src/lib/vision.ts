@@ -81,15 +81,17 @@ export function forcingMoves(fen: string): { uci: string; san: string; kind: 'ch
  * Blindpartie: verfolgt eine Figur durch eine Zugfolge ab der Grundstellung.
  * Gibt für jede bewegte und nicht geschlagene Figur Startfeld und Endfeld zurück.
  */
-export function trackPieces(sans: string[]): { start: string; end: string; type: string; color: 'w' | 'b' }[] {
+export function trackPieces(sans: string[]): { start: string; end: string; type: string; color: 'w' | 'b'; moves: number }[] {
   const c = new Chess()
   const where = new Map<string, string>() // aktuelles Feld -> Startfeld
+  const count = new Map<string, number>() // Startfeld -> Anzahl Züge
   for (const m of sans) {
     const mv = c.move(m)
     const origin = where.get(mv.from) ?? mv.from
     where.delete(mv.from)
     where.delete(mv.to) // geschlagene Figur ist weg
     where.set(mv.to, origin)
+    count.set(origin, (count.get(origin) ?? 0) + 1)
     if (mv.isKingsideCastle() || mv.isQueensideCastle()) {
       const rank = mv.color === 'w' ? '1' : '8'
       const [rf, rt] = mv.isKingsideCastle() ? ['h', 'f'] : ['a', 'd']
@@ -98,11 +100,11 @@ export function trackPieces(sans: string[]): { start: string; end: string; type:
       where.set(rt + rank, rOrigin)
     }
   }
-  const out: { start: string; end: string; type: string; color: 'w' | 'b' }[] = []
+  const out: { start: string; end: string; type: string; color: 'w' | 'b'; moves: number }[] = []
   for (const [end, start] of where) {
     if (start === end) continue
     const p = c.get(end as never)
-    if (p) out.push({ start, end, type: p.type, color: p.color })
+    if (p) out.push({ start, end, type: p.type, color: p.color, moves: count.get(start) ?? 1 })
   }
   return out
 }

@@ -527,7 +527,7 @@ function HangingScan({ onDone, onBack }: DrillProps) {
         <h2>Welche Figuren hängen?</h2>
         <p>Beide Farben. Hängt heißt: Die Figur wird angegriffen und ist nicht gedeckt, oder ein billigerer Angreifer kann sie schlagen. Ungedeckt allein reicht nicht. Pawns und Kings zählen nicht.</p>
         {!checked ? (
-          <button className="primary" onClick={() => { setChecked(true); if (correct) { setScore((s) => s + 1); signalRight() } else signalWrong() }}>Prüfen</button>
+          <button className="primary" onClick={() => { setChecked(true); if (correct) { setScore((s) => s + 1); signalRight() } else signalWrong() }}>{picked.length ? 'Prüfen' : 'Nichts hängt'}</button>
         ) : (
           <div className={`feedback ${correct ? 'good' : 'bad'}`}>
             <p>{correct ? (answer.length ? 'Alles gefunden!' : 'Richtig, hier hängt nichts.') : `Hängend waren: ${answer.length ? answer.join(', ') : 'keine'}. Gelb: übersehen. Rot: hängt nicht.`}</p>
@@ -697,8 +697,11 @@ function BlindDrill({ onDone, onBack }: DrillProps) {
       const line = pool[r % pool.length]
       const plies = Math.min(line.san.length, 4 + r * 2)
       const moves = line.san.slice(0, plies)
+      // Am meisten zu verfolgen gibt es bei Figuren, die mehrfach gezogen haben. Ab Runde 3 nur noch solche, wenn möglich.
       const moved = trackPieces(moves).filter((p) => p.type !== 'p' || r < 2)
-      const pick = moved[Math.floor(Math.random() * moved.length)] ?? trackPieces(moves)[0]
+      const busy = moved.filter((p) => p.moves >= 2)
+      const pool2 = r >= 2 && busy.length ? busy : moved
+      const pick = pool2[Math.floor(Math.random() * pool2.length)] ?? trackPieces(moves)[0]
       out.push({ moves, start: pick.start, end: pick.end, label: `${pick.color === 'w' ? 'weiße' : 'schwarze'} ${PIECE_NAMES[pick.type]} von ${pick.start}` })
     }
     return out
