@@ -103,6 +103,16 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
       uci === expected ||
       alternatives?.[ply]?.includes(uci) ||
       (acceptAnyMate && ply === line.length - 1 && new Chess(playUci(pos, uci)?.after ?? pos).isCheckmate())
+    // Ein anderes Checkmate löst die Aufgabe immer, auch wenn die Lösung länger gewesen wäre (wie auf Lichess).
+    if (!ok && acceptAnyMate && new Chess(playUci(pos, uci)?.after ?? pos).isCheckmate()) {
+      setWrongArrow(null)
+      setHintArrow(null)
+      onHint?.(null)
+      setPos((p) => apply(p, uci))
+      setPly(line.length)
+      onProgress?.(line.length)
+      return
+    }
     if (ok) {
       setWrongArrow(null)
       setHintArrow(null)

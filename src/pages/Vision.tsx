@@ -630,10 +630,13 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
     if (!positions) return
     setTruth(null)
     const fen = positions[i]
+    let live = true
     getEngine().evaluate(fen, 12).then((ev) => {
+      if (!live) return // Antwort zu einer früheren Stellung
       const white = fen.split(' ')[1] === 'w' ? winPercent(ev.score) : 100 - winPercent(ev.score)
       setTruth({ win: white, cat: white >= 65 ? 0 : white <= 35 ? 2 : 1 })
     })
+    return () => { live = false }
   }, [positions, i])
   if (!positions) return <p className="muted">Lade Stellungen …</p>
   const OPTIONS = ['Weiß steht besser', 'Ungefähr ausgeglichen', 'Schwarz steht besser']
