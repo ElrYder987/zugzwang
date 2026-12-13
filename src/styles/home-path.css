@@ -6,7 +6,7 @@
 .pm-c2 { --ch: var(--area-endspiel); --ch-ink: #1c1736; } .pm-c3 { --ch: var(--area-eroeffnung); --ch-ink: #082b27; }
 .pathmap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
 
-.pm-rail { position: sticky; top: 16px; min-width: 0; }
+.pm-rail { position: sticky; top: 74px; min-width: 0; }
 .pm-rail__card { background: var(--surface-1); border-radius: 12px; padding: 18px; }
 .pm-rail h1 { font-size: 24px; margin: 4px 0 10px; }
 .pm-rail__total { font-size: 14px; color: var(--text-muted); }
@@ -31,7 +31,7 @@
 /* Isometrische Landschaft: kompakte Spalte, Brett-Gelände, Stationen als erhabene Kacheln */
 .pathmap { grid-template-columns: 300px minmax(0, 560px); justify-content: center; }
 .iso-col { --ch: #81b64c; position: relative; min-width: 0; border-radius: 14px; background: #21201e; box-shadow: inset 0 0 0 1px #34322e; }
-.iso-coach { position: sticky; top: 0; z-index: 200; display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 18px; background: linear-gradient(#21201e 75%, transparent); border-radius: 14px 14px 0 0; }
+.iso-coach { position: sticky; top: 66px; z-index: 200; display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 18px; background: linear-gradient(#21201e 75%, transparent); border-radius: 14px 14px 0 0; }
 .iso-coach__avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--ch); box-shadow: 0 3px 0 color-mix(in srgb, var(--ch) 55%, #000); }
 .iso-coach__avatar img { width: 38px; height: 38px; }
 .iso-coach__bubble { position: relative; flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 4px 14px 14px 14px; background: #fff; color: #1b1a18; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
