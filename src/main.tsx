@@ -32,9 +32,9 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
       location.reload()
     })
     navigator.serviceWorker.register('./sw.js').then((reg) => {
-      void reg.update()
+      void reg?.update()
       // Beim Zurückkehren in den Tab nach Updates schauen.
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void reg.update() })
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void reg?.update() })
     })
   })
 }

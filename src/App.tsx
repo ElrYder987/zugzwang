@@ -20,6 +20,7 @@ import { Review } from './pages/Review'
 import { Today } from './pages/Today'
 import { AnalysisBoard } from './pages/AnalysisBoard'
 import { Train } from './pages/Train'
+import { Warmup } from './pages/Warmup'
 import type { MistakeKind } from './lib/analyze'
 import { Vision } from './pages/Vision'
 
@@ -44,21 +45,22 @@ export type View =
   | { name: 'cycles' }
   | { name: 'ranks' }
   | { name: 'board'; fen?: string }
+  | { name: 'warmup' }
 
 // Alle Seiten, die über die Adresse erreichbar sind.
-const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path', 'stats', 'mine', 'guess', 'cycles', 'ranks', 'board']
+const PAGES: View['name'][] = ['today', 'home', 'train', 'puzzles', 'lessons', 'openings', 'vision', 'play', 'look', 'training', 'sprint', 'daily', 'path', 'stats', 'mine', 'guess', 'cycles', 'ranks', 'board', 'warmup']
 
 // Vier Bereiche in der Navigation; Training bündelt Taktik, Lektionen, Brettblick, Fehler und Spielen.
 const NAV: { name: View['name']; label: string; icon: IconName; covers: View['name'][] }[] = [
   { name: 'today', label: 'Übersicht', icon: 'uebersicht', covers: ['today'] },
-  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play', 'sprint', 'daily', 'path', 'guess', 'cycles'] },
+  { name: 'training', label: 'Training', icon: 'training', covers: ['training', 'puzzles', 'lessons', 'vision', 'train', 'play', 'sprint', 'daily', 'path', 'guess', 'cycles', 'warmup'] },
   { name: 'openings', label: 'Eröffnungen', icon: 'eroeffnung', covers: ['openings'] },
   { name: 'home', label: 'Partien', icon: 'review', covers: ['home', 'review', 'stats', 'mine', 'board'] },
 ]
 
 // Bereichsfarbe als Akzent innerhalb eines Bereichs.
 const AREA_OF: Partial<Record<View['name'], string>> = {
-  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', sprint: 'taktik', daily: 'taktik', home: 'fehler', review: 'fehler', stats: 'fehler', mine: 'fehler', board: 'fehler', guess: 'taktik', cycles: 'taktik',
+  train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', sprint: 'taktik', daily: 'taktik', home: 'fehler', review: 'fehler', stats: 'fehler', mine: 'fehler', board: 'fehler', guess: 'taktik', cycles: 'taktik', warmup: 'taktik',
 }
 
 function parseHash(): View {
@@ -156,6 +158,7 @@ export default function App() {
         {view.name === 'training' && <TrainingHub onOpen={setView} />}
         {view.name === 'ranks' && <Ranks />}
         {view.name === 'board' && <AnalysisBoard initialFen={view.fen} />}
+        {view.name === 'warmup' && <Warmup onOpen={setView} />}
       </main>
     </div>
   )
