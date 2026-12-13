@@ -54,7 +54,7 @@ export const LESSONS: Lesson[] = [
   },
   {
     id: 'gabel',
-    title: 'Die Fork',
+    title: 'Fork',
     category: 'taktik',
     level: 400,
     summary: 'Eine Figur greift zwei an. Das häufigste Taktikmotiv.',

@@ -211,8 +211,8 @@ export function PuzzleSession({ theme, onBack, limit, onFinished, easier = 0 }: 
         {!result && feedback && <div className="feedback bad"><p>{feedback}</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
-            <p>{result.clean ? 'Gelöst!' : result.solved ? 'Geschafft, aber mit Fehlversuch. Das zählt als nicht gelöst.' : 'Hier ist die Lösung. Merk dir das Muster.'}</p>
-            <p className="muted">Motive: {puzzle.themes.filter((t) => THEME_NAMES[t]).map((t) => THEME_NAMES[t]).join(', ')}</p>
+            <p>{result.clean ? 'Gelöst!' : result.solved ? (result.mistakes ? 'Geschafft, aber mit Fehlversuch. Das zählt als nicht gelöst.' : 'Mit Tipp geschafft. Für die Wertung zählt nur ohne Tipp.') : 'Hier ist die Lösung. Merk dir das Muster.'}</p>
+            <p className="muted">Motive: {puzzle.themes.filter((t) => THEME_NAMES[t] && !['opening', 'middlegame', 'endgame'].includes(t)).map((t) => THEME_NAMES[t]).join(', ')}</p>
             {finishedAll ? (
               <button className="primary" onClick={() => onFinished?.(count.solved, count.total)}>Fertig</button>
             ) : (

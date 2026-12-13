@@ -11,7 +11,7 @@ import { db, type StoredGame as Game } from '../lib/db'
 import { getDailyState, loadMixed, pickDaily, setDailyDone, type DailyState } from '../lib/daily'
 import { addXp, levelOf, rankOf, today } from '../lib/progress'
 import { buildSession, markStepDone, type SessionStep } from '../lib/today'
-import { THEME_NAMES, type Puzzle } from '../lib/puzzles'
+import { mainThemeName, type Puzzle } from '../lib/puzzles'
 import { Lessons } from './Lessons'
 import { Openings } from './Openings'
 import { PuzzleSession } from './Puzzles'
@@ -161,7 +161,7 @@ function HomePuzzle() {
       setDaily({ ...daily, done: true, clean: r.clean })
     }
   }
-  const motif = puzzle?.themes.map((t) => THEME_NAMES[t]).find(Boolean)
+  const motif = puzzle ? mainThemeName(puzzle) : null
   return (
     <div className="home-board">
       <div className="home-board__frame">
@@ -177,7 +177,7 @@ function HomePuzzle() {
           <b>Rätsel des Tages</b>
           <small>
             {result
-              ? result.clean ? `Gelöst! Motiv: ${motif ?? 'Taktik'}.` : `Das war die Lösung. Motiv: ${motif ?? 'Taktik'}.`
+              ? result.clean ? `Gelöst! Motiv: ${motif ?? 'Taktik'}.` : result.solved ? `${result.mistakes ? 'Mit Fehlversuch' : 'Mit Tipp'} geschafft. Motiv: ${motif ?? 'Taktik'}.` : `Das war die Lösung. Motiv: ${motif ?? 'Taktik'}.`
               : hint ? `Tipp: ${hint}` : daily?.done ? 'Heute schon erledigt. Morgen kommt ein neues.' : `${side === 'white' ? 'Weiß' : 'Schwarz'} am Zug · Wertung ${puzzle?.rating ?? '…'}`}
           </small>
         </span>
