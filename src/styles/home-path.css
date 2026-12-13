@@ -508,3 +508,10 @@ th { white-space: nowrap; }
   .train-shell:has(> .train) > .train > .train-board { align-self: start; }
 }
 @media (min-width: 901px) { .train > aside.panel { margin-bottom: 0; } }
+/* Aufwärmen: Checkliste als nummerierte Karten, Aktionen unten */
+.wu-list { list-style: none; counter-reset: wu; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wu-list li { counter-increment: wu; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-size: 14px; line-height: 1.4; }
+.wu-list li::before { content: counter(wu); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #81b64c; color: #fff; font-weight: 800; font-size: 13px; }
+.wu-side .og-body { flex: 1; }
+.wu-actions { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.wu-actions .tr-links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
