@@ -543,3 +543,8 @@ th { white-space: nowrap; }
 }
 /* Bot-Partie: keine Bewertung während des Spiels (wie chess.com), erst nach dem Ende */
 .play-board:not(.is-over) .evalbar { visibility: hidden; }
+@media (max-width: 900px) {
+  .train-shell > .shell-head { padding: 10px 14px !important; margin-bottom: 8px; }
+  .train-shell > .shell-head h2 { font-size: 18px; margin-top: 2px !important; margin-bottom: 0; }
+  .train-shell > .shell-head .steps-dots { margin-top: 8px; }
+}
