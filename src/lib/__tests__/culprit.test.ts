@@ -20,7 +20,7 @@ describe('fmtCp', () => {
   it('formatiert deutsch', () => {
     expect(fmtCp(520)).toBe('+5,2')
     expect(fmtCp(-80)).toBe('-0,8')
-    expect(fmtCp(-10000)).toBe('Matt gegen dich')
+    expect(fmtCp(-10000)).toBe('Mate gegen dich')
   })
 })
 

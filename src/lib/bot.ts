@@ -69,7 +69,7 @@ export const BOTS: BotLevel[] = [
     voice: { pitch: 1.2, rate: 1.25 },
     lines: {
       greet: ['Chat, wir haben einen neuen Gegner! Sagt Hallo!', 'Okay okay, heute wird gespeedrunt.'],
-      check: ['SCHACH! Chat, habt ihr das gesehen?!', 'Clip it! Clip it!'],
+      check: ['CHECK! Chat, habt ihr das gesehen?!', 'Clip it! Clip it!'],
       capture: ['Einfach gefressen, Chat!', 'Easy Material.'],
       userBlunder: ['NEIN. Chat, er hat sie hängen lassen!', 'Das kommt ins Highlight-Video.'],
       botBlunder: ['Chat, das war ein Test. Ihr habt bestanden.', 'Wer hat mir den Zug vorgesagt?!'],
