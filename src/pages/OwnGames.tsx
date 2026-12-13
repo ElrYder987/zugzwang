@@ -6,10 +6,10 @@ import type { View } from '../App'
 import { Board } from '../components/Board'
 import { MiniBoard } from '../components/MiniBoard'
 import { ToMove } from '../components/ToMove'
-import { PlayVsEngine } from '../components/PlayVsEngine'
+import { PlayVsEngine, type Culprit, type PlayControl, type PlayResult } from '../components/PlayVsEngine'
 import { db, getSetting, setSetting, type StoredGame } from '../lib/db'
 import { findBlunderSpots, findScenarios, type BlunderSpot, type Scenario } from '../lib/fromgames'
-import type { GoalCheck } from '../lib/goals'
+import { PlayActions, PlayFeedback } from '../components/PlayFeedback'
 import { addXp, signalWrong } from '../lib/progress'
 
 type Results = Record<string, { tries: number; solved: number }>
@@ -137,14 +137,17 @@ function Overview({ convert, hold, spots, results, onPlay, onSpot }: {
 }
 
 function ScenarioPlay({ s, onBack }: { s: Scenario; onBack: () => void }) {
-  const [result, setResult] = useState<GoalCheck | null>(null)
+  const [result, setResult] = useState<PlayResult | null>(null)
+  const [retry, setRetry] = useState<Culprit | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const control = useRef<PlayControl>(null)
   const maxMoves = s.kind === 'convert' ? 20 : 15
   return (
     <div className="train">
       <div className="train-board">
-        <PlayVsEngine key={attempt} fen={s.fen} goal={s.kind} maxMoves={maxMoves} depth={14} onResult={async (r) => {
+        <PlayVsEngine key={attempt} control={control} fen={s.fen} goal={s.kind} maxMoves={maxMoves} depth={14} onResult={async (r) => {
           setResult(r)
+          setRetry(null)
           await saveResult(s.id, r.state === 'success')
           if (r.state === 'success') await addXp(40)
         }} />
@@ -154,12 +157,8 @@ function ScenarioPlay({ s, onBack }: { s: Scenario; onBack: () => void }) {
         <ToMove color={s.fen.split(' ')[1] === 'w' ? 'white' : 'black'} task={s.kind === 'convert' ? 'Verwerte deinen Vorteil' : 'Halte die Stellung'} state={result ? (result.state === 'success' ? 'good' : 'bad') : null} />
         <p className="muted pz-meta">gegen {s.opponent} · {fmtDate(s.date)}</p>
         <p className="op-idea tr-story">{s.story} {s.kind === 'convert' ? `Ziel: in höchstens ${maxMoves} Zügen einen entscheidenden Vorteil (etwa eine Figur mehr) herausholen, ohne dass Stockfish zurückkommt.` : `Ziel: ${maxMoves} Züge überstehen, ohne dass die Stellung verloren ist.`}</p>
-        {result && (
-          <div className={`feedback ${result.state === 'success' ? 'good' : 'bad'}`}>
-            <p>{result.reason}</p>
-          </div>
-        )}
-        <div className="row pz-actions tr-actions"><button className={result && result.state !== 'success' ? 'primary' : 'secondary'} onClick={() => { setResult(null); setAttempt((n) => n + 1) }}>{result ? 'Nochmal versuchen' : 'Neu starten'}</button></div>
+        <PlayFeedback result={result} retry={retry} />
+        <PlayActions result={result} onTakeBack={() => { setRetry(result?.culprit ?? null); setResult(null); control.current?.takeBack() }} onRestart={() => { setResult(null); setRetry(null); setAttempt((n) => n + 1) }} />
       </aside>
     </div>
   )

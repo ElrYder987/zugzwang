@@ -49,3 +49,4 @@ cg-board square.hl-miss { background: rgba(255, 196, 0, 0.35); box-shadow: inset
 .board-wrap cg-board square.move-dest:hover { background: rgba(245, 184, 61, 0.35); }
 .board-wrap cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 78%, rgba(11, 17, 32, 0.32) 80%); }
 .board-wrap cg-board square.check { background: radial-gradient(ellipse at center, rgba(255, 84, 104, 1) 0%, rgba(255, 84, 104, 0.6) 30%, rgba(255, 84, 104, 0) 75%); }
+.feedback.info { background: var(--surface-2); box-shadow: inset 4px 0 0 var(--board-move, #fd3); }

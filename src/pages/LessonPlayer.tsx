@@ -1,14 +1,14 @@
 // Spielt eine Lektion Schritt für Schritt ab. Jeder Schritt verlangt eine Aktion auf dem Brett oder eine Antwort.
 import type { Hint } from '../lib/hint'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Square } from 'chess.js'
 import { Board } from '../components/Board'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
-import { PlayVsEngine } from '../components/PlayVsEngine'
+import { PlayVsEngine, type Culprit, type PlayControl, type PlayResult } from '../components/PlayVsEngine'
+import { PlayActions, PlayFeedback } from '../components/PlayFeedback'
 import { hangingPieces, hangingReason } from '../lib/hanging'
 import { signalWrong } from '../lib/progress'
 import { playSound } from '../lib/sound'
-import type { GoalCheck } from '../lib/goals'
 import type { Lesson, Step } from '../lessons/types'
 import { PuzzleSession } from './Puzzles'
 
@@ -212,19 +212,23 @@ function SquaresStep({ step, onPassed }: { step: Extract<Step, { kind: 'squares'
 }
 
 function PlayStep({ step, onPassed }: { step: Extract<Step, { kind: 'play' }>; onPassed: () => void }) {
-  const [result, setResult] = useState<GoalCheck | null>(null)
+  const [result, setResult] = useState<PlayResult | null>(null)
+  const [retry, setRetry] = useState<Culprit | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const control = useRef<PlayControl>(null)
   return (
     <Layout
       board={
         <PlayVsEngine
           key={attempt}
+          control={control}
           fen={step.fen}
           goal={step.goal}
           maxMoves={step.maxMoves}
           depth={step.depth}
           onResult={(r) => {
             setResult(r)
+            setRetry(null)
             if (r.state === 'success') onPassed()
             else if (r.state === 'failed') signalWrong()
           }}
@@ -233,13 +237,8 @@ function PlayStep({ step, onPassed }: { step: Extract<Step, { kind: 'play' }>; o
       side={
         <>
           <Text text={step.text} />
-          {result && (
-            <div className={`feedback ${result.state === 'success' ? 'good' : 'bad'}`}>
-              <p>{result.reason}</p>
-              {result.state === 'success' && <Text text={step.success} />}
-            </div>
-          )}
-          <div className="row"><button className="secondary" onClick={() => { setResult(null); setAttempt((n) => n + 1) }}>Neu starten</button></div>
+          <PlayFeedback result={result} retry={retry}>{result?.state === 'success' && <Text text={step.success} />}</PlayFeedback>
+          <PlayActions result={result} onTakeBack={() => { setRetry(result?.culprit ?? null); setResult(null); control.current?.takeBack() }} onRestart={() => { setResult(null); setRetry(null); setAttempt((n) => n + 1) }} />
         </>
       }
     />
