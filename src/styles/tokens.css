@@ -19,7 +19,7 @@
   --coral: #ff6476;
   --board-light: #efe3c8;
   --board-dark: #5f7bb0;
-  --board-move: rgba(245,184,61,0.55);
+  --board-move: rgba(255,221,51,0.72); /* letzter Zug: kräftiges Gelb, auf grünen und braunen Brettern klar sichtbar */
   --board-target: rgba(13,19,36,0.28);
   --mv-brilliant: #31d3cf;
   --mv-great: #6aa6ff;
