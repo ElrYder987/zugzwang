@@ -377,7 +377,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
       <aside className="panel train-side og-side pb-game">
         {speech && <p className="bot-bubble" key={speech}><strong>{level.name}:</strong> {speech}</p>}
         <p className="muted">{coach ? `${threshold === QUIET ? 'Coach leise, nur große Patzer' : 'Coach an'} · ${warnings} ${warnings === 1 ? 'Warnung' : 'Warnungen'}${warnings ? ` · ${selfFound} selbst erkannt` : ''}` : 'Coach aus'}</p>
-        {eloChange !== null && <p className="feedback good">Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
+        {eloChange !== null && <p className={`feedback ${eloChange > 0 ? "good" : eloChange < 0 ? "bad" : ""}`}>Deine Bot-Elo: {record?.elo} ({eloChange >= 0 ? '+' : ''}{eloChange})</p>}
         <h2>{over ?? (pending ? 'Prüf deinen Zug' : thinking ? 'Denke …' : game.turn() === userChar ? 'Du bist am Zug' : 'Gegner am Zug')}</h2>
         {pending && (
           <div className={`feedback ${pending.stage === 'found' ? 'good' : 'bad'}`}>
@@ -393,7 +393,7 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
           </div>
         )}
         {myTurn && <button className="secondary" onClick={showThreat}>Was droht der Gegner?</button>}
-        <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Schach, Schlag, Drohung?</p>
+        {!over && <p className="muted">Vor jedem Zug: Was will der Gegner? Hängt etwas? Schach, Schlag, Drohung?</p>}
         <MoveList sans={game.history()} />
         {over && timed && myTimes.current.length > 0 && <TimeSummary times={myTimes.current} base={tc.baseMs} left={clock.current[userChar]} firstMoveNo={1} />}
         <div className="row">
