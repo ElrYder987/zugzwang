@@ -130,6 +130,9 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
         const [mine, theirs] = await Promise.all([engine.evaluate(after(uci)!, 12), engine.evaluate(after(played)!, 12)])
         const loss = Math.max(0, 100 - winPercent(theirs.score) - (100 - winPercent(mine.score)))
         points = guessPoints(false, loss)
+      } catch {
+        // Stockfish nicht verfügbar: ohne Bewertung nur „nicht der Partiezug“
+        points = 0
       } finally {
         setBusy(false)
       }
