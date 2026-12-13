@@ -84,7 +84,7 @@ export function xpForLevel(level: number): number {
   return total
 }
 
-export const RANKS = ['Bauer', 'Springer', 'Läufer', 'Turm', 'Dame', 'König']
+export const RANKS = ['Pawn', 'Knight', 'Bishop', 'Rook', 'Queen', 'King']
 /** Level, ab dem man Großmeister ist. */
 export const GM_LEVEL = RANKS.length * 3 + 1
 const ROMAN = ['I', 'II', 'III']

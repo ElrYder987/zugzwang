@@ -44,7 +44,7 @@ export interface Lesson {
 export const CATEGORY_NAMES: Record<Category, string> = {
   denken: 'Denkweise',
   taktik: 'Taktik',
-  matt: 'Mattführung',
+  matt: 'Checkmate',
   endspiel: 'Endspiel',
   strategie: 'Strategie',
   eroeffnung: 'Eröffnung',

@@ -14,7 +14,7 @@ describe('planSession', () => {
       ...base,
       mistakesDue: 12,
       weakest: { id: 'endspiel', name: 'Endspiel', score: 40, train: { name: 'lessons' }, trainLabel: 'Lektionen' },
-      path: { title: 'Die Gabel', chapter: 'Sicher spielen' },
+      path: { title: 'Die Fork', chapter: 'Sicher spielen' },
       openingsDue: 3,
     })
     expect(s.map((x) => x.id)).toEqual(['fehler', 'schwaeche', 'pfad', 'wiederholung'])

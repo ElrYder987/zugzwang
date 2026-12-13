@@ -55,8 +55,8 @@ export function OwnGames({ onOpen }: { onOpen: (v: View) => void }) {
 }
 
 const TAB_TEXT = {
-  convert: { title: 'Vorteil verwerten', goal: 'Du standst klar auf Gewinn und hast nicht gewonnen. Spiel gegen Stockfish weiter, bis der Vorteil entscheidend ist.', tip: 'Tausche Figuren, wenn du vorne liegst, und sichere deinen König.' },
-  hold: { title: 'Verteidigen', goal: 'Du standst schlechter, aber noch nicht verloren. Halte 15 Züge durch, ohne dass die Stellung kippt.', tip: 'Aktive Figuren und Ruhe sind wichtiger als Hoffnungsschachs.' },
+  convert: { title: 'Vorteil verwerten', goal: 'Du standst klar auf Gewinn und hast nicht gewonnen. Spiel gegen Stockfish weiter, bis der Vorteil entscheidend ist.', tip: 'Tausche Figuren, wenn du vorne liegst, und sichere deinen King.' },
+  hold: { title: 'Verteidigen', goal: 'Du standst schlechter, aber noch nicht verloren. Halte 15 Züge durch, ohne dass die Stellung kippt.', tip: 'Aktive Figuren und Ruhe sind wichtiger als Hoffnungs-Checks.' },
 }
 
 function Overview({ convert, hold, spots, results, onPlay, onSpot }: {

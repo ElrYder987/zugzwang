@@ -147,8 +147,8 @@ function bookInfo(fen: string): { name: string; color: 'white' | 'black'; note: 
 
 function overText(fen: string): string | null {
   const c = new Chess(fen)
-  if (c.isCheckmate()) return `Matt. ${c.turn() === 'w' ? 'Schwarz' : 'Weiß'} gewinnt.`
-  if (c.isStalemate()) return 'Patt. Remis.'
-  if (c.isDraw()) return 'Remis.'
+  if (c.isCheckmate()) return `Checkmate. ${c.turn() === 'w' ? 'Schwarz' : 'Weiß'} gewinnt.`
+  if (c.isStalemate()) return 'Stalemate. Draw.'
+  if (c.isDraw()) return 'Draw.'
   return null
 }

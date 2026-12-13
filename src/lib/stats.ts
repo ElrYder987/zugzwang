@@ -139,7 +139,7 @@ export function statTips(s: GameStats): string[] {
   if (s.badMoves >= 5 && s.fastBadMoves / s.badMoves >= 0.3) tips.push(`${Math.round((100 * s.fastBadMoves) / s.badMoves)} % deiner Fehler kamen in unter 5 Sekunden. Der Blunder-Check vor jedem Zug lohnt sich am meisten.`)
   const losses = s.all.loss
   if (losses >= 5 && s.lossesBy.zeit / losses >= 0.25) tips.push(`${s.lossesBy.zeit} von ${losses} Niederlagen kamen durch Zeitüberschreitung. Spiel die Eröffnung zügiger und rechne nur in kritischen Stellungen lange.`)
-  if (losses >= 5 && s.lossesBy.matt / losses >= 0.3) tips.push(`${s.lossesBy.matt} Niederlagen endeten mit Matt. Frage vor jedem Zug: Was droht gegen meinen König?`)
+  if (losses >= 5 && s.lossesBy.matt / losses >= 0.3) tips.push(`${s.lossesBy.matt} Niederlagen endeten mit Checkmate. Frage vor jedem Zug: Was droht gegen meinen King?`)
   const weakOpening = s.openings.filter((o) => o.tally.games >= 4).sort((a, b) => scorePct(a.tally) - scorePct(b.tally))[0]
   if (weakOpening && scorePct(weakOpening.tally) < 40) tips.push(`Mit ${weakOpening.color === 'white' ? 'Weiß' : 'Schwarz'} in „${weakOpening.name}“ holst du nur ${scorePct(weakOpening.tally)} %. Schau dir die passende Linie unter Eröffnungen an.`)
   if (s.blundersRecent !== null && s.blundersBefore !== null) {

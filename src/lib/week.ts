@@ -58,7 +58,7 @@ export function weekReview(games: StoredGame[], days: Record<string, number>, no
   const now = numbers(games, days, nowSec - 7 * DAY, nowSec + 1)
   const before = numbers(games, days, nowSec - 14 * DAY, nowSec - 7 * DAY)
   const lines: string[] = []
-  if (now.games) lines.push(`${now.games} ${now.games === 1 ? 'Partie' : 'Partien'}: ${now.win} gewonnen, ${now.draw} remis, ${now.loss} verloren.`)
+  if (now.games) lines.push(`${now.games} ${now.games === 1 ? 'Partie' : 'Partien'}: ${now.win} gewonnen, ${now.draw} Draw, ${now.loss} verloren.`)
   else lines.push('Diese Woche keine neuen Partien.')
   if (now.ratingDelta !== null) lines.push(`Wertung ${now.ratingDelta >= 0 ? '+' : ''}${now.ratingDelta}.`)
   if (now.blundersPerGame !== null && before.blundersPerGame !== null) {
@@ -93,9 +93,9 @@ export interface WeekFocus {
 const FOCUS: Record<MistakeKind, { text: string; label: string; view: View }> = {
   hanging: { text: 'Vor jedem Zug prüfen: Was kann der Gegner nach meinem Zug schlagen?', label: 'Brettblick üben', view: { name: 'vision' } },
   missed_punish: { text: 'Nach jedem Zug des Gegners fragen: Was hat er ungedeckt gelassen?', label: 'Gegnerfehler bestrafen', view: { name: 'train', kind: 'missed_punish' } },
-  allowed_mate: { text: 'Vor jedem Zug prüfen: Hat der Gegner danach ein Schach, das matt setzt?', label: 'Mattbilder üben', view: { name: 'lessons' } },
-  missed_mate: { text: 'Bei jedem eigenen Zug zuerst alle Schachs ansehen. Eines davon kann matt sein.', label: 'Mattbilder üben', view: { name: 'lessons' } },
-  other: { text: 'Vor jedem Zug drei Fragen: Schach? Schlag? Drohung?', label: 'Fehler üben', view: { name: 'train' } },
+  allowed_mate: { text: 'Vor jedem Zug prüfen: Hat der Gegner danach einen Check, der Checkmate ist?', label: 'Mate-Bilder üben', view: { name: 'lessons' } },
+  missed_mate: { text: 'Bei jedem eigenen Zug zuerst alle Checks ansehen. Einer davon kann Checkmate sein.', label: 'Mate-Bilder üben', view: { name: 'lessons' } },
+  other: { text: 'Vor jedem Zug drei Fragen: Check? Schlag? Drohung?', label: 'Fehler üben', view: { name: 'train' } },
 }
 
 /** Häufigste Fehlerart aus den Partien der letzten 14 Tage, als ein Satz für die nächste Woche. */
@@ -115,8 +115,8 @@ export function weekFocus(games: StoredGame[], cards: Pick<TrainingCard, 'gameId
 const KIND_SHORT: Record<MistakeKind, string> = {
   hanging: 'Material eingestellt',
   missed_punish: 'Gegnerfehler nicht bestraft',
-  allowed_mate: 'Matt zugelassen',
-  missed_mate: 'Matt verpasst',
+  allowed_mate: 'Checkmate zugelassen',
+  missed_mate: 'Checkmate verpasst',
   other: 'Stellungsfehler',
 }
 

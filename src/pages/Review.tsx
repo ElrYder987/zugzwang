@@ -113,7 +113,7 @@ export function Review({ gameId, initialPly, onBack }: { gameId: string; initial
   const white = me === 'white' ? 'Du' : game.opponent
   const black = me === 'black' ? 'Du' : game.opponent
 
-  const resultWord = game.result === 'win' ? 'Sieg' : game.result === 'loss' ? 'Niederlage' : 'Remis'
+  const resultWord = game.result === 'win' ? 'Sieg' : game.result === 'loss' ? 'Niederlage' : 'Draw'
   const openAnalysis = (p: number) => { setRetry(null); setTab('analyse'); go(p) }
   const onWheel = (e: React.WheelEvent) => {
     const now = Date.now()
@@ -338,7 +338,7 @@ function GameSummary(props: {
   return (
     createPortal(<div className="levelup summary-overlay" role="dialog" aria-label="Partie beendet">
       <div className="panel game-summary">
-        <span className="eyebrow">Partie beendet · {result === 'win' ? 'Sieg' : result === 'draw' ? 'Remis' : 'Niederlage'}</span>
+        <span className="eyebrow">Partie beendet · {result === 'win' ? 'Sieg' : result === 'draw' ? 'Draw' : 'Niederlage'}</span>
         <h1 className="display-l">{TITLES[result]}</h1>
         <div className="summary-stats">
           <div><b>{de1(accuracy)}</b><span>Genauigkeit</span></div>

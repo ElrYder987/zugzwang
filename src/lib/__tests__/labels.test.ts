@@ -31,7 +31,7 @@ describe('isSacrifice', () => {
     // Weißer Läufer auf h7 mit Schach, vom König schlagbar (klassisches Läuferopfer)
     expect(isSacrifice('rnbq1rk1/ppppnppB/4p3/8/1b1PP3/2N5/PPP2PPP/R1BQK1NR b KQ - 0 6', 'h7', 'p')).toBe(true)
   })
-  it('zählt einen gleichwertigen Abtausch nicht als Opfer', () => {
+  it('zählt einen gleichwertigen Abtausch nicht als Sacrifice', () => {
     // Weiß schlägt Läufer mit Läufer, Rückschlag möglich
     expect(isSacrifice('rn1qkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RN1QKBNR b KQkq - 0 3', 'd4', undefined)).toBe(false)
   })

@@ -11,8 +11,8 @@ import { masteryOf } from '../puzzles'
 
 describe('Ränge und Können', () => {
   it('benennt Ränge', () => {
-    expect(rankOf(1)).toBe('Bauer I')
-    expect(rankOf(5)).toBe('Springer II')
+    expect(rankOf(1)).toBe('Pawn I')
+    expect(rankOf(5)).toBe('Knight II')
     expect(rankOf(19)).toBe('Großmeister')
   })
   it('Können braucht Lösungen und Tage', () => {

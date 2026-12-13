@@ -22,7 +22,7 @@ describe('toImportedGame', () => {
     expect(g.rating).toBe(579)
     expect(g.opponent).toBe('Gegner')
   })
-  it('erkennt Remis', () => {
+  it('erkennt Draw', () => {
     const g = toImportedGame(game({ white: { username: 'ElrYder', rating: 579, result: 'repetition' } }), 'ElrYder')!
     expect(g.result).toBe('draw')
   })

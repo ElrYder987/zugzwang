@@ -10,18 +10,18 @@ import { BlunderTrend } from '../components/BlunderTrend'
 import { focusFollowUp, weekFocus, weekRange, weekReview, type WeekFocus } from '../lib/week'
 import { computeStats, scorePct, statTips, type EndReason, type Tally } from '../lib/stats'
 
-const END_NAMES: Record<EndReason, string> = { matt: 'Matt', aufgabe: 'Aufgabe', zeit: 'Zeit', remis: 'Remis', sonstiges: 'Sonstiges' }
+const END_NAMES: Record<EndReason, string> = { matt: 'Checkmate', aufgabe: 'Aufgabe', zeit: 'Zeit', remis: 'Draw', sonstiges: 'Sonstiges' }
 
 function Wdl({ t }: { t: Tally }) {
   if (!t.games) return <span className="muted">keine Partien</span>
   return (
     <div className="wdl-wrap">
-      <div className="wdl" title={`${t.win} Siege, ${t.draw} Remis, ${t.loss} Niederlagen`}>
+      <div className="wdl" title={`${t.win} Siege, ${t.draw} Draw, ${t.loss} Niederlagen`}>
         <span className="w" style={{ flexGrow: t.win }} />
         <span className="d" style={{ flexGrow: t.draw }} />
         <span className="l" style={{ flexGrow: t.loss }} />
       </div>
-      <div className="wdl-legend"><span className="w"><b>{t.win}</b> Siege</span><span className="d"><b>{t.draw}</b> Remis</span><span className="l"><b>{t.loss}</b> Niederlagen</span></div>
+      <div className="wdl-legend"><span className="w"><b>{t.win}</b> Siege</span><span className="d"><b>{t.draw}</b> Draw</span><span className="l"><b>{t.loss}</b> Niederlagen</span></div>
     </div>
   )
 }

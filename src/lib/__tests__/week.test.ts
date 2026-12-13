@@ -13,7 +13,7 @@ describe('Wochenrückblick', () => {
     const games = [g(10, 'loss', 560, 3), g(9, 'loss', 550, 3), g(3, 'win', 570, 1), g(2, 'draw', 575, 1), g(1, 'loss', 579, 2)]
     const r = weekReview(games, { '2026-12-10': 50, '2026-12-11': 20, '2026-12-01': 30 }, NOW)
     expect(r.now).toMatchObject({ games: 3, win: 1, draw: 1, loss: 1, ratingDelta: 9, trainingDays: 2, xp: 70 })
-    expect(r.lines[0]).toBe('3 Partien: 1 gewonnen, 1 remis, 1 verloren.')
+    expect(r.lines[0]).toBe('3 Partien: 1 gewonnen, 1 Draw, 1 verloren.')
     expect(r.lines.join(' ')).toContain('Weniger grobe Fehler: 1,3 pro Partie statt 3,0')
     expect(r.lines.join(' ')).toContain('An 2 von 7 Tagen')
   })

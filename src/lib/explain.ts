@@ -5,8 +5,8 @@ import { playUci } from './analyze'
 import type { Evaluation } from './uci'
 import { winPercent } from './winprob'
 
-const NAME_ACC: Record<PieceSymbol, string> = { p: 'deinen Bauern', n: 'deinen Springer', b: 'deinen Läufer', r: 'deinen Turm', q: 'deine Dame', k: 'deinen König' }
-const NAME: Record<PieceSymbol, string> = { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' }
+const NAME_ACC: Record<PieceSymbol, string> = { p: 'deinen Pawn', n: 'deinen Knight', b: 'deinen Bishop', r: 'deinen Rook', q: 'deine Queen', k: 'deinen King' }
+const NAME: Record<PieceSymbol, string> = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' }
 
 /** SAN zur Anzeige: englische Figurenbuchstaben (K, Q, R, B, N) wie auf chess.com. */
 export function sanShow(san: string): string {
@@ -34,8 +34,8 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
   const solHint = sol && withHint ? solutionHint(!!sol.captured, sol.san.includes('+') || sol.san.includes('#')) : ''
   const my = sanShow(mine.san)
   const solSan = sol ? sanShow(sol.san) : null
-  if (after.isStalemate()) return { text: `${my} ist Patt, damit verschenkst du den Sieg. ${solHint}`, reply: null, win: 50 }
-  if (after.isCheckmate()) return { text: `${my} setzt sogar matt. Die Aufgabe wollte trotzdem ${solSan ?? 'einen anderen Zug'}.`, reply: null, win: 100 }
+  if (after.isStalemate()) return { text: `${my} ist Stalemate, damit verschenkst du den Sieg. ${solHint}`, reply: null, win: 50 }
+  if (after.isCheckmate()) return { text: `${my} gibt sogar Checkmate. Die Aufgabe wollte trotzdem ${solSan ?? 'einen anderen Zug'}.`, reply: null, win: 100 }
   if (!evalAfter) return { text: `${my} ist nicht die Lösung. ${solHint}`, reply: null, win: 0 }
 
   const win = 100 - winPercent(evalAfter.score)
@@ -46,15 +46,15 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
   const mated = 'mate' in evalAfter.score && evalAfter.score.mate > 0
   if (mated) {
     const n = (evalAfter.score as { mate: number }).mate
-    parts.push(n === 1 && rs ? `Nach ${my} setzt ${them} mit ${rs} sofort matt.` : `Nach ${my} setzt ${them} in ${n} Zügen matt${rs ? `, los geht es mit ${rs}` : ''}.`)
+    parts.push(n === 1 && rs ? `Nach ${my} gibt ${them} mit ${rs} sofort Checkmate.` : `Nach ${my} gibt ${them} in ${n} Zügen Checkmate${rs ? `, los geht es mit ${rs}` : ''}.`)
   } else if (r?.captured) {
     parts.push(`Nach ${my} schlägt ${them} mit ${rs} ${NAME_ACC[r.captured]}.`)
   } else if (r && (r.san.includes('+'))) {
-    parts.push(`Nach ${my} kommt ${rs} mit Schach, und du verlierst die Initiative.`)
+    parts.push(`Nach ${my} kommt ${rs} mit Check, und du verlierst die Initiative.`)
   } else if (r) {
     parts.push(`Nach ${my} antwortet ${them} mit ${rs}.`)
   }
-  if (mated) { /* Matt sagt schon alles */ }
+  if (mated) { /* Checkmate sagt schon alles */ }
   else if (win >= 70) parts.push(`Dein Zug ist nicht schlecht (Gewinnchance ${Math.round(win)} %), aber es gibt etwas Stärkeres.`)
   else if (win >= 40) parts.push('Damit ist dein Vorteil weg, die Stellung ist wieder ausgeglichen.')
   else parts.push(`Danach stehst du schlechter (Gewinnchance ${Math.round(win)} %).`)
@@ -64,7 +64,7 @@ export function explainWrong(fenBefore: string, wrongUci: string, evalAfter: Eva
 }
 
 function solutionHint(capture: boolean, check: boolean): string {
-  if (check) return 'Tipp: Die Lösung beginnt mit einem Schach.'
+  if (check) return 'Tipp: Die Lösung beginnt mit einem Check.'
   if (capture) return 'Tipp: Die Lösung beginnt mit einem Schlagzug.'
-  return 'Tipp: Die Lösung ist ein ruhiger Zug ohne Schlag und ohne Schach.'
+  return 'Tipp: Die Lösung ist ein ruhiger Zug ohne Schlag und ohne Check.'
 }

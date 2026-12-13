@@ -207,7 +207,7 @@ function LastGame({ game, onOpen }: { game: Game | undefined; onOpen: (v: View) 
       </button>
     )
   }
-  const res = game.result === 'win' ? 'Gewonnen' : game.result === 'draw' ? 'Remis' : 'Verloren'
+  const res = game.result === 'win' ? 'Gewonnen' : game.result === 'draw' ? 'Draw' : 'Verloren'
   const a = game.analysis
   return (
     <button className="panel home-last" onClick={() => onOpen({ name: 'review', gameId: game.id })}>

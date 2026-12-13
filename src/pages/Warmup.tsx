@@ -21,7 +21,7 @@ const THEME_FOR: Record<MistakeKind, string> = {
 
 export const CHECKLIST = [
   'Nach jedem Zug des Gegners: Was hat sich verändert? Was greift er an?',
-  'Vor jedem eigenen Zug: Schach, Schlag, Drohung, für beide Seiten.',
+  'Vor jedem eigenen Zug: Check, Schlag, Drohung, für beide Seiten.',
   'Bevor du loslässt: Was kann er nach meinem Zug schlagen?',
 ]
 

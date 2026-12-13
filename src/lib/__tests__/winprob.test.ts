@@ -4,7 +4,7 @@ import { classify, moveAccuracy, negate, winPercent } from '../winprob'
 describe('winPercent', () => {
   it('ist 50 bei ausgeglichener Stellung', () => expect(winPercent({ cp: 0 })).toBeCloseTo(50))
   it('ist symmetrisch', () => expect(winPercent({ cp: 300 }) + winPercent({ cp: -300 })).toBeCloseTo(100))
-  it('bewertet Matt als 100 oder 0', () => {
+  it('bewertet Checkmate als 100 oder 0', () => {
     expect(winPercent({ mate: 3 })).toBe(100)
     expect(winPercent({ mate: -2 })).toBe(0)
     expect(winPercent({ mate: 0 })).toBe(0)
