@@ -100,7 +100,7 @@ const FOCUS: Record<MistakeKind, { text: string; label: string; view: View }> = 
 
 /** Häufigste Fehlerart aus den Partien der letzten 14 Tage, als ein Satz für die nächste Woche. */
 export function weekFocus(games: StoredGame[], cards: Pick<TrainingCard, 'gameId' | 'kind'>[], nowSec = Date.now() / 1000): WeekFocus | null {
-  const recent = new Set(games.filter((g) => g.endTime >= nowSec - 14 * DAY).map((g) => g.id))
+  const recent = new Set(games.filter((g) => g.endTime >= nowSec - 14 * DAY && g.endTime <= nowSec).map((g) => g.id))
   const list = cards.filter((c) => recent.has(c.gameId))
   if (list.length < 5) return null
   const count = new Map<MistakeKind, number>()
@@ -110,6 +110,46 @@ export function weekFocus(games: StoredGame[], cards: Pick<TrainingCard, 'gameId
   const concrete = ranked.find(([k, n]) => k !== 'other' && n / list.length >= 0.2)
   const [kind, n] = concrete ?? ranked[0]
   return { kind, share: n / list.length, ...FOCUS[kind] }
+}
+
+const KIND_SHORT: Record<MistakeKind, string> = {
+  hanging: 'Material eingestellt',
+  missed_punish: 'Gegnerfehler nicht bestraft',
+  allowed_mate: 'Matt zugelassen',
+  missed_mate: 'Matt verpasst',
+  other: 'Stellungsfehler',
+}
+
+export interface FocusFollowUp {
+  kind: MistakeKind
+  before: number
+  now: number
+  text: string
+}
+
+/**
+ * Hat der Fokus der letzten Woche gewirkt? Vergleicht, wie oft diese Fehlerart pro Partie vorkam:
+ * in den 14 Tagen vor dem Fokus gegenüber den 7 Tagen danach. Nur chess.com-Partien, keine Bot-Partien.
+ */
+export function focusFollowUp(games: StoredGame[], cards: Pick<TrainingCard, 'gameId' | 'kind'>[], nowSec = Date.now() / 1000): FocusFollowUp | null {
+  const real = games.filter((g) => !g.id.startsWith('local-') && g.analysis)
+  const prev = weekFocus(real, cards, nowSec - 7 * DAY)
+  if (!prev) return null
+  const inRange = (from: number, to: number) => new Set(real.filter((g) => g.endTime >= from && g.endTime < to).map((g) => g.id))
+  const after = inRange(nowSec - 7 * DAY, nowSec + 1)
+  const beforeSet = inRange(nowSec - 21 * DAY, nowSec - 7 * DAY)
+  if (after.size < 3 || beforeSet.size < 3) return null
+  const rate = (ids: Set<string>) => cards.filter((c) => c.kind === prev.kind && ids.has(c.gameId)).length / ids.size
+  const before = rate(beforeSet)
+  const now = rate(after)
+  const name = KIND_SHORT[prev.kind]
+  const head = `Letzter Fokus „${name}“:`
+  const text = now <= before - 0.2
+    ? `${head} nur noch ${de(now)} pro Partie statt ${de(before)}.`
+    : now >= before + 0.2
+      ? `${head} ${de(now)} pro Partie statt ${de(before)}. Bleib dran.`
+      : `${head} unverändert ${de(now)} pro Partie.`
+  return { kind: prev.kind, before, now, text }
 }
 
 export interface WeekBlunders {

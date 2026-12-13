@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { View } from '../App'
 import { db, setSetting } from '../lib/db'
-import { weekFocus, weekRange, weekReview } from '../lib/week'
+import { focusFollowUp, weekFocus, weekRange, weekReview } from '../lib/week'
 
 /** Kalenderwoche als Schlüssel, damit „Ausblenden“ nur für diese Woche gilt. */
 export function weekKey(d = new Date()): string {
@@ -27,11 +27,14 @@ export function WeekCard({ days, onOpen, force }: { days: Record<string, number>
   const review = weekReview(data.games, days)
   if (!review.now.games && !review.before.games) return null
   const focus = weekFocus(data.games, data.cards)
+  // Hat der Fokus der Vorwoche gewirkt? Die Zeile steht direkt unter der Partienbilanz.
+  const follow = focusFollowUp(data.games, data.cards)
+  const lines = follow ? [review.lines[0], follow.text, ...review.lines.slice(1)].slice(0, 4) : review.lines.slice(0, 3)
   const hide = () => { setClosed(true); void setSetting('weekCardHidden', weekKey()) }
   return (
     <section className="panel home-week">
       <span className="eyebrow">Deine Woche · {weekRange()}</span>
-      <ul className="tips">{review.lines.slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>
+      <ul className="tips">{lines.map((l) => <li key={l}>{l}</li>)}</ul>
       {focus && (
         <div className="og-current week-focus">
           <small>Fokus für die nächste Woche · {Math.round(focus.share * 100)} % deiner letzten Fehler</small>

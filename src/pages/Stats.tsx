@@ -7,7 +7,7 @@ import { getPuzzleStats } from '../lib/puzzles'
 import { computeSkills, defaultGoal, forecast, weakest, type Skill } from '../lib/skills'
 import { getProgress } from '../lib/progress'
 import { BlunderTrend } from '../components/BlunderTrend'
-import { weekFocus, weekRange, weekReview, type WeekFocus } from '../lib/week'
+import { focusFollowUp, weekFocus, weekRange, weekReview, type WeekFocus } from '../lib/week'
 import { computeStats, scorePct, statTips, type EndReason, type Tally } from '../lib/stats'
 
 const END_NAMES: Record<EndReason, string> = { matt: 'Matt', aufgabe: 'Aufgabe', zeit: 'Zeit', remis: 'Remis', sonstiges: 'Sonstiges' }
@@ -77,7 +77,7 @@ export function Stats({ onOpen }: { onOpen: (v: View) => void }) {
         <div style={{ minWidth: 260, flex: '0 1 360px' }}><Wdl t={s.all} /></div>
       </section>
 
-      <WeekPanel lines={weekReview(games, days).lines} focus={weekFocus(games, cards ?? [])} onOpen={onOpen} />
+      <WeekPanel lines={withFollowUp(weekReview(games, days).lines, focusFollowUp(games, cards ?? []))} focus={weekFocus(games, cards ?? [])} onOpen={onOpen} />
 
       {puzzle && <SkillProfile skills={computeSkills(games, puzzle.rating, puzzle.played)} onOpen={onOpen} />}
 
@@ -233,6 +233,11 @@ function GoalPanel({ ratings, goal, puzzleRating, onGoal }: { ratings: { t: numb
       )}
     </section>
   )
+}
+
+/** Die Fokus-Bilanz der Vorwoche kommt direkt unter die Partienbilanz. */
+function withFollowUp(lines: string[], follow: { text: string } | null): string[] {
+  return follow ? [lines[0], follow.text, ...lines.slice(1)] : lines
 }
 
 function WeekPanel({ lines, focus, onOpen }: { lines: string[]; focus: WeekFocus | null; onOpen: (v: View) => void }) {
