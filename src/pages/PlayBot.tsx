@@ -7,7 +7,7 @@ import { EvalBar } from '../components/EvalBar'
 import { sanDe } from '../lib/explain'
 import { analyzeGame, playUci } from '../lib/analyze'
 import { clkComment, fmtClock, TIME_CONTROLS, timeReport, type TimeControl } from '../lib/clock'
-import { BOTS, botLine, botMove, getBotRecord, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
+import { BOTS, botLine, botMove, getBotRecord, loadMirrorBot, recommendedBot, recordBotGame, type BotEvent, type BotLevel, type BotRecord } from '../lib/bot'
 import { getSetting, setSetting } from '../lib/db'
 import { coachThreshold, getCoachHistory, LOUD, QUIET, recordCoach } from '../lib/coach'
 import { db } from '../lib/db'
@@ -21,6 +21,9 @@ type Pending = { uci: string; loss: number; reply: string | null; winAfter: numb
 
 export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
   const [level, setLevel] = useState<BotLevel>(BOTS[2])
+  // Spiegel-Bot aus deinen Partien (ab 5 analysierten)
+  const [mirror, setMirror] = useState<BotLevel | null>(null)
+  useEffect(() => { void loadMirrorBot().then(setMirror) }, [])
   const [record, setRecord] = useState<BotRecord | null>(null)
   const [eloChange, setEloChange] = useState<number | null>(null)
   const [speech, setSpeech] = useState<string | null>(null)
@@ -317,6 +320,12 @@ export function PlayBot({ onOpen }: { onOpen: (v: View) => void }) {
               </button>
             ))}
           </div>
+          {mirror && (
+            <button className={`pb-mirror ${level.id === 'mirror' ? 'on' : ''}`} onClick={() => setLevel(mirror)} aria-pressed={level.id === 'mirror'}>
+              <span className="bot-avatar" style={{ ['--hue' as string]: mirror.hue }}>{initial(mirror)}</span>
+              <span><b>Dein Spiegel · {mirror.rating}</b><small>Spielt mit deinen typischen Fehlern. Bestrafe sie.</small></span>
+            </button>
+          )}
           <div className="pb-opts">
             <div className="pb-seg" role="radiogroup" aria-label="Farbe">
               <button role="radio" aria-checked={color === 'white'} className={color === 'white' ? 'on' : ''} onClick={() => setColor('white')}>Weiß</button>

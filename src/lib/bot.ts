@@ -2,7 +2,7 @@
 // Schwache Bots spielen menschenähnlich schwach: Sie schauen oft nur einen Zug weit (übersehen Drohungen,
 // schlagen gierig) und wählen nicht immer den besten Kandidatenzug. Alle Figuren sind frei erfunden.
 import { Chess } from 'chess.js'
-import { getSetting, setSetting } from './db'
+import { db, getSetting, setSetting } from './db'
 import type { ChessEngine } from './uci'
 import type { Score } from './winprob'
 
@@ -26,6 +26,8 @@ export interface BotLevel {
   temp: number
   /** Wahrscheinlichkeit, nur einen Halbzug weit zu schauen (menschlicher Übersehfehler) */
   shallow: number
+  /** Spiegel-Bot: Wahrscheinlichkeit, eine geschenkte Figur nicht zu nehmen (wie du laut deinen Partien) */
+  blindToGifts?: number
   voice: { pitch: number; rate: number }
   lines: Record<BotEvent, string[]>
 }
@@ -252,7 +254,7 @@ export async function botMove(fen: string, bot: BotLevel, engine: ChessEngine, r
       return { move: l.pv[0], cp: cpOf(l.score), capture: !!m?.captured, check: !!m && (m.san.includes('+') || m.san.includes('#')) }
     })
   if (!cands.length) return ev.bestMove
-  return chooseCandidate(cands, bot, random)
+  return chooseCandidate(bot.blindToGifts ? overlookGifts(cands, bot.blindToGifts, random) : cands, bot, random)
 }
 
 // Eigene Bot-Elo: steigt und fällt mit den Ergebnissen gegen die Bots.
@@ -287,4 +289,70 @@ export function recommendedBot(elo: number): BotLevel {
 export function botLine(bot: BotLevel, event: BotEvent, random = Math.random): string {
   const list = bot.lines[event]
   return list[Math.floor(random() * list.length)]
+}
+
+/**
+ * Spiegel-Bot: Ist ein Schlagzug klar besser als jeder ruhige Zug (eine geschenkte Figur),
+ * übersieht er ihn mit Wahrscheinlichkeit p. Genau dieser Fehler ist bei dir häufig.
+ */
+export function overlookGifts<T extends { cp: number; capture: boolean }>(cands: T[], p: number, random = Math.random): T[] {
+  const quiet = cands.filter((c) => !c.capture)
+  if (!quiet.length) return cands
+  const bestQuiet = Math.max(...quiet.map((c) => c.cp))
+  const gift = cands.some((c) => c.capture && c.cp - bestQuiet >= 150)
+  return gift && random() < p ? quiet : cands
+}
+
+export interface MirrorInput {
+  games: number
+  rating: number
+  blundersPerGame: number
+  /** Anteil der Fehlerkarten „Gegnerfehler nicht bestraft“ */
+  punishMissShare: number
+}
+
+const clampTo = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
+const de1 = (x: number) => x.toFixed(1).replace('.', ',')
+
+/** Ein Bot, der spielt wie du: Stärke, Patzerquote und übersehene Geschenke aus deinen Partien. Null unter 5 Partien. */
+export function mirrorBot(m: MirrorInput): BotLevel | null {
+  if (m.games < 5) return null
+  const base = [...BOTS].sort((a, b) => Math.abs(a.rating - m.rating) - Math.abs(b.rating - m.rating))[0]
+  return {
+    ...base,
+    id: 'mirror',
+    name: 'Dein Spiegel',
+    title: 'Spielt wie du',
+    rating: Math.round(m.rating / 10) * 10,
+    style: 'ausgewogen',
+    hue: 45,
+    shallow: clampTo(m.blundersPerGame / 8, 0.1, 0.6),
+    blindToGifts: clampTo(m.punishMissShare * 2, 0.15, 0.7),
+    bio: `Gebaut aus deinen letzten ${m.games} Partien: etwa ${de1(m.blundersPerGame)} grobe Fehler pro Partie und ${Math.round(m.punishMissShare * 100)} % verpasste Geschenke. Sieh seine Fehler und bestrafe sie.`,
+    lines: {
+      greet: ['Ich spiele wie du. Mal sehen, ob du meine Fehler siehst.'],
+      check: ['Schach.'],
+      capture: ['Genommen.'],
+      userBlunder: ['Den Fehler kenne ich. Den mache ich auch oft.'],
+      botBlunder: ['Typisch ich. Hast du es gesehen?', 'Das war mein Blunder-Check, der gefehlt hat.'],
+      win: ['Gewonnen. Ich kenne deine Schwächen eben.'],
+      lose: ['Du hast meine Fehler bestraft. Genau darum geht es.'],
+      draw: ['Remis gegen dich selbst.'],
+    },
+  }
+}
+
+/** Spiegel-Bot aus den gespeicherten Partien (ohne Bot-Partien). */
+export async function loadMirrorBot(): Promise<BotLevel | null> {
+  const all = (await db.games.toArray()).filter((g) => !g.id.startsWith('local-') && g.analysis).sort((a, b) => a.endTime - b.endTime).slice(-20)
+  if (all.length < 5) return null
+  const ids = new Set(all.map((g) => g.id))
+  const cards = (await db.cards.toArray()).filter((c) => ids.has(c.gameId) && !c.dismissed)
+  const rated = all.filter((g) => g.rating > 0)
+  return mirrorBot({
+    games: all.length,
+    rating: rated.length ? rated[rated.length - 1].rating : 600,
+    blundersPerGame: all.reduce((a, g) => a + (g.analysis!.counts.blunder ?? 0), 0) / all.length,
+    punishMissShare: cards.length ? cards.filter((c) => c.kind === 'missed_punish').length / cards.length : 0,
+  })
 }

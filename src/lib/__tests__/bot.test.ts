@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BOTS, chooseCandidate, recommendedBot, updateElo } from '../bot'
+import { BOTS, chooseCandidate, mirrorBot, overlookGifts, recommendedBot, updateElo } from '../bot'
 
 describe('Bot-Leiter', () => {
   it('ist nach Stärke sortiert und hat alle Sprüche', () => {
@@ -20,5 +20,23 @@ describe('Bot-Leiter', () => {
     expect(updateElo(600, 600, 1, 0)).toBe(620)
     expect(updateElo(600, 600, 0, 20)).toBe(588)
     expect(recommendedBot(600).rating).toBeGreaterThanOrEqual(650)
+  })
+})
+
+describe('Spiegel-Bot', () => {
+  const cands = [{ move: 'a', cp: 400, capture: true }, { move: 'b', cp: 50, capture: false }]
+  it('übersieht ein Geschenk mit Wahrscheinlichkeit p', () => {
+    expect(overlookGifts(cands, 0.5, () => 0.4).map((c) => c.move)).toEqual(['b'])
+    expect(overlookGifts(cands, 0.5, () => 0.6).map((c) => c.move)).toEqual(['a', 'b'])
+  })
+  it('normaler Tausch ist kein Geschenk', () => {
+    expect(overlookGifts([{ move: 'a', cp: 60, capture: true }, { move: 'b', cp: 40, capture: false }], 1, () => 0)).toHaveLength(2)
+  })
+  it('wird aus deinen Zahlen gebaut', () => {
+    expect(mirrorBot({ games: 3, rating: 580, blundersPerGame: 3, punishMissShare: 0.25 })).toBeNull()
+    const b = mirrorBot({ games: 12, rating: 579, blundersPerGame: 4.5, punishMissShare: 0.25 })!
+    expect(b).toMatchObject({ id: 'mirror', rating: 580, blindToGifts: 0.5 })
+    expect(b.shallow).toBeCloseTo(0.5625)
+    expect(b.bio).toContain('4,5 grobe Fehler')
   })
 })
