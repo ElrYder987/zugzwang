@@ -566,3 +566,7 @@ th { white-space: nowrap; }
 .sp-stats .lives { line-height: 24px; }
 @media (min-width: 901px) { .train-shell:has(> .train) > .shell-actions > button.primary { flex: 1; padding-top: 12px !important; padding-bottom: 12px !important; } }
 @media (max-width: 720px) { .kbd-hint { display: none; } }
+.board-moves > p { font: 400 14px/1.5 var(--font-sans); }
+@media (max-width: 720px) { .iso-bar { bottom: 84px; } }
+@media (max-width: 720px) { .topbar { z-index: 1000 !important; } }
+.op-slip b { font-family: var(--font-sans); }
