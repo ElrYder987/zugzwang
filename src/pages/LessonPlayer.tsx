@@ -104,6 +104,7 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
           line={step.line}
           color={color}
           alternatives={step.alternatives}
+          acceptAnyMate
           revealSignal={reveal}
           hintSignal={hintSig}
           onHint={setHint}

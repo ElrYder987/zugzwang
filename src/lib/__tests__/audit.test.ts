@@ -72,6 +72,7 @@ describe.skipIf(!process.env.AUDIT)('Inhalts-Prüfung', () => {
   it('Eröffnungen', async () => {
     const engine = createNodeEngine()
     for (const o of REPERTOIRE) {
+      appendFileSync('/tmp/audit-progress.txt', o.id + '\n')
       const c = new Chess()
       for (const [i, san] of o.moves.split(/\s+/).entries()) {
         const fen = c.fen()
