@@ -1,5 +1,6 @@
 // Inhalts-Prüfung: Lektionen und Eröffnungslinien gegen Stockfish. Läuft nur mit AUDIT=1, schreibt /tmp/audit.txt.
-import { Chess } from 'chess.js'
+import { Chess, SQUARES } from 'chess.js'
+import { hangingPieces, hangingReason } from '../hanging'
 import { describe, it } from 'vitest'
 import { appendFileSync, writeFileSync } from 'node:fs'
 import { LESSONS } from '../../lessons/content'
@@ -54,6 +55,11 @@ describe.skipIf(!process.env.AUDIT)('Inhalts-Prüfung', () => {
         } else if (st.kind === 'play') {
           const ev = await engine.evaluate(st.fen, DEPTH)
           log(`${tag} PLAY goal=${st.goal} max=${st.maxMoves} eval=${JSON.stringify(ev.score)} best=${ev.bestMove}`)
+        } else if (st.kind === 'squares') {
+          const col = Array.isArray(st.answer) ? null : st.answer === 'hanging:w' ? 'w' : 'b'
+          const ans = col ? hangingPieces(st.fen, col) : (st.answer as string[])
+          log(`${tag} SQUARES answer=[${ans.join(',')}] | ${st.text.slice(0, 90)} | success=${st.success.slice(0, 160)}`)
+          if (col) for (const sq of SQUARES) { const p = new Chess(st.fen).get(sq); if (p && p.color === col && p.type !== 'p' && p.type !== 'k') log(`    ${hangingReason(st.fen, sq, col)}`) }
         } else if (st.kind === 'choice' && st.fen) {
           const ev = await engine.evaluate(st.fen, DEPTH, 3)
           log(`${tag} CHOICE eval=${JSON.stringify(ev.score)} top=${(ev.lines ?? []).map((x) => x.pv[0] + ':' + cpOf(x.score)).join(',')} | ${st.text.slice(0, 80)} | correct=${st.options.filter((o) => o.correct).map((o) => o.text).join(' / ')}`)

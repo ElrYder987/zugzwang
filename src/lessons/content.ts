@@ -15,21 +15,21 @@ export const LESSONS: Lesson[] = [
     steps: [
       {
         kind: 'info',
-        text: 'Die meisten Partien bis etwa 1200 werden nicht durch Strategie entschieden, sondern durch eingestellte Figuren und übersehene Mates.\n\nGewöhn dir vor **jedem** Zug drei Fragen an:\n\n**1. Was will der Gegner mit seinem letzten Zug?** Welche Figur greift er an, was droht er?\n\n**2. Hängt etwas?** Steht eine meiner Figuren ungedeckt oder wird sie von einer billigeren Figur angegriffen?\n\n**3. Check, Schlag, Drohung?** Habe ich selbst einen Zug, der etwas gewinnt?',
+        text: 'Die meisten Partien bis etwa 1200 werden nicht durch Strategie entschieden, sondern durch eingestellte Figuren und übersehene Mates.\n\nGewöhn dir vor **jedem** Zug drei Fragen an:\n\n**1. Was will der Gegner mit seinem letzten Zug?** Welche Figur greift er an, was droht er?\n\n**2. Hängt etwas?** Eine Figur hängt, wenn der Gegner sie angreift und sie nicht gedeckt ist, oder wenn ein billigerer Angreifer sie schlagen kann (zum Beispiel ein Knight die Queen). Ungedeckte Figuren, die niemand angreift, hängen noch nicht, sind aber die nächsten Ziele.\n\n**3. Check, Schlag, Drohung?** Habe ich selbst einen Zug, der etwas gewinnt?',
       },
       {
         kind: 'squares',
         text: 'Weiß ist am Zug. Welche **weißen** Figuren hängen? Klicke alle an.',
         fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/2N2Q2/PPPP1PPP/R1B1K1NR w KQkq - 4 4',
         answer: 'hanging:w',
-        success: 'Richtig. Der Bishop auf c4 ist gedeckt und nicht angegriffen. Hier hängt nichts, aber die Frage gehört trotzdem zu jedem Zug.',
+        success: 'Richtig, hier hängt nichts: Schwarz greift nur den Pawn e4 an, und den deckt der Knight c3. Bc4, Ra1 und Rh1 sind zwar ungedeckt, aber solange niemand sie angreift, hängen sie nicht. Die Frage gehört trotzdem zu jedem Zug.',
       },
       {
         kind: 'squares',
         text: 'Schwarz hat gerade ...Nd4 gespielt. Welche **weißen** Figuren hängen jetzt?',
         fen: 'r1bqkb1r/pppp1ppp/5n2/4p3/2BnP3/2N2Q2/PPPP1PPP/R1B1K1NR w KQkq - 5 5',
         answer: 'hanging:w',
-        success: 'Genau: Der Knight auf d4 greift die Queen auf f3 an. Eine Queen, die von einem Knight angegriffen wird, „hängt“, auch wenn sie gedeckt ist.',
+        success: 'Genau: Der Knight auf d4 greift die Queen auf f3 an. Eine Queen, die von einem Knight angegriffen wird, hängt, auch wenn sie gedeckt ist. Achtung, der Knight droht außerdem Nxc2+ mit Fork auf King und Rook a1.',
       },
       {
         kind: 'line',

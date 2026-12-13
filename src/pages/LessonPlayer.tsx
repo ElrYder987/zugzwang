@@ -1,10 +1,13 @@
 // Spielt eine Lektion Schritt für Schritt ab. Jeder Schritt verlangt eine Aktion auf dem Brett oder eine Antwort.
 import type { Hint } from '../lib/hint'
 import { useMemo, useState } from 'react'
+import type { Square } from 'chess.js'
 import { Board } from '../components/Board'
 import { LineTrainer, type LineResult } from '../components/LineTrainer'
 import { PlayVsEngine } from '../components/PlayVsEngine'
-import { hangingPieces } from '../lib/hanging'
+import { hangingPieces, hangingReason } from '../lib/hanging'
+import { signalWrong } from '../lib/progress'
+import { playSound } from '../lib/sound'
 import type { GoalCheck } from '../lib/goals'
 import type { Lesson, Step } from '../lessons/types'
 import { PuzzleSession } from './Puzzles'
@@ -28,7 +31,7 @@ export function LessonPlayer({ lesson, onDone, onBack, backLabel = 'Alle Lektion
         <h2 style={{ marginTop: 8 }}>{lesson.title}</h2>
         <div className="steps-dots">{lesson.steps.map((_, i) => <span key={i} className={i <= index ? 'on' : ''} />)}</div>
       </div>
-      <StepView key={`${lesson.id}-${index}`} step={step} onPassed={() => setPassed(true)} />
+      <StepView key={`${lesson.id}-${index}`} step={step} onPassed={() => { if (!passed && step.kind !== 'puzzles') playSound('good'); setPassed(true) }} />
       <div className="row shell-actions" style={{ justifyContent: 'flex-end' }}>
         {(passed || step.kind === 'info') && (
           <button className="primary" onClick={next}>{last ? 'Lektion abschließen' : 'Weiter'}</button>
@@ -136,6 +139,7 @@ function ChoiceStep({ step, onPassed }: { step: Extract<Step, { kind: 'choice' }
     setPicked(i)
     setTried(new Set(tried).add(i))
     if (step.options[i].correct) onPassed()
+    else signalWrong()
   }
   const side = (
     <>
@@ -161,10 +165,8 @@ function ChoiceStep({ step, onPassed }: { step: Extract<Step, { kind: 'choice' }
 }
 
 function SquaresStep({ step, onPassed }: { step: Extract<Step, { kind: 'squares' }>; onPassed: () => void }) {
-  const answer = useMemo(() => {
-    if (Array.isArray(step.answer)) return step.answer
-    return hangingPieces(step.fen, step.answer === 'hanging:w' ? 'w' : 'b')
-  }, [step])
+  const hangingColor = Array.isArray(step.answer) ? null : step.answer === 'hanging:w' ? 'w' : 'b'
+  const answer = useMemo(() => (hangingColor ? hangingPieces(step.fen, hangingColor) : (step.answer as string[])), [step, hangingColor])
   const [picked, setPicked] = useState<string[]>([])
   const [checked, setChecked] = useState(false)
   const correct = checked && picked.length === answer.length && answer.every((s) => picked.includes(s))
@@ -173,20 +175,35 @@ function SquaresStep({ step, onPassed }: { step: Extract<Step, { kind: 'squares'
     setChecked(false)
     setPicked((p) => (p.includes(sq) ? p.filter((x) => x !== sq) : [...p, sq]))
   }
+  const check = () => {
+    setChecked(true)
+    if (picked.length === answer.length && answer.every((s) => picked.includes(s))) onPassed()
+    else signalWrong()
+  }
   const highlights: Record<string, string> = {}
   for (const s of picked) highlights[s] = checked ? (answer.includes(s) ? 'hl-good' : 'hl-bad') : 'hl-pick'
   if (checked && !correct) for (const s of answer) if (!picked.includes(s)) highlights[s] = 'hl-miss'
+  // Nach dem Prüfen zu jedem Fehler ein Satz: warum das Feld hängt oder nicht.
+  const reasons = checked && !correct && hangingColor
+    ? [...picked.filter((s) => !answer.includes(s)), ...answer.filter((s) => !picked.includes(s))].map((s) => hangingReason(step.fen, s as Square, hangingColor))
+    : []
   return (
     <Layout
       board={<Board fen={step.fen} orientation={step.orientation ?? 'white'} onSquare={toggle} highlights={highlights} />}
       side={
         <>
           <Text text={step.text} />
-          <p className="muted">Felder anklicken, dann prüfen. {answer.length === 0 ? 'Es kann auch sein, dass nichts hängt.' : ''}</p>
+          {hangingColor && <p className="muted"><strong>Hängt</strong> heißt: Der Gegner greift die Figur an, und sie ist nicht gedeckt, oder ein billigerer Angreifer kann sie schlagen. Pawns und King zählen hier nicht.</p>}
+          <p className="muted">Felder anklicken, dann prüfen. Wenn nichts hängt, klickst du nichts an und prüfst direkt.</p>
           <div className="row">
-            <button className="primary" onClick={() => { setChecked(true); if (picked.length === answer.length && answer.every((s) => picked.includes(s))) onPassed() }}>Prüfen</button>
+            <button className="primary" onClick={check}>{picked.length || !hangingColor ? 'Prüfen' : 'Nichts hängt'}</button>
           </div>
-          {checked && (correct ? <div className="feedback good"><Text text={step.success} /></div> : <div className="feedback bad"><p>Nicht ganz. Gelb umrandet: übersehen. Rot: hängt nicht.</p></div>)}
+          {checked && (correct
+            ? <div className="feedback good"><Text text={step.success} /></div>
+            : <div className="feedback bad">
+                <p>Nicht ganz. Rot: hängt nicht. Gelb: hängt, aber übersehen.</p>
+                {reasons.length > 0 && <ul className="tips">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+              </div>)}
         </>
       }
     />
@@ -208,6 +225,7 @@ function PlayStep({ step, onPassed }: { step: Extract<Step, { kind: 'play' }>; o
           onResult={(r) => {
             setResult(r)
             if (r.state === 'success') onPassed()
+            else if (r.state === 'failed') signalWrong()
           }}
         />
       }

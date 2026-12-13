@@ -96,6 +96,11 @@ export function rankOf(level: number): string {
   return `${RANKS[Math.floor(i / 3)]} ${ROMAN[i % 3]}`
 }
 
+/** Richtige Antwort ohne XP-Gutschrift: kurzer Erfolgston (XP spielt den Ton selbst). */
+export function signalRight() {
+  if (typeof window !== 'undefined') playSound('good')
+}
+
 /** Falscher Zug: das Brett wackelt kurz (siehe Board). */
 export function signalWrong() {
   if (typeof window !== 'undefined') playSound('bad')

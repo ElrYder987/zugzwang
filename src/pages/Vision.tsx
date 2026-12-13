@@ -1,13 +1,14 @@
 // Brettblick: kurze Übungen für Orientierung, Vorstellung und Gefahrenerkennung.
-import { Chess, SQUARES } from 'chess.js'
+import { Chess, SQUARES, type Square } from 'chess.js'
 import { DrillArt } from '../components/DrillArt'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Board } from '../components/Board'
 import { playUci } from '../lib/analyze'
 import { getSetting, setSetting } from '../lib/db'
-import { hangingPieces } from '../lib/hanging'
+import { hangingPieces, hangingReason } from '../lib/hanging'
 import { getEngine } from '../lib/pipeline'
-import { addXp, signalWrong } from '../lib/progress'
+import { addXp, signalRight, signalWrong } from '../lib/progress'
+import { playSound } from '../lib/sound'
 import { loadTheme, type Puzzle } from '../lib/puzzles'
 import { LINES } from '../lib/openings'
 import { forcingMoves, trackPieces, isLight, knightDistance, knightMoves, queenAttacks, randomSquare } from '../lib/vision'
@@ -167,7 +168,8 @@ function Coords({ onDone, onBack }: DrillProps) {
       setScore(scoreRef.current)
       setFlash({ [sq]: 'hl-good' })
       setTarget(randomSquare())
-    } else setFlash({ [sq]: 'hl-bad' })
+      playSound('move')
+    } else { setFlash({ [sq]: 'hl-bad' }); signalWrong() }
   }
   if (finished) return <Result score={score} label="Felder in 30 Sekunden" onAgain={() => { setFinished(false); setScore(0); scoreRef.current = 0 }} onBack={onBack} />
   return (
@@ -209,6 +211,7 @@ function Colors({ onDone, onBack }: DrillProps) {
     if (isLight(sq) === light) {
       scoreRef.current++
       setScore(scoreRef.current)
+      playSound('move')
     } else {
       setWrong((w) => w + 1)
       signalWrong()
@@ -382,7 +385,7 @@ function ThreatDrill({ onDone, onBack }: DrillProps) {
   const play = (uci: string) => {
     if (answer) return
     setAnswer(uci)
-    if (isCorrect(uci)) setScore((s) => s + 1)
+    if (isCorrect(uci)) { setScore((s) => s + 1); signalRight() }
     else signalWrong()
   }
   const next = () => {
@@ -444,7 +447,8 @@ function CctDrill({ onDone, onBack }: DrillProps) {
   }
   const check = () => {
     setChecked(true)
-    if (found.length === all.length && !wrong.length) setScore((s) => s + 1)
+    if (found.length === all.length && !wrong.length) { setScore((s) => s + 1); signalRight() }
+    else signalWrong()
   }
   const next = () => {
     if (i + 1 >= positions.length) {
@@ -521,12 +525,21 @@ function HangingScan({ onDone, onBack }: DrillProps) {
       <aside className="panel train-side">
         <p className="muted">Stellung {i + 1} von {N} · {turn} am Zug</p>
         <h2>Welche Figuren hängen?</h2>
-        <p>Beide Farben. Hängend heißt: angegriffen und ungedeckt, oder von einer billigeren Figur angegriffen. Pawns und Kings zählen nicht.</p>
+        <p>Beide Farben. Hängt heißt: Die Figur wird angegriffen und ist nicht gedeckt, oder ein billigerer Angreifer kann sie schlagen. Ungedeckt allein reicht nicht. Pawns und Kings zählen nicht.</p>
         {!checked ? (
-          <button className="primary" onClick={() => { setChecked(true); if (correct) setScore((s) => s + 1) }}>Prüfen</button>
+          <button className="primary" onClick={() => { setChecked(true); if (correct) { setScore((s) => s + 1); signalRight() } else signalWrong() }}>Prüfen</button>
         ) : (
           <div className={`feedback ${correct ? 'good' : 'bad'}`}>
-            <p>{correct ? (answer.length ? 'Alles gefunden!' : 'Richtig, hier hängt nichts.') : `Hängend waren: ${answer.length ? answer.join(', ') : 'keine'}. Gelb = übersehen, Rot = hängt nicht.`}</p>
+            <p>{correct ? (answer.length ? 'Alles gefunden!' : 'Richtig, hier hängt nichts.') : `Hängend waren: ${answer.length ? answer.join(', ') : 'keine'}. Gelb: übersehen. Rot: hängt nicht.`}</p>
+            {!correct && (
+              <ul className="tips">
+                {[...picked.filter((s) => !answer.includes(s)), ...answer.filter((s) => !picked.includes(s))].map((s) => {
+                  const pc = new Chess(fen).get(s as Square)
+                  const text = pc ? hangingReason(fen, s as Square, pc.color) : `Auf ${s} steht keine Figur.`
+                  return <li key={s}>{text}</li>
+                })}
+              </ul>
+            )}
             <button className="primary" onClick={next}>Weiter</button>
           </div>
         )}
@@ -569,7 +582,7 @@ function Memory({ onDone, onBack }: DrillProps) {
     if (phase !== 'ask') return
     setLast(sq)
     setPhase('answered')
-    if (sq === question.square) setScore((s) => s + 1)
+    if (sq === question.square) { setScore((s) => s + 1); signalRight() } else signalWrong()
   }
   const next = () => {
     if (i + 1 >= N) {
@@ -643,7 +656,7 @@ function EvalGuess({ onDone, onBack }: DrillProps) {
         <p className="muted">Zähle Material, prüfe Drohungen und King-Sicherheit.</p>
         <div className="choices">
           {OPTIONS.map((o, k) => (
-            <button key={k} disabled={guess !== null || !truth} className={`choice ${guess !== null && truth ? (k === truth.cat ? 'right' : k === guess ? 'wrong' : '') : ''}`} onClick={() => { setGuess(k); if (truth && k === truth.cat) setScore((s) => s + 1) }}>{o}</button>
+            <button key={k} disabled={guess !== null || !truth} className={`choice ${guess !== null && truth ? (k === truth.cat ? 'right' : k === guess ? 'wrong' : '') : ''}`} onClick={() => { setGuess(k); if (truth && k === truth.cat) { setScore((s) => s + 1); signalRight() } else signalWrong() }}>{o}</button>
           ))}
         </div>
         {!truth && <p className="muted">Stockfish bewertet …</p>}
@@ -690,7 +703,7 @@ function BlindDrill({ onDone, onBack }: DrillProps) {
   const pick = (sq: string) => {
     if (answer) return
     setAnswer(sq)
-    if (sq === round.end) setScore((s) => s + 1)
+    if (sq === round.end) { setScore((s) => s + 1); signalRight() }
     else signalWrong()
   }
   const next = () => {
@@ -756,7 +769,7 @@ function CalcDrill({ onDone, onBack }: DrillProps) {
     const ok = uci === p.moves[ply].slice(0, 4) || c.isCheckmate()
     setPlayed((x) => [...x, mv.san])
     if (!ok) { setState('bad'); signalWrong(); return }
-    if (c.isCheckmate() || ply + 1 >= p.moves.length) { setState('good'); setScore((s) => s + 1); return }
+    if (c.isCheckmate() || ply + 1 >= p.moves.length) { setState('good'); setScore((s) => s + 1); signalRight(); return }
     setPly(ply + 2)
   }
   const next = () => {
