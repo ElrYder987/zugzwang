@@ -81,7 +81,7 @@ export function culpritIndex(startCp: number | null, cps: (number | null)[]): nu
 /** „+5,2“ aus Sicht des Nutzers. */
 export function fmtCp(cp: number | null): string {
   if (cp === null) return '?'
-  if (Math.abs(cp) >= 9000) return cp > 0 ? 'Matt für dich' : 'Matt gegen dich'
+  if (Math.abs(cp) >= 9000) return cp > 0 ? 'Mate für dich' : 'Mate gegen dich'
   const v = (cp / 100).toFixed(1).replace('.', ',')
   return cp > 0 ? `+${v}` : v
 }
