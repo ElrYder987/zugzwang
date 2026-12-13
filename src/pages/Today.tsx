@@ -1,4 +1,5 @@
 // Übersicht: links das Rätsel des Tages, rechts „Heute trainieren“ (geführte Einheit aus lib/today), Lernpfad und letzte Partie.
+import { Chess } from 'chess.js'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import type { View } from '../App'
@@ -224,5 +225,12 @@ function LastGame({ game, onOpen }: { game: Game | undefined; onOpen: (v: View) 
 
 function lastFen(pgn: string): string {
   const m = pgn.match(/\[CurrentPosition "([^"]+)"\]/)
-  return m ? m[1] : 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  if (m) return m[1]
+  try {
+    const c = new Chess()
+    c.loadPgn(pgn)
+    return c.fen()
+  } catch {
+    return 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+  }
 }
