@@ -565,3 +565,4 @@ th { white-space: nowrap; }
 .gs-stats b { display: block; height: 24px; line-height: 24px; }
 .sp-stats .lives { line-height: 24px; }
 @media (min-width: 901px) { .train-shell:has(> .train) > .shell-actions > button.primary { flex: 1; padding-top: 12px !important; padding-bottom: 12px !important; } }
+@media (max-width: 720px) { .kbd-hint { display: none; } }
