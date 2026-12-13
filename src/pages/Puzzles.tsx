@@ -134,7 +134,7 @@ export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: st
   return <PuzzleSession theme={theme} onBack={() => setTheme(null)} limit={limit} onFinished={onFinished} />
 }
 
-export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: string; onBack?: () => void; limit?: number; onFinished?: (solved: number, total: number) => void }) {
+export function PuzzleSession({ theme, onBack, limit, onFinished, easier = 0 }: { theme: string; onBack?: () => void; limit?: number; onFinished?: (solved: number, total: number) => void; /** Aufgaben so viele Punkte unter deiner Wertung (z. B. zum Aufwärmen) */ easier?: number }) {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [stats, setStats] = useState<PuzzleStats | null>(null)
   const [result, setResult] = useState<LineResult | null>(null)
@@ -150,7 +150,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished }: { theme: str
     try {
       const [list, s] = await Promise.all([loadTheme(theme), getPuzzleStats()])
       setStats(s)
-      setPuzzle(pickPuzzle(list, s.rating, new Set(s.seen)))
+      setPuzzle(pickPuzzle(list, s.rating - easier, new Set(s.seen)))
       setResult(null)
       setFeedback(null)
       setHint(null)
