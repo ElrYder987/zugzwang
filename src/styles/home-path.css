@@ -564,3 +564,4 @@ th { white-space: nowrap; }
 .sp-stats .lives .lost { color: var(--surface-3, #4a4844); }
 .gs-stats b { display: block; height: 24px; line-height: 24px; }
 .sp-stats .lives { line-height: 24px; }
+@media (min-width: 901px) { .train-shell:has(> .train) > .shell-actions > button.primary { flex: 1; padding-top: 12px !important; padding-bottom: 12px !important; } }
