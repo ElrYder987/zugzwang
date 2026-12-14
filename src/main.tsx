@@ -12,9 +12,11 @@ import { applyLook } from './lib/theme'
 import { migrateLabels } from './lib/pipeline'
 import { startAutoSync } from './lib/autosync'
 import { capturePairLink, startCloudSync, syncCloud } from './lib/cloudsync'
+import { startUpdateChecks } from './lib/update'
 
 applyLook()
 capturePairLink()
+startUpdateChecks()
 // Kopplungs-Link, während die App schon offen ist (z. B. aus der Android-App): merken und neu laden.
 window.addEventListener('hashchange', () => {
   if (!location.hash.startsWith('#/koppeln/')) return
