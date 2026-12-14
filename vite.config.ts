@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   define: {
-    __APP_VERSION__: JSON.stringify('0.51'),
+    __APP_VERSION__: JSON.stringify('0.52'),
     __APP_BUILD__: JSON.stringify(`${new Date().toISOString().slice(0, 16).replace('T', ' ')} · ${commit}`),
   },
   test: {

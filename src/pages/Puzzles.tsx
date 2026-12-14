@@ -134,7 +134,7 @@ export function Puzzles({ initialTheme, onFinished, limit }: { initialTheme?: st
   return <PuzzleSession theme={theme} onBack={() => setTheme(null)} limit={limit} onFinished={onFinished} />
 }
 
-export function PuzzleSession({ theme, onBack, limit, onFinished, easier = 0 }: { theme: string; onBack?: () => void; limit?: number; onFinished?: (solved: number, total: number) => void; /** Aufgaben so viele Punkte unter deiner Wertung (z. B. zum Aufwärmen) */ easier?: number }) {
+export function PuzzleSession({ theme, onBack, limit, onFinished, easier = 0, intro }: { theme: string; onBack?: () => void; /** Kurzer Text in der Seitenleiste (z. B. Lektionsschritt) */ intro?: React.ReactNode; limit?: number; onFinished?: (solved: number, total: number) => void; /** Aufgaben so viele Punkte unter deiner Wertung (z. B. zum Aufwärmen) */ easier?: number }) {
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
   const [stats, setStats] = useState<PuzzleStats | null>(null)
   const [result, setResult] = useState<LineResult | null>(null)
@@ -207,6 +207,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished, easier = 0 }: 
       <aside className="panel train-side og-side">
         {onBack && <button className="link sp-back" onClick={onBack}>← Alle Motive</button>}
         <ToMove color={color} task="Finde den besten Zug" state={result ? (result.clean ? 'good' : 'bad') : feedback ? 'bad' : null} />
+        {intro && !result && <div className="pz-intro">{intro}</div>}
         <p className="muted pz-meta">{THEME_NAMES[theme] ?? theme} · Aufgabe {puzzle.rating} · deine Wertung {stats.rating}</p>
         {!result && feedback && <div className="feedback bad"><p>{feedback}</p></div>}
         {result && (

@@ -577,3 +577,8 @@ th { white-space: nowrap; }
 .look-choice.on { box-shadow: inset 0 0 0 2px #81b64c !important; background: rgba(129,182,76,.14) !important; }
 .look-choice:hover img { transform: none; }
 .board-swatch.on { box-shadow: 0 0 0 3px #81b64c !important; }
+/* Lektion: Puzzle-Schritt-Text in der Seitenleiste statt über dem Brett */
+.pz-intro .lesson-text p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; }
+.pz-intro { margin: 4px 0 2px; }
+/* Handy: nur ein klebender Aktionsbalken; reine Link-Zeilen (Überspringen) fließen normal */
+@media (max-width: 720px) { .train-shell .shell-actions:not(:has(.primary)) { position: static !important; background: transparent; } }
