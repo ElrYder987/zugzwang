@@ -1,9 +1,9 @@
 // Einstellungen: Geräte-Sync über GitHub und die Android-App.
-import { useEffect, useState } from 'react'
-import { connectCloud, disconnectCloud, subscribeCloud, syncCloud, TOKEN_URL, type CloudState } from '../lib/cloudsync'
-import { inAndroidApp, openExternal } from '../lib/platform'
-
-export const APK_URL = 'https://github.com/ElrYder987/zugzwang/releases/latest/download/zugzwang.apk'
+// Einrichtung: einmal am PC mit einem GitHub-Schlüssel verbinden, das Handy dann per QR-Code koppeln.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import qrcode from 'qrcode-generator'
+import { clearPairToken, connectCloud, disconnectCloud, pairLink, pendingPairToken, subscribeCloud, syncCloud, TOKEN_URL, type CloudState } from '../lib/cloudsync'
+import { APK_URL, appPairIntent, inAndroidApp, inAndroidBrowser, openExternal } from '../lib/platform'
 
 function ago(t: number | undefined, now: number): string {
   if (!t) return 'noch nie'
@@ -16,29 +16,79 @@ function ago(t: number | undefined, now: number): string {
   return new Date(t).toLocaleDateString('de-DE')
 }
 
+const isPhone = () => inAndroidApp() || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)
+const deviceName = () => (inAndroidApp() ? 'Android-App' : isPhone() ? 'Handy-Browser' : 'Browser')
+
+function Qr({ text }: { text: string }) {
+  const svg = useMemo(() => {
+    const q = qrcode(0, 'M')
+    q.addData(text)
+    q.make()
+    return q.createSvgTag({ cellSize: 6, margin: 3, scalable: true })
+  }, [text])
+  return <div className="cloud-sync__qr" dangerouslySetInnerHTML={{ __html: svg }} />
+}
+
 export function CloudSync() {
   const [s, setS] = useState<CloudState>({ connected: false, phase: 'off' })
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [now, setNow] = useState(Date.now)
+  const [showQr, setShowQr] = useState(false)
+  const [pair, setPair] = useState<string | null>(pendingPairToken)
   useEffect(() => subscribeCloud(setS), [])
+  // Nach dem Scannen direkt zum Verbinden springen, nicht erst an den Brettfarben vorbei.
+  const pairRef = useRef<HTMLElement>(null)
+  useEffect(() => { if (pair) pairRef.current?.scrollIntoView({ block: 'center' }) }, [pair])
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 30_000)
     return () => window.clearInterval(t)
   }, [])
 
-  const connect = async () => {
+  const connect = async (t: string) => {
     setBusy(true)
     setError(null)
     try {
-      await connectCloud(token, inAndroidApp() ? 'Android-App' : navigator.userAgent.includes('Mobile') ? 'Handy-Browser' : 'Browser')
+      await connectCloud(t, deviceName())
       setToken('')
+      clearPairToken()
+      setPair(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
       setBusy(false)
     }
+  }
+
+  // In der App (oder am PC) verbindet ein Kopplungs-Link sofort. Im Handy-Browser wird gefragt (App oder Browser).
+  const autoPair = !!pair && !inAndroidBrowser()
+  useEffect(() => {
+    if (!autoPair || !pair) return
+    if (s.connected) { clearPairToken(); setPair(null); return }
+    void connect(pair)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPair])
+
+  if (pair) {
+    return (
+      <section ref={pairRef} className="data-backup cloud-sync">
+        <h3>Gerät verbinden</h3>
+        {inAndroidBrowser() ? (
+          <>
+            <p className="muted">Du hast den QR-Code vom PC gescannt. Öffne ihn in der Zugzwang-App, dann hat sie sofort deinen Stand.</p>
+            <div className="row">
+              <button className="primary" onClick={() => { location.href = appPairIntent(pair) }}>In der App öffnen</button>
+              <button className="link" disabled={busy} onClick={() => void connect(pair)}>Lieber hier im Browser</button>
+            </div>
+            <p className="muted"><small>Noch keine App? „In der App öffnen“ lädt sie herunter. Nach dem Installieren den QR-Code noch einmal scannen.</small></p>
+          </>
+        ) : (
+          <p className="cloud-sync__status">{error ? 'Verbinden hat nicht geklappt.' : 'Verbinde dieses Gerät …'}</p>
+        )}
+        {error && <p className="feedback bad">{error}</p>}
+      </section>
+    )
   }
 
   return (
@@ -54,27 +104,46 @@ export function CloudSync() {
           </p>
           {s.phase === 'error' && s.message && <p className="feedback bad">{s.message}</p>}
           <div className="row">
+            {!isPhone() && <button className="primary" onClick={() => setShowQr((v) => !v)}>{showQr ? 'QR-Code ausblenden' : 'Handy verbinden'}</button>}
             <button className="secondary" disabled={s.phase === 'syncing'} onClick={() => void syncCloud()}>Jetzt abgleichen</button>
-            <button className="link" onClick={disconnectCloud}>Auf diesem Gerät trennen</button>
           </div>
+          {showQr && pairLink() && (
+            <div className="cloud-sync__pair">
+              <Qr text={pairLink()!} />
+              <p className="muted">
+                Öffne am Handy die <b>Kamera</b> und halte sie auf den Code. Tipp auf den Link, der erscheint, dann auf <b>In der App öffnen</b>. Fertig.
+                <small>Der Code enthält deinen Sync-Schlüssel. Zeig ihn niemandem sonst.</small>
+              </p>
+            </div>
+          )}
+          <button className="link" onClick={disconnectCloud}>Auf diesem Gerät trennen</button>
         </>
       ) : (
         <>
-          <p className="muted">
-            Damit Handy-App und Website denselben Stand haben, legt Zugzwang deinen Trainingsstand privat in deinem GitHub-Konto ab. Kostenlos, ohne neues Konto. Einmal pro Gerät:
-          </p>
-          <ol className="cloud-sync__steps">
-            <li>
-              <button className="secondary" onClick={() => openExternal(TOKEN_URL)}>Schlüssel bei GitHub erstellen</button>
-              <small>Der Haken bei „gist“ ist schon gesetzt. Bei „Expiration“ <b>No expiration</b> wählen, unten auf <b>Generate token</b> tippen und den Schlüssel (beginnt mit ghp_) kopieren.</small>
-            </li>
-            <li>
-              <div className="row">
-                <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_…" aria-label="GitHub-Schlüssel" autoComplete="off" spellCheck={false} />
-                <button className="primary" disabled={busy || !token.trim()} onClick={() => void connect()}>{busy ? 'Verbinde …' : 'Verbinden'}</button>
-              </div>
-            </li>
-          </ol>
+          {isPhone() ? (
+            <p className="muted">
+              <b>Am einfachsten:</b> Am PC unter Zahnrad → Geräte-Sync verbinden, dort auf <b>Handy verbinden</b> klicken und den QR-Code mit der Handy-Kamera scannen.
+            </p>
+          ) : (
+            <p className="muted">
+              Damit Handy und PC denselben Stand haben, legt Zugzwang deinen Trainingsstand privat in deinem GitHub-Konto ab. Kostenlos, ohne neues Konto. Einmal hier am PC einrichten, das Handy koppelst du danach per QR-Code.
+            </p>
+          )}
+          <details className="cloud-sync__manual" open={!isPhone()}>
+            <summary>{isPhone() ? 'Ohne PC: Schlüssel selbst erstellen' : 'Einrichten'}</summary>
+            <ol className="cloud-sync__steps">
+              <li>
+                <button className="secondary" onClick={() => openExternal(TOKEN_URL)}>Schlüssel bei GitHub erstellen</button>
+                <small>Der Haken bei „gist“ ist schon gesetzt. Bei „Expiration“ <b>No expiration</b> wählen, unten auf <b>Generate token</b> klicken und den Schlüssel (beginnt mit ghp_) kopieren.</small>
+              </li>
+              <li>
+                <div className="row">
+                  <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_…" aria-label="GitHub-Schlüssel" autoComplete="off" spellCheck={false} />
+                  <button className="primary" disabled={busy || !token.trim()} onClick={() => void connect(token)}>{busy ? 'Verbinde …' : 'Verbinden'}</button>
+                </div>
+              </li>
+            </ol>
+          </details>
           {error && <p className="feedback bad">{error}</p>}
         </>
       )}

@@ -22,6 +22,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Kopplung vom PC: zugzwang://connect?t=SCHLÜSSEL (aus dem QR-Code über Chrome) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="zugzwang" android:host="connect" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

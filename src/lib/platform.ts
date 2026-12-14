@@ -21,6 +21,19 @@ export function inAndroidApp(): boolean {
   return !!androidBridge() || (typeof navigator !== 'undefined' && navigator.userAgent.includes('ZugzwangApp'))
 }
 
+export const APP_PACKAGE = 'io.github.elryder987.zugzwang'
+export const APK_URL = 'https://github.com/ElrYder987/zugzwang/releases/latest/download/zugzwang.apk'
+
+/** Android, aber im normalen Browser (nicht in der App). */
+export function inAndroidBrowser(): boolean {
+  return typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !inAndroidApp()
+}
+
+/** Link, der in Chrome die Zugzwang-App öffnet und ihr den Kopplungs-Schlüssel gibt (ohne App: Download). */
+export function appPairIntent(token: string): string {
+  return `intent://connect?t=${encodeURIComponent(token)}#Intent;scheme=zugzwang;package=${APP_PACKAGE};S.browser_fallback_url=${encodeURIComponent(APK_URL)};end`
+}
+
 /** Öffnet eine Adresse außerhalb der App (in der App: im Handy-Browser, sonst in einem neuen Tab). */
 export function openExternal(url: string): void {
   const b = androidBridge()

@@ -75,6 +75,36 @@ export function cloudConnected(): boolean {
   return !!load().token
 }
 
+// ---------- Koppeln per QR-Code ----------
+// Der PC zeigt einen QR-Code mit einem Link, der den Schlüssel im #-Teil trägt (wird nie an einen Server
+// geschickt). Das Handy öffnet ihn, die Seite merkt sich den Schlüssel kurz und bietet das Verbinden an.
+
+const PAIR_HASH = '#/koppeln/'
+const PAIR_KEY = 'zz-pair-token'
+export const SITE_URL = 'https://elryder987.github.io/zugzwang/'
+
+export function pairLink(): string | null {
+  const t = load().token
+  return t ? `${SITE_URL}${PAIR_HASH}${t}` : null
+}
+
+/** Beim Start: Kopplungs-Link erkennen, Schlüssel zwischenspeichern und auf die Einstellungsseite gehen. */
+export function capturePairLink(): void {
+  if (typeof location === 'undefined' || !location.hash.startsWith(PAIR_HASH)) return
+  const token = decodeURIComponent(location.hash.slice(PAIR_HASH.length)).trim()
+  if (token) sessionStorage.setItem(PAIR_KEY, token)
+  history.replaceState(null, '', `${location.pathname}${location.search}#/look`)
+}
+
+export function pendingPairToken(): string | null {
+  if (typeof sessionStorage === 'undefined') return null
+  return sessionStorage.getItem(PAIR_KEY)
+}
+
+export function clearPairToken(): void {
+  sessionStorage.removeItem(PAIR_KEY)
+}
+
 // ---------- GitHub ----------
 
 export class SyncError extends Error {

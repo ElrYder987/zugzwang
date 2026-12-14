@@ -11,9 +11,16 @@ import App from './App.tsx'
 import { applyLook } from './lib/theme'
 import { migrateLabels } from './lib/pipeline'
 import { startAutoSync } from './lib/autosync'
-import { startCloudSync, syncCloud } from './lib/cloudsync'
+import { capturePairLink, startCloudSync, syncCloud } from './lib/cloudsync'
 
 applyLook()
+capturePairLink()
+// Kopplungs-Link, während die App schon offen ist (z. B. aus der Android-App): merken und neu laden.
+window.addEventListener('hashchange', () => {
+  if (!location.hash.startsWith('#/koppeln/')) return
+  capturePairLink()
+  location.reload()
+})
 // Erst den Stand anderer Geräte holen, dann neue chess.com-Partien, damit nichts doppelt analysiert wird.
 void migrateLabels().then(async () => {
   startCloudSync()
