@@ -339,7 +339,8 @@ async function syncOnce(): Promise<void> {
 
 /** Schlüssel prüfen und speichern. Wirft einen verständlichen Fehler. */
 export async function connectCloud(rawToken: string, device: string): Promise<string> {
-  const token = rawToken.trim()
+  // Auch ein ganzer Kopplungs-Link (vom QR-Code) wird angenommen.
+  const token = (rawToken.match(/(ghp_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|gho_[A-Za-z0-9_]+)/)?.[1] ?? rawToken).trim()
   if (!/^(ghp_|github_pat_|gho_)[A-Za-z0-9_]{20,}$/.test(token)) throw new SyncError('Das sieht nicht wie ein GitHub-Schlüssel aus. Er beginnt mit "ghp_" oder "github_pat_".')
   const res = await gh(token, '/user')
   if (!res.ok) throw new SyncError(`GitHub antwortet mit Fehler ${res.status}.`, res.status)

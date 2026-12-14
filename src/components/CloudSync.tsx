@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { clearPairToken, connectCloud, disconnectCloud, pairLink, pendingPairToken, subscribeCloud, syncCloud, TOKEN_URL, type CloudState } from '../lib/cloudsync'
-import { APK_URL, appPairIntent, inAndroidApp, inAndroidBrowser, openExternal } from '../lib/platform'
+import { androidBridge, APK_URL, appPairIntent, inAndroidApp, inAndroidBrowser, openExternal } from '../lib/platform'
 
 function ago(t: number | undefined, now: number): string {
   if (!t) return 'noch nie'
@@ -38,6 +38,11 @@ export function CloudSync() {
   const [showQr, setShowQr] = useState(false)
   const [pair, setPair] = useState<string | null>(pendingPairToken)
   useEffect(() => subscribeCloud(setS), [])
+  useEffect(() => {
+    const onFail = (e: Event) => { const m = (e as CustomEvent<string>).detail; if (m) setError(m) }
+    window.addEventListener('zugzwang-scan-failed', onFail)
+    return () => window.removeEventListener('zugzwang-scan-failed', onFail)
+  }, [])
   // Nach dem Scannen direkt zum Verbinden springen, nicht erst an den Brettfarben vorbei.
   const pairRef = useRef<HTMLElement>(null)
   useEffect(() => { if (pair) pairRef.current?.scrollIntoView({ block: 'center' }) }, [pair])
@@ -111,7 +116,7 @@ export function CloudSync() {
             <div className="cloud-sync__pair">
               <Qr text={pairLink()!} />
               <p className="muted">
-                Öffne am Handy die <b>Kamera</b> und halte sie auf den Code. Tipp auf den Link, der erscheint, dann auf <b>In der App öffnen</b>. Fertig.
+                Öffne am Handy die <b>Zugzwang-App</b>, tipp aufs Zahnrad und dann auf <b>QR-Code vom PC scannen</b>. Halte die Kamera auf diesen Code. Fertig.
                 <small>Der Code enthält deinen Sync-Schlüssel. Zeig ihn niemandem sonst.</small>
               </p>
             </div>
@@ -120,7 +125,21 @@ export function CloudSync() {
         </>
       ) : (
         <>
-          {isPhone() ? (
+          {androidBridge()?.scanQr ? (
+            <>
+              <p className="muted">Am PC: Zahnrad → Geräte-Sync → <b>Handy verbinden</b>. Dann hier den QR-Code scannen.</p>
+              <div className="row">
+                <button className="primary" onClick={() => { setError(null); androidBridge()?.scanQr?.() }}>QR-Code vom PC scannen</button>
+              </div>
+            </>
+          ) : inAndroidApp() ? (
+            <>
+              <p className="muted">Lade die neue App-Version. Damit scannst du den QR-Code vom PC direkt hier in der App.</p>
+              <div className="row">
+                <button className="primary" onClick={() => openExternal(APK_URL)}>Neue App-Version laden</button>
+              </div>
+            </>
+          ) : isPhone() ? (
             <p className="muted">
               <b>Am einfachsten:</b> Am PC unter Zahnrad → Geräte-Sync verbinden, dort auf <b>Handy verbinden</b> klicken und den QR-Code mit der Handy-Kamera scannen.
             </p>
@@ -130,7 +149,7 @@ export function CloudSync() {
             </p>
           )}
           <details className="cloud-sync__manual" open={!isPhone()}>
-            <summary>{isPhone() ? 'Ohne PC: Schlüssel selbst erstellen' : 'Einrichten'}</summary>
+            <summary>{isPhone() ? 'Oder: Link oder Schlüssel einfügen' : 'Einrichten'}</summary>
             <ol className="cloud-sync__steps">
               <li>
                 <button className="secondary" onClick={() => openExternal(TOKEN_URL)}>Schlüssel bei GitHub erstellen</button>
@@ -138,7 +157,7 @@ export function CloudSync() {
               </li>
               <li>
                 <div className="row">
-                  <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="ghp_…" aria-label="GitHub-Schlüssel" autoComplete="off" spellCheck={false} />
+                  <input value={token} onChange={(e) => setToken(e.target.value)} placeholder={isPhone() ? 'Link vom PC oder ghp_…' : 'ghp_…'} aria-label="GitHub-Schlüssel" autoComplete="off" spellCheck={false} />
                   <button className="primary" disabled={busy || !token.trim()} onClick={() => void connect(token)}>{busy ? 'Verbinde …' : 'Verbinden'}</button>
                 </div>
               </li>
