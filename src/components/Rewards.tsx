@@ -29,8 +29,11 @@ export function Rewards() {
       const lvl = levelOf(p.xp).level
       if (lvl > levelOf(before).level) setLevelUp(lvl)
     }
+    // XP von einem anderen Gerät: still übernehmen, ohne Pop und Levelaufstieg.
+    const onCloud = () => { void getProgress().then((p) => { last.current = p.xp; setXp(p.xp) }) }
     window.addEventListener('zugzwang-progress', onProgress)
-    return () => window.removeEventListener('zugzwang-progress', onProgress)
+    window.addEventListener('zugzwang-cloud', onCloud)
+    return () => { window.removeEventListener('zugzwang-progress', onProgress); window.removeEventListener('zugzwang-cloud', onCloud) }
   }, [])
 
   if (xp === null) return null

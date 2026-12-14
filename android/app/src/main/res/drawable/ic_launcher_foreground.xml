@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zugzwang-Zeichen (public/icon.svg) mittig in der sicheren Zone eines adaptiven Icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="22" android:translateY="22">
+        <path android:fillColor="#6A7CA6" android:fillAlpha="0.45"
+            android:pathData="M36,8h16a4,4 0 0 1 4,4v16a4,4 0 0 1 -4,4h-16a4,4 0 0 1 -4,-4v-16a4,4 0 0 1 4,-4z" />
+        <path android:fillColor="#6A7CA6" android:fillAlpha="0.45"
+            android:pathData="M12,32h16a4,4 0 0 1 4,4v16a4,4 0 0 1 -4,4h-16a4,4 0 0 1 -4,-4v-16a4,4 0 0 1 4,-4z" />
+        <path android:strokeColor="#D9A441" android:strokeWidth="7"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M17,19H47L17,45H47" />
+        <path android:fillColor="#F0C56A"
+            android:pathData="M47,45m-6.5,0a6.5,6.5 0 1 0 13,0a6.5,6.5 0 1 0 -13,0" />
+    </group>
+</vector>

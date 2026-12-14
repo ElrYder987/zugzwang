@@ -1,6 +1,7 @@
 // Datensicherung: Alles liegt nur im Browser (IndexedDB). Leert jemand den Browser-Speicher oder wechselt das Gerät,
 // wäre der Fortschritt weg. Deshalb lässt sich alles als eine JSON-Datei sichern und wieder einspielen.
 import { db, type Setting, type StoredGame, type TrainingCard } from './db'
+import { forgetApplied } from './cloudsync'
 
 export interface Backup {
   app: 'zugzwang'
@@ -44,4 +45,6 @@ export async function importBackup(b: Backup): Promise<void> {
     await db.cards.bulkPut(b.cards)
     await db.settings.bulkPut(b.settings)
   })
+  // Beim nächsten Geräte-Abgleich alles aus der Cloud neu zusammenführen statt nur Geändertes.
+  forgetApplied()
 }

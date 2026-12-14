@@ -24,3 +24,7 @@ dist-ssr
 *.sw?
 public/engine/
 public/puzzles/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
