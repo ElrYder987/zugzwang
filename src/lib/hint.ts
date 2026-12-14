@@ -41,11 +41,32 @@ export function hintFor(fen: string, uci: string, level: HintLevel = 2): Hint | 
   } else if (mv.captured) {
     motif = 'Gesucht ist ein Schlagzug. Was kannst du mit Gewinn schlagen?'
     kind = 'Der Zug schlägt etwas.'
+  } else if (forkTargets(c, mv.to, mv.color, piece.type) >= 2) {
+    motif = 'Gesucht ist ein Zug, der zwei Figuren auf einmal angreift.'
+    kind = 'Der Zug greift zwei Figuren auf einmal an.'
   } else {
     motif = 'Es ist ein ruhiger Zug ohne Schlag und ohne Check. Frag dich: Was droht der Gegner, und was verbessert der Zug?'
-    kind = motif
+    kind = 'Es ist ein ruhiger Zug ohne Schlag und ohne Check.'
   }
   const square = uci.slice(0, 2)
   if (level === 1) return { level, square, text: motif }
   return { level, square, text: `Zieh mit ${PIECE[piece.type]} (markiert). ${kind}` }
+}
+
+const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 }
+
+/** Wie viele gegnerische Figuren (keine Pawns) greift die gezogene Figur auf `to` lohnend an:
+ *  wertvoller als sie selbst oder ungedeckt. */
+function forkTargets(c: Chess, to: string, color: 'w' | 'b', type: string): number {
+  const enemy = color === 'w' ? 'b' : 'w'
+  let n = 0
+  for (const row of c.board()) {
+    for (const sq of row) {
+      if (!sq || sq.color !== enemy || sq.type === 'p') continue
+      if (!c.attackers(sq.square, color).includes(to as never)) continue
+      const defended = c.attackers(sq.square, enemy).length > 0
+      if (VALUE[sq.type] > VALUE[type] || !defended) n++
+    }
+  }
+  return n
 }
