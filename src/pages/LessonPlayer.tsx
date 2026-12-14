@@ -116,10 +116,7 @@ function StepView({ step, onPassed }: { step: Step; onPassed: () => void }) {
       return <PlayStep step={step} onPassed={onPassed} />
     case 'puzzles':
       return (
-        <div>
-          <div className="panel"><Text text={step.text} /></div>
-          <PuzzleSession theme={step.theme} limit={step.count} onFinished={onPassed} />
-        </div>
+        <PuzzleSession theme={step.theme} limit={step.count} onFinished={onPassed} intro={<Text text={step.text} />} />
       )
   }
 }
