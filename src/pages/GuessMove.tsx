@@ -166,7 +166,7 @@ function GuessPlay({ game, side, onBack }: { game: GuessGame; side: 'white' | 'b
       </div>
       <aside className="panel train-side og-side">
         <button className="link sp-back" onClick={onBack}>← Andere Partie</button>
-        <ToMove color={side} task={done ? `Partie zu Ende (${game.result})` : `Zug ${moveNo}: Was spielte ${side === 'white' ? game.white : game.black}?`} state={feedback ? (feedback.points >= 3 ? 'good' : 'bad') : null} />
+        <ToMove color={side} task={done ? `Partie zu Ende (${game.result})` : `Zug ${moveNo}: Was spielte ${side === 'white' ? game.white : game.black}?`} state={feedback ? (feedback.points >= 3 ? 'good' : 'bad') : null} title={feedback ? (feedback.points === 5 ? 'Partiezug getroffen!' : feedback.points >= 3 ? 'Auch gut' : 'Nicht ganz') : undefined} />
         <p className="muted pz-meta">{game.white} – {game.black}{game.event ? ` · ${game.event}` : ''}</p>
         <div className="og-progress"><span><b>{Math.min(score.tries, myTotal)}</b> von {myTotal} Zügen</span><span className="og-bar"><i style={{ width: `${(100 * score.tries) / Math.max(1, myTotal)}%` }} /></span></div>
         <div className="gs-stats">
