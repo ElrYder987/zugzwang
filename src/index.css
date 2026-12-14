@@ -541,3 +541,10 @@ main[data-area] .tile .badge { color: var(--accent); }
 .cloud-sync__steps input { flex: 1; min-width: 0; font-family: var(--font-mono); }
 .cloud-sync__status { margin: 6px 0 10px; font-weight: 600; }
 .sync-pill--warn { animation: none; color: var(--coral, #e57373); text-decoration: none; }
+.cloud-sync__pair { display: flex; gap: 16px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.cloud-sync__qr { width: 200px; height: 200px; background: #fff; border-radius: 10px; padding: 4px; flex: none; }
+.cloud-sync__qr svg { width: 100%; height: 100%; display: block; }
+.cloud-sync__pair p { flex: 1; min-width: 180px; margin: 0; }
+.cloud-sync__pair small { display: block; margin-top: 6px; }
+.cloud-sync__manual { margin-top: 8px; }
+.cloud-sync__manual summary { cursor: pointer; font-weight: 600; }

@@ -69,8 +69,30 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         web.setDownloadListener((url, ua, disposition, mime, length) -> openExternal(url));
 
-        if (state != null) web.restoreState(state);
-        if (state == null || web.getUrl() == null) web.loadUrl(START);
+        String pair = pairUrl(getIntent());
+        if (pair != null) web.loadUrl(pair);
+        else {
+            if (state != null) web.restoreState(state);
+            if (state == null || web.getUrl() == null) web.loadUrl(START);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String pair = pairUrl(intent);
+        if (pair != null) web.loadUrl(pair);
+    }
+
+    /** zugzwang://connect?t=SCHLÜSSEL -> Website-Adresse, die das Gerät mit dem Sync verbindet. */
+    static String pairUrl(Intent intent) {
+        if (intent == null || intent.getData() == null) return null;
+        Uri u = intent.getData();
+        if (!"zugzwang".equals(u.getScheme()) || !"connect".equals(u.getHost())) return null;
+        String t = u.getQueryParameter("t");
+        if (t == null || !t.matches("[A-Za-z0-9_]{20,255}")) return null;
+        return BASE + "#/koppeln/" + t;
     }
 
     @Override
