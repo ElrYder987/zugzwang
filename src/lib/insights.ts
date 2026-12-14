@@ -64,9 +64,12 @@ function coachSummary(a: GameAnalysis, me: 'white' | 'black', mine: MoveReview[]
   const c = a.labelCounts[me]
   const good = (c.brilliant ?? 0) + (c.great ?? 0) + (c.best ?? 0) + (c.excellent ?? 0)
   const bad = mine.filter((m) => m.label === 'blunder')
+  // Teure Züge: alles ab Mistake. Ein Spiel ohne Blunder ist nicht automatisch solide.
+  const costly = mine.filter((m) => m.label === 'blunder' || m.label === 'mistake' || m.label === 'miss')
   const parts: string[] = []
-  if (a.accuracy >= 85) parts.push('Sehr saubere Partie.')
-  else if (a.accuracy >= 70) parts.push('Solide gespielt.')
+  if (a.accuracy >= 85 && !costly.length) parts.push('Sehr saubere Partie.')
+  else if (a.accuracy >= 70 && costly.length <= 1) parts.push('Solide gespielt.')
+  else if (costly.length >= 2) parts.push('Eine Partie mit teuren Fehlern.')
   else parts.push('Eine wilde Partie.')
   if (c.brilliant) parts.push(c.brilliant === 1 ? 'Ein Brilliant Move!' : `${c.brilliant} Brilliant Moves!`)
   else if (c.great) parts.push(c.great === 1 ? 'Ein Great Move dabei.' : `${c.great} Great Moves dabei.`)
@@ -75,7 +78,14 @@ function coachSummary(a: GameAnalysis, me: 'white' | 'black', mine: MoveReview[]
     const phases = new Set(bad.map((m) => phaseOf(m.fenBefore, m.ply)))
     const phase = phases.size === 1 ? { opening: 'in der Eröffnung', middlegame: 'im Mittelspiel', endgame: 'im Endspiel' }[[...phases][0]] : 'verteilt über die Partie'
     parts.push(`Dabei ${bad.length === 1 ? 'ein Blunder' : `${bad.length} Blunder`}, ${phase}.`)
-  } else parts.push('Kein einziger Blunder.')
+  } else if (costly.length) parts.push(`Kein Blunder, aber ${costly.length === 1 ? 'ein teurer Fehler' : `${costly.length} teure Fehler`}.`)
+  else parts.push('Kein einziger Blunder.')
+  // Wer früh klar verloren steht, bekommt danach kaum noch Blunder angezeigt: Das muss man sagen.
+  const winMe = (m: MoveReview) => (me === 'white' ? m.winWhite : 100 - m.winWhite)
+  const lostAt = mine.find((m) => winMe(m) < 10)
+  if (lostAt && mine.indexOf(lostAt) < mine.length - 2) {
+    parts.push(`Ab Zug ${Math.floor(lostAt.ply / 2) + 1} stand die Partie klar schlechter. Danach wiegen Fehler weniger, weil kaum noch etwas zu verlieren ist.`)
+  }
   if (fastBlunders) parts.push(`${fastBlunders === 1 ? 'Ein Fehler kam' : `${fastBlunders} Fehler kamen`} in unter 5 Sekunden: hier hilft der Blunder-Check.`)
   return parts.join(' ')
 }
