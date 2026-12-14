@@ -23,26 +23,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
-      # Signieren: Gibt es die Repo-Secrets ANDROID_KEYSTORE_B64 und ANDROID_KEYSTORE_PASSWORD, signiert der
-      # eigene Schlüssel. Sonst ein Debug-Schlüssel, der im Actions-Cache gehalten wird, damit sich neue APKs
-      # möglichst über alte installieren lassen.
-      - name: Debug-Schlüssel aus dem Cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: zugzwang-debug-keystore
-      - name: Eigener Schlüssel (falls eingerichtet)
-        env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
-        run: |
-          if [ -n "$KS" ]; then
-            echo "$KS" | base64 -d > "$RUNNER_TEMP/release.p12"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
-          fi
       - name: APK bauen
         env:
           APP_VERSION_CODE: ${{ github.run_number }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          # Fester Signierschlüssel, bewusst öffentlich (Jannis hat zugestimmt, 14.12.2026): Die App ist nur eine
+          # Hülle um die Website und enthält nichts Geheimes. Der Schlüssel sorgt dafür, dass sich neue APKs
+          # über alte installieren lassen.
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android/zugzwang-release.p12
+          ANDROID_KEYSTORE_PASSWORD: 'ak84hQy1ytK37RvplKsd9D2q'
         run: |
           gradle -p android assembleRelease --no-daemon
           cp android/app/build/outputs/apk/release/app-release.apk zugzwang.apk
@@ -57,5 +45,5 @@ jobs:
         run: |
           gh release create "android-v${{ github.run_number }}" zugzwang.apk \
             --title "Android-App 1.${{ github.run_number }}" \
-            --notes "Zugzwang für Android. Die App lädt immer die aktuelle Website, Inhalte aktualisieren sich also ohne neue APK. Installieren: zugzwang.apk auf dem Handy öffnen und die Installation erlauben. Falls Android beim Aktualisieren meldet, die App sei nicht kompatibel: alte App deinstallieren und neu installieren; der Geräte-Sync holt deinen Stand zurück." \
+            --notes "Zugzwang für Android. Die App lädt immer die aktuelle Website, Inhalte aktualisieren sich also ohne neue APK. Installieren: zugzwang.apk auf dem Handy öffnen und die Installation erlauben." \
             --latest

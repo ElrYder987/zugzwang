@@ -10,7 +10,8 @@ android {
     compileSdk 35
 
     defaultConfig {
-        applicationId 'io.github.elryder987.zugzwang'
+        // Neue Paket-ID seit 1.5: Die ersten Testversionen waren mit wechselnden Schlüsseln signiert.
+        applicationId 'io.github.elryder987.zugzwang.app'
         minSdk 24
         targetSdk 34
         versionCode code
