@@ -21,6 +21,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -128,6 +132,11 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    void scanFailed(String message) {
+        String msg = message.replace("\\", "").replace("'", "");
+        web.evaluateJavascript("window.dispatchEvent(new CustomEvent('zugzwang-scan-failed', { detail: '" + msg + "' }))", null);
+    }
+
     static boolean isOwn(Uri u) {
         String path = u.getPath() == null ? "" : u.getPath();
         return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && path.startsWith("/zugzwang");
@@ -193,6 +202,24 @@ public class MainActivity extends Activity {
         public void openExternal(String url) {
             Uri u = Uri.parse(url);
             if ("https".equals(u.getScheme())) runOnUiThread(() -> MainActivity.this.openExternal(url));
+        }
+
+        /** Öffnet den QR-Scanner. Ein Kopplungs-Link vom PC wird direkt geladen, sonst meldet die App einen Fehler. */
+        @JavascriptInterface
+        public void scanQr() {
+            runOnUiThread(() -> {
+                GmsBarcodeScannerOptions opts = new GmsBarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                    .build();
+                GmsBarcodeScanning.getClient(MainActivity.this, opts).startScan()
+                    .addOnSuccessListener(code -> {
+                        String raw = code.getRawValue() == null ? "" : code.getRawValue().trim();
+                        if (raw.startsWith(BASE) && raw.contains("#/koppeln/")) web.loadUrl(raw);
+                        else scanFailed("Das ist nicht der QR-Code von Zugzwang. Am PC: Zahnrad, Geräte-Sync, Handy verbinden.");
+                    })
+                    .addOnCanceledListener(() -> scanFailed(""))
+                    .addOnFailureListener(e -> scanFailed("Der Scanner startet nicht. Prüfe, ob die Google Play-Dienste aktuell sind, oder füge den Link unten ein."));
+            });
         }
 
         @JavascriptInterface

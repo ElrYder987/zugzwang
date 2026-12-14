@@ -5,6 +5,8 @@ interface AndroidBridge {
   openExternal(url: string): void
   /** Speichert Text als Datei im Download-Ordner; gibt den Dateinamen zurück oder "" bei Fehler */
   saveFile(name: string, mime: string, text: string): string
+  /** Öffnet den QR-Scanner (ab App 1.7). Ein Kopplungs-Link wird direkt geladen; sonst kommt 'zugzwang-scan-failed'. */
+  scanQr?(): void
   /** Versionsnummer der App (versionCode) */
   version(): number
 }
