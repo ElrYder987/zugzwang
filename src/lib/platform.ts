@@ -21,7 +21,7 @@ export function inAndroidApp(): boolean {
   return !!androidBridge() || (typeof navigator !== 'undefined' && navigator.userAgent.includes('ZugzwangApp'))
 }
 
-export const APP_PACKAGE = 'io.github.elryder987.zugzwang'
+export const APP_PACKAGE = 'io.github.elryder987.zugzwang.app'
 export const APK_URL = 'https://github.com/ElrYder987/zugzwang/releases/latest/download/zugzwang.apk'
 
 /** Android, aber im normalen Browser (nicht in der App). */
