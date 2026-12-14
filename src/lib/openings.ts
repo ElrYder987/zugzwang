@@ -162,6 +162,8 @@ export function otherBookLine(fen: string, uci: string, ownId: string): string |
   const after = playUci(fen, uci)?.after
   if (!after) return null
   const key = after.split(' ').slice(0, 4).join(' ')
-  const hit = LINES.find((l) => l.id !== ownId && l.fens.some((f) => f.split(' ').slice(0, 4).join(' ') === key))
+  // Nur Linien derselben Farbe: Eine Schwarz-Linie „Gegen 1.Nf3“ ist kein Weiß-Repertoire.
+  const color = LINES.find((l) => l.id === ownId)?.color
+  const hit = LINES.find((l) => l.id !== ownId && l.color === color && l.fens.some((f) => f.split(' ').slice(0, 4).join(' ') === key))
   return hit?.name ?? null
 }
