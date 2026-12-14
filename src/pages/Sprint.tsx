@@ -201,7 +201,7 @@ export function DailyPuzzle({ compact, onOpen }: { compact?: boolean; onOpen?: (
   return (
     <div className="train">
       <div className="train-board">
-        <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={color} acceptAnyMate revealSignal={reveal} hintSignal={hintN} onHint={setHint} onWrong={() => { setWrong(true); signalWrong() }} onResult={onResult} />
+        <LineTrainer key={`${puzzle.id}-${round}`} fen={puzzle.fen} line={puzzle.moves} color={color} acceptAnyMate revealSignal={reveal} hintSignal={hintN} onHint={(h) => { setHint(h); if (!h) setShown(false) }} onWrong={() => { setWrong(true); signalWrong() }} onResult={onResult} />
       </div>
       <aside className="panel train-side og-side">
         <p className="eyebrow dp-date">Rätsel des Tages · {new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
