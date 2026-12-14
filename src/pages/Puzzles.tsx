@@ -195,7 +195,7 @@ export function PuzzleSession({ theme, onBack, limit, onFinished, easier = 0 }: 
           acceptAnyMate
           revealSignal={reveal}
           hintSignal={hintSig}
-          onHint={setHint}
+          onHint={(h) => { setHint(h); if (!h) setShown(false) }}
           onResult={onResult}
           onWrong={(uci, expected, _ply, fen) => {
             const id = puzzle.id

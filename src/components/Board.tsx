@@ -95,7 +95,7 @@ function KnightArrows({ arrows, orientation }: { arrows: Arrow[]; orientation: '
       </defs>
       {arrows.map((a, i) => {
         const pts = knightPath(a, orientation)
-        return <polyline key={i} points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={BRUSH_COLOR[a.color]} strokeWidth={10 / 64} strokeLinejoin="round" strokeLinecap="round" markerEnd={`url(#zz-kh-${a.color})`} />
+        return <polyline key={i} data-from={a.from} data-to={a.to} data-color={a.color} points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke={BRUSH_COLOR[a.color]} strokeWidth={10 / 64} strokeLinejoin="round" strokeLinecap="round" markerEnd={`url(#zz-kh-${a.color})`} />
       })}
     </svg>
   )
