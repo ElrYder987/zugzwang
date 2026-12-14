@@ -130,6 +130,8 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
   const [reveal, setReveal] = useState(0)
   const [hintSig, setHintSig] = useState(0)
   const [hint, setHint] = useState<Hint | null>(null)
+  // Pfeil der Lösung steht gerade auf dem Brett (bis der Zug gespielt ist)
+  const [showing, setShowing] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const color = step.color ?? (step.fen.split(' ')[1] === 'w' ? 'white' : 'black')
   return (
@@ -144,9 +146,10 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
           acceptAnyMate
           revealSignal={reveal}
           hintSignal={hintSig}
-          onHint={setHint}
+          onHint={(h) => { setHint(h); if (!h) setShowing(false) }}
           onWrong={() => setWrong((n) => n + 1)}
           onResult={(r) => {
+            setShowing(false)
             setResult(r)
             onPassed()
           }}
@@ -157,13 +160,13 @@ function LineStep({ step, onPassed }: { step: Extract<Step, { kind: 'line' }>; o
           <Text text={step.text} />
           <p className="muted">Du spielst {color === 'white' ? 'Weiß' : 'Schwarz'}.</p>
           {!result && wrong > 0 && <div className="feedback bad"><p>Noch nicht. {step.hint ?? 'Schau nach Checks, Schlägen und Drohungen.'}</p></div>}
-          {!result && hint && !reveal && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
-          {!result && reveal > 0 && <div className="feedback"><p>Der grüne Pfeil zeigt den Zug. Spiel ihn nach, damit sich das Muster einprägt.</p></div>}
+          {!result && hint && !showing && <div className="feedback"><p><strong>Tipp:</strong> {hint.text}</p></div>}
+          {!result && showing && <div className="feedback"><p>Der grüne Pfeil zeigt den Zug. Spiel ihn nach, damit sich das Muster einprägt.</p></div>}
           {result && <div className={`feedback ${result.clean ? 'good' : ''}`}><Text text={step.success} /></div>}
           <div className="row">
-            {!result && !reveal && (hint?.level ?? 0) < 2 && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
-            {!result && !reveal && (wrong > 0 || hint?.level === 2) && <button className="link" onClick={() => setReveal((n) => n + 1)}>Lösung zeigen</button>}
-            {result && <button className="secondary" onClick={() => { setResult(null); setWrong(0); setHint(null); setReveal(0); setAttempt((n) => n + 1) }}>Nochmal</button>}
+            {!result && !showing && (hint?.level ?? 0) < 2 && <button className="secondary" onClick={() => setHintSig((n) => n + 1)}>{hint ? 'Noch ein Tipp' : 'Tipp'}</button>}
+            {!result && !showing && (wrong > 0 || hint?.level === 2) && <button className="link" onClick={() => { setShowing(true); setReveal((n) => n + 1) }}>Lösung zeigen</button>}
+            {result && <button className="secondary" onClick={() => { setResult(null); setWrong(0); setHint(null); setShowing(false); setReveal(0); setAttempt((n) => n + 1) }}>Nochmal</button>}
           </div>
         </>
       }
