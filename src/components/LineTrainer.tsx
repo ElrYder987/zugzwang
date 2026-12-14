@@ -50,6 +50,10 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
   const revealed = useRef(false)
   const hinted = useRef(false)
   // Tipp-Stufe für den aktuellen Halbzug: erster Druck Motiv, zweiter Druck Figur
+  // Signale zählen nur, wenn sie sich nach dem Mount ändern. Sonst zeigt eine neue Aufgabe
+  // sofort die Lösung, weil der Zähler der vorigen Aufgabe noch über 0 steht.
+  const revealBase = useRef(revealSignal)
+  const hintBase = useRef(hintSignal)
   const hintStage = useRef<{ ply: number; level: number }>({ ply: -1, level: 0 })
   const timer = useRef<number | undefined>(undefined)
 
@@ -82,14 +86,14 @@ export function LineTrainer({ fen, line, color, acceptAnyMate, alternatives, onR
 
   // Lösung zeigen: Pfeil auf den erwarteten Zug, danach automatisch weiter
   useEffect(() => {
-    if (!revealSignal || done || ply >= line.length) return
+    if (!revealSignal || revealSignal === revealBase.current || done || ply >= line.length) return
     revealed.current = true
     const uci = line[ply]
     setHintArrow({ from: uci.slice(0, 2), to: uci.slice(2, 4), color: 'green' })
   }, [revealSignal]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!hintSignal || done || ply >= line.length) return
+    if (!hintSignal || hintSignal === hintBase.current || done || ply >= line.length) return
     hinted.current = true
     const level = (hintStage.current.ply === ply ? Math.min(hintStage.current.level + 1, 2) : 1) as HintLevel
     hintStage.current = { ply, level }
