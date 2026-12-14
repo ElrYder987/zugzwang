@@ -536,3 +536,8 @@ main[data-area] .tile .badge { color: var(--accent); }
 .board-move.on { background: var(--surface-2, rgba(255,255,255,.1)); }
 .train-side .engine-lines li { min-width: 0; }
 .train-side .engine-pv { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cloud-sync__steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 12px; }
+.cloud-sync__steps li small { display: block; margin-top: 6px; color: var(--muted, #a8a29e); line-height: 1.45; }
+.cloud-sync__steps input { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.cloud-sync__status { margin: 6px 0 10px; font-weight: 600; }
+.sync-pill--warn { animation: none; color: var(--coral, #e57373); text-decoration: none; }

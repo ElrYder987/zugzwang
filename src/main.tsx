@@ -11,9 +11,15 @@ import App from './App.tsx'
 import { applyLook } from './lib/theme'
 import { migrateLabels } from './lib/pipeline'
 import { startAutoSync } from './lib/autosync'
+import { startCloudSync, syncCloud } from './lib/cloudsync'
 
 applyLook()
-void migrateLabels().then(startAutoSync)
+// Erst den Stand anderer Geräte holen, dann neue chess.com-Partien, damit nichts doppelt analysiert wird.
+void migrateLabels().then(async () => {
+  startCloudSync()
+  await syncCloud()
+  startAutoSync()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

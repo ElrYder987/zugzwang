@@ -4,6 +4,7 @@ import { Board } from '../components/Board'
 import { BOARDS, getLook, PIECE_SETS, setLook, type Look as LookT } from '../lib/theme'
 import { APP_BUILD, APP_VERSION } from '../lib/version'
 import { DataBackup } from '../components/DataBackup'
+import { CloudSync } from '../components/CloudSync'
 import { playSound, setSoundOn, setSoundVolume, soundOn, soundVolume } from '../lib/sound'
 
 const PREVIEW = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5'
@@ -59,6 +60,7 @@ export function Look() {
         <p className="muted" style={{ marginTop: 16 }}>
           Figuren: {PIECE_SETS.find((p) => p.id === look.pieces)?.credit}, über das Lichess-Projekt.
         </p>
+        <CloudSync />
         <DataBackup />
         <p className="muted app-version">Zugzwang v{APP_VERSION} · Stand {APP_BUILD} UTC</p>
       </aside>

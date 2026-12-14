@@ -63,6 +63,9 @@ const AREA_OF: Partial<Record<View['name'], string>> = {
   train: 'fehler', puzzles: 'taktik', openings: 'eroeffnung', lessons: 'endspiel', vision: 'brettblick', play: 'taktik', sprint: 'taktik', daily: 'taktik', home: 'fehler', review: 'fehler', stats: 'fehler', mine: 'fehler', board: 'fehler', guess: 'taktik', cycles: 'taktik', warmup: 'taktik',
 }
 
+/** Seiten, die nur Stand anzeigen und sich gefahrlos neu laden lassen, wenn Daten von einem anderen Gerät kommen. */
+const OVERVIEW: View['name'][] = ['today', 'home', 'training', 'path', 'stats', 'mine', 'ranks', 'lessons', 'openings', 'look']
+
 function parseHash(): View {
   const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/')
   if (name === 'review' && rest[0]) return { name: 'review', gameId: decodeURIComponent(rest[0]), ply: rest[1] ? Number(rest[1]) : undefined }
@@ -97,6 +100,15 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => { window.scrollTo(0, 0) }, [view.name])
+  // Neuer Stand von einem anderen Gerät: Übersichtsseiten neu laden. Laufende Übungen nicht unterbrechen,
+  // sie lesen den neuen Stand beim nächsten Seitenwechsel.
+  const viewRef = useRef(view.name)
+  useEffect(() => { viewRef.current = view.name }, [view.name])
+  useEffect(() => {
+    const onCloud = () => { if (OVERVIEW.includes(viewRef.current)) setNavCount((c) => c + 1) }
+    window.addEventListener('zugzwang-cloud', onCloud)
+    return () => window.removeEventListener('zugzwang-cloud', onCloud)
+  }, [])
 
   // Gleitende Markierung unter dem aktiven Menüpunkt.
   const navRef = useRef<HTMLElement>(null)
@@ -133,7 +145,7 @@ export default function App() {
         </nav>
         <SyncStatus />
         <Rewards />
-        <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Brett und Figuren" aria-label="Brett und Figuren" onClick={() => setView({ name: 'look' })}>
+        <button className={`gear ${view.name === 'look' ? 'active' : ''}`} title="Einstellungen und Geräte-Sync" aria-label="Einstellungen und Geräte-Sync" onClick={() => setView({ name: 'look' })}>
           <Icon name="einstellungen" />
         </button>
       </header>

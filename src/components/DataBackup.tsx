@@ -1,5 +1,6 @@
 // Sichern und Wiederherstellen aller Daten als JSON-Datei.
 import { useRef, useState } from 'react'
+import { androidBridge } from '../lib/platform'
 import { backupSummary, exportBackup, importBackup, parseBackup, type Backup } from '../lib/backup'
 
 export function DataBackup() {
@@ -9,10 +10,18 @@ export function DataBackup() {
 
   const download = async () => {
     const b = await exportBackup()
+    const name = `zugzwang-sicherung-${b.at.slice(0, 10)}.json`
+    const bridge = androidBridge()
+    if (bridge) {
+      // In der Android-App gibt es keine Browser-Downloads: Die App speichert die Datei selbst.
+      const saved = bridge.saveFile(name, 'application/json', JSON.stringify(b))
+      setMsg(saved ? { ok: true, text: `Gesichert in Downloads/${saved}: ${backupSummary(b)}.` } : { ok: false, text: 'Speichern hat nicht geklappt.' })
+      return
+    }
     const url = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `zugzwang-sicherung-${b.at.slice(0, 10)}.json`
+    a.download = name
     a.click()
     URL.revokeObjectURL(url)
     setMsg({ ok: true, text: `Gesichert: ${backupSummary(b)}.` })
@@ -39,7 +48,7 @@ export function DataBackup() {
   return (
     <section className="data-backup">
       <h3>Deine Daten</h3>
-      <p className="muted">Alles liegt nur in diesem Browser. Sichere es ab und zu, damit dein Fortschritt beim Gerätewechsel oder Löschen des Browserspeichers nicht verloren geht.</p>
+      <p className="muted">Zusätzlich zum Geräte-Sync kannst du alles als Datei sichern und wieder einspielen.</p>
       <div className="row">
         <button className="secondary" onClick={download}>Sicherung herunterladen</button>
         <button className="link" onClick={() => file.current?.click()}>Sicherung einspielen</button>
