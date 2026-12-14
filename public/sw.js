@@ -16,6 +16,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return
+  // Versionsabfrage immer frisch aus dem Netz (siehe src/lib/update.ts).
+  if (url.pathname.endsWith('/version.json')) return
   const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html')
   const immutable = url.pathname.includes('/assets/') || url.pathname.includes('/engine/') || url.pathname.includes('/pieces/') || url.pathname.includes('/sounds/')
   e.respondWith(
