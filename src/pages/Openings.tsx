@@ -99,7 +99,10 @@ function Overview({ cards, slips, due, games, onOpen, onDue }: { cards: Record<s
           {!c ? (
             <button className="primary big-btn og-go" onClick={() => onOpen(sel, 'learn')}>Lernen</button>
           ) : selDue ? (
-            <button className="primary big-btn og-go" onClick={() => onOpen(sel, 'drill')}>Wiederholen</button>
+            <>
+              <button className="primary big-btn og-go" onClick={() => onOpen(sel, 'drill')}>Wiederholen</button>
+              <button className="link og-relearn" onClick={() => onOpen(sel, 'learn')}>Weißt du nicht mehr? Erst nochmal ansehen</button>
+            </>
           ) : (
             <div className="row">
               <button className="secondary og-go" onClick={() => onOpen(sel, 'drill')}>Abfragen</button>
@@ -169,16 +172,28 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
   const [other, setOther] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [m, setM] = useState(mode)
+  // In der Abfrage zur Erklärung gewechselt: zählt als vergessen, danach wird nicht nochmal bewertet
+  const [peeked, setPeeked] = useState(false)
   const noteIdx = [...Array(ply).keys()].reverse().find((i) => line.notes[i])
   const finish = async (r: LineResult) => {
     setResult(r)
-    if (m === 'drill') {
+    if (peeked) {
+      await addXp(m === 'drill' ? 5 : 3)
+    } else if (m === 'drill') {
       await gradeLine(line.id, r.clean ? 'solved_first_try' : r.solved && r.mistakes <= 1 ? 'solved_after_retry' : 'failed')
       await addXp(r.clean ? 15 : 5)
     } else {
       await gradeLine(line.id, 'solved_after_retry')
       await addXp(10)
     }
+  }
+  const restart = (next: 'learn' | 'drill') => { setM(next); setResult(null); setPly(0); setWrong(null); setAttempt((a) => a + 1) }
+  const showExplanation = async () => {
+    if (!peeked) {
+      setPeeked(true)
+      await gradeLine(line.id, 'failed')
+    }
+    restart('learn')
   }
   return (
     <div className="train">
@@ -215,13 +230,16 @@ function LineStudy({ line, slip, mode, onDone, onBack, remaining }: { line: Prep
             <span key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ''}{sanShow(s)} </span>
           ))}
         </p>
+        {m === 'drill' && !result && (
+          <button className="link og-relearn" onClick={showExplanation}>Weiß nicht mehr: Erklärung nochmal ansehen</button>
+        )}
         {noteIdx !== undefined && <div className="feedback"><p><strong>{sanShow(line.san[noteIdx])}:</strong> {line.notes[noteIdx]}</p></div>}
         {wrong && !result && <div className="feedback bad"><p>{other ? <>Dein Zug ist auch Theorie ({other}), aber in dieser Linie steht {wrong}</> : <>Im Repertoire steht {wrong}</>} ({m === 'learn' ? 'blauer' : 'grüner'} Pfeil).</p></div>}
         {result && (
           <div className={`feedback ${result.clean ? 'good' : ''}`}>
-            <p>{result.clean ? 'Fehlerfrei durchgespielt!' : `Geschafft mit ${result.mistakes} Fehler${result.mistakes === 1 ? '' : 'n'}. Die Linie kommt bald wieder.`}</p>
+            <p>{m === 'learn' ? (peeked ? 'Linie nochmal angesehen. Spiel sie jetzt aus dem Gedächtnis, solange sie frisch ist. Sie kommt bald wieder dran.' : 'Linie angesehen. Jetzt aus dem Gedächtnis spielen?') : result.clean ? 'Fehlerfrei durchgespielt!' : `Geschafft mit ${result.mistakes} Fehler${result.mistakes === 1 ? '' : 'n'}. Die Linie kommt bald wieder.`}</p>
             <div className="row">
-              {m === 'learn' && <button className="primary" onClick={() => { setM('drill'); setResult(null); setPly(0); setAttempt((a) => a + 1) }}>Jetzt abfragen</button>}
+              {m === 'learn' && <button className="primary" onClick={() => restart('drill')}>Jetzt abfragen</button>}
               <button className={m === 'learn' ? 'secondary' : 'primary'} onClick={onDone}>Weiter</button>
             </div>
           </div>

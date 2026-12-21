@@ -19,7 +19,7 @@ export default defineConfig({
   plugins: [react(), versionFile()],
   base: './',
   define: {
-    __APP_VERSION__: JSON.stringify('0.56'),
+    __APP_VERSION__: JSON.stringify('0.57'),
     __APP_BUILD__: JSON.stringify(build),
   },
   test: {
